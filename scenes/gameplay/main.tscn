@@ -115,12 +115,19 @@ position = Vector2(360, 640)
 script = ExtResource("3_camera")
 target_path = NodePath("../Ball")
 
-[node name="Background" type="ColorRect" parent="GameCamera" unique_id=1587714943]
-z_index = -60
-offset_left = -360.0
-offset_top = -640.0
-offset_right = 360.0
-offset_bottom = 640.0
+[node name="BackgroundLayer" type="CanvasLayer" parent="."]
+layer = -1
+
+[node name="Background" type="ColorRect" parent="BackgroundLayer" unique_id=1587714943]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
+offset_bottom = 0.0
 color = Color(0.007843138, 0.023529412, 0.050980393, 1)
 
 [node name="AmbientMotes" type="GPUParticles2D" parent="GameCamera" unique_id=1267258197]
