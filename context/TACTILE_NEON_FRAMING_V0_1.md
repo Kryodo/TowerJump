@@ -102,3 +102,16 @@ It displays three experimental body silhouettes/materials at the same 220-unit w
 All three previews use the original `platform_edge_feedback.gdshader` unmodified. They share the same bilateral charge target and animate through the same approach/retract cycle together. Their collision rectangles are identical. The comparison lab is isolated from the gameplay platform scene and does not change the production fallback.
 
 Run this scene with F6 at the normal 720×1280 project resolution. Compare silhouette, top surface readability, material tactility and whether the edge still reads as the original charging seam. This is a concept study, not a production art decision.
+
+
+## Sculpted arcade enamel platform — visual asset implementation
+
+A new isolated platform variant combines the strongest qualities of the three approved concepts:
+
+- Soft sculpted-pad silhouette and rounded, slightly asymmetric shoulders.
+- An authored SVG body texture with glossy violet enamel, broad highlights and a shallow shaded underside. This is one coherent artwork asset, not a stack of runtime geometry polygons.
+- A shallow, low-contrast violet inlay is drawn into the artwork. The original `platform_edge_feedback.gdshader` is reused unchanged as a live strip seated inside that inlay, retaining bilateral charge fronts, bright cores, violet idle state, cyan activation, white landing confirmation and idle sheen.
+- The sprite's small landing pulse is handled by a dedicated texture-feedback shader; the production mechanical platform scene and script remain untouched.
+- A dedicated showcase scene displays the same platform in idle, charging and landed states at the project mobile resolution.
+
+Test scene: `res://scenes/tests/gameplay/platform_sculpted_arcade_showcase.tscn` (F6). Production scene: `res://scenes/gameplay/platform.tscn` remains the mechanical fallback until the artwork is visually accepted.

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="112" viewBox="0 0 512 112">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9f79ca"/><stop offset=".24" stop-color="#8059ad"/><stop offset=".58" stop-color="#593a7d"/><stop offset=".82" stop-color="#3a2555"/><stop offset="1" stop-color="#271839"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2=".16" y2="1">
+      <stop offset="0" stop-color="#b58ce0"/><stop offset=".25" stop-color="#986fc8"/><stop offset=".72" stop-color="#7951a5"/><stop offset="1" stop-color="#644286"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#654486" stop-opacity=".35"/><stop offset=".35" stop-color="#4a2f6d"/><stop offset="1" stop-color="#261735"/>
+    </linearGradient>
+    <linearGradient id="channel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#493064"/><stop offset=".45" stop-color="#39224f"/><stop offset="1" stop-color="#67418e"/>
+    </linearGradient>
+    <linearGradient id="channelLip" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e1c8ff" stop-opacity=".50"/><stop offset="1" stop-color="#a980d2" stop-opacity=".04"/>
+    </linearGradient>
+    <radialGradient id="gloss" cx=".36" cy=".18" r=".82">
+      <stop offset="0" stop-color="#fff0ff" stop-opacity=".56"/><stop offset=".38" stop-color="#e4caff" stop-opacity=".25"/><stop offset="1" stop-color="#c09bdf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2=".1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0"/><stop offset=".2" stop-color="#fff3ff" stop-opacity=".40"/><stop offset=".58" stop-color="#ead8ff" stop-opacity=".25"/><stop offset=".9" stop-color="#fff3ff" stop-opacity=".10"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#05030e" stop-opacity=".70"/><stop offset="1" stop-color="#05030e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="256" cy="104" rx="218" ry="7" fill="url(#shadow)" opacity=".55"/>
+  <path d="M20 46 C19 29 34 18 55 16 C145 8 367 10 457 17 C480 19 494 31 493 47 L489 75 C487 89 472 98 451 102 C356 108 158 108 62 102 C41 99 26 90 23 76 Z" fill="url(#body)"/>
+  <path d="M29 47 C27 34 41 25 62 23 C154 15 359 17 450 24 C472 26 484 35 480 48 L474 66 C415 72 345 74 256 74 C167 74 97 71 38 65 Z" fill="url(#top)"/>
+  <path d="M49 42 C115 26 202 23 283 28 C352 32 409 29 464 41 C411 36 360 40 301 38 C218 34 131 34 49 49 Z" fill="url(#gloss)"/>
+  <path d="M67 41 C145 28 225 28 302 33 C361 36 410 34 447 41" fill="none" stroke="url(#shine)" stroke-width="6" stroke-linecap="round" opacity=".74"/>
+  <path d="M25 62 C117 73 183 75 256 75 C329 75 395 73 487 62 L483 78 C479 91 464 98 447 101 C351 107 161 107 65 101 C48 98 34 91 29 78 Z" fill="url(#side)" opacity=".88"/>
+  <path d="M79 91 C163 99 350 99 433 91" fill="none" stroke="#c29be7" stroke-opacity=".13" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M58 32 C125 23 190 21 256 21 C322 21 387 23 454 32 L451 40 C384 32 320 30 256 30 C192 30 128 32 61 40 Z" fill="url(#channel)" opacity=".86"/>
+  <path d="M62 32 C129 24 192 23 256 23 C320 23 383 24 450 32" fill="none" stroke="url(#channelLip)" stroke-width="2.3" stroke-linecap="round"/>
+  <path d="M66 39 C132 33 195 32 256 32 C317 32 380 33 446 39" fill="none" stroke="#1c102a" stroke-opacity=".42" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M29 49 C29 39 34 32 43 29" fill="none" stroke="#ead7ff" stroke-opacity=".28" stroke-width="2.1" stroke-linecap="round"/>
+  <path d="M483 50 C483 40 478 33 469 30" fill="none" stroke="#ead7ff" stroke-opacity=".20" stroke-width="2.1" stroke-linecap="round"/>
+</svg>
