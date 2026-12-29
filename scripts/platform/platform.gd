@@ -33,9 +33,12 @@ const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 
 # The shard stays shallow: landing remains the dominant horizontal read,
 # while a few angled planes give the underside physical depth.
-const BODY_VISUAL_EXTRA_DEPTH := 8.0
+const BODY_VISUAL_EXTRA_DEPTH := 12.0
 const BODY_TOP_OVERHANG := 1.0
 const HOVER_GLOW_EXTRA_WIDTH := 1.10
+const TOP_BEVEL_DEPTH := 10.0
+const NEON_BLOOM_DEPTH := 10.0
+const NEON_EDGE_DEPTH := 5.6
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -82,6 +85,8 @@ var _shape_variation_seed: float = 0.0
 @onready var _hover_glow: Polygon2D = $HoverGlow
 @onready var _hover_shadow: Polygon2D = $HoverShadow
 @onready var _visual: Polygon2D = $Visual
+@onready var _bevel_highlight: Polygon2D = $BevelHighlight
+@onready var _neon_bloom: Polygon2D = $NeonBloom
 @onready var _neon_edge: Polygon2D = $NeonEdge
 
 func _ready() -> void:
@@ -114,32 +119,101 @@ func _apply_geometry() -> void:
 	var hh: float = height * 0.5
 	var visual_top: float = -hh - BODY_TOP_OVERHANG
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
+	var visual_height: float = visual_bottom - visual_top
 
-	# Keep the familiar floating separation, but use a restrained soft haze
-	# rather than a hard outline or a large shadow underneath the shard.
-	_set_soft_shadow_geometry(_hover_glow, hw * HOVER_GLOW_EXTRA_WIDTH, 7.0, visual_bottom + 4.0)
-	_set_soft_shadow_geometry(_hover_shadow, hw * 0.82, 4.0, visual_bottom + 2.5)
+	# A compact hover shadow grounds the shard without extending its body.
+	_set_soft_shadow_geometry(
+		_hover_glow,
+		hw * HOVER_GLOW_EXTRA_WIDTH,
+		7.0,
+		visual_bottom + 4.0
+	)
+	_set_soft_shadow_geometry(
+		_hover_shadow,
+		hw * 0.82,
+		4.0,
+		visual_bottom + 2.5
+	)
 
 	var silhouette := _build_floating_silhouette(hw, visual_top, visual_bottom)
 	_set_polygon_with_bounds(_visual, silhouette, -hw, visual_top, hw, visual_bottom)
 	_visual.color = Color.WHITE
-	_visual.set_instance_shader_parameter("platform_height", visual_bottom - visual_top)
+	_visual.set_instance_shader_parameter("platform_height", visual_height)
 
-	# The neon landing edge is a separate, narrow shape following the top
-	# contour. Its violet/cyan charge shader remains the original gameplay cue.
-	var neon_polygon := _build_neon_landing_edge(hw, visual_top, visual_bottom)
+	# The upper bevel is a light transition in the same material, not a
+	# separate deck or plate. It receives the neon edge's violet glow.
+	var bevel_polygon := _build_upper_band(
+		hw, visual_top, visual_bottom, 0.2, TOP_BEVEL_DEPTH
+	)
+	var upper_profile_top: float = visual_top + visual_height * 0.022
+	var upper_profile_bottom: float = visual_top + visual_height * 0.105
+	_set_polygon_with_bounds(
+		_bevel_highlight,
+		bevel_polygon,
+		-hw,
+		upper_profile_top + 0.2,
+		hw,
+		upper_profile_bottom + TOP_BEVEL_DEPTH
+	)
+	_bevel_highlight.color = Color.WHITE
+
+	# A wider translucent halo sits behind the crisp neon core.
+	var bloom_polygon := _build_upper_band(
+		hw, visual_top, visual_bottom, -1.0, NEON_BLOOM_DEPTH
+	)
+	_set_polygon_with_bounds(
+		_neon_bloom,
+		bloom_polygon,
+		-hw,
+		upper_profile_top - 1.0,
+		hw,
+		upper_profile_bottom + NEON_BLOOM_DEPTH
+	)
+	_neon_bloom.color = Color.WHITE
+
+	# The original charge shader remains on a separate, narrow strip inset
+	# into the bevel. It follows the shard contour without becoming a full-body overlay.
+	var neon_polygon := _build_upper_band(
+		hw, visual_top, visual_bottom, 1.8, 1.8 + NEON_EDGE_DEPTH
+	)
 	_neon_edge.polygon = neon_polygon
+	_set_polygon_with_bounds(
+		_neon_edge,
+		neon_polygon,
+		-hw,
+		upper_profile_top + 1.8,
+		hw,
+		upper_profile_bottom + 1.8 + NEON_EDGE_DEPTH
+	)
 	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
 	_neon_edge.set_instance_shader_parameter("platform_height", height)
-	_neon_edge.set_instance_shader_parameter("edge_height", 6.0)
+	_neon_edge.set_instance_shader_parameter("edge_height", NEON_EDGE_DEPTH)
 	_neon_edge.set_instance_shader_parameter(
 		"edge_top",
-		visual_top + (visual_bottom - visual_top) * 0.035
+		visual_top + visual_height * 0.035 + 1.8
 	)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 
 	if _resonance_field != null and is_instance_valid(_resonance_field):
-		_resonance_field.call("configure", int(platform_type), width * width_scale, height)
+		_resonance_field.call(
+			"configure",
+			int(platform_type),
+			width * width_scale,
+			height
+		)
+
+
+func _get_shard_upper_profile() -> Array[Vector2]:
+	return [
+		Vector2(-0.94, 0.105),
+		Vector2(-0.86, 0.035),
+		Vector2(-0.62, 0.022),
+		Vector2(-0.28, 0.040),
+		Vector2(0.12, 0.025),
+		Vector2(0.52, 0.042),
+		Vector2(0.82, 0.024),
+		Vector2(0.95, 0.085)
+	]
 
 
 func _build_floating_silhouette(
@@ -147,38 +221,37 @@ func _build_floating_silhouette(
 	top: float,
 	bottom: float
 ) -> PackedVector2Array:
-	# Luminous shard silhouette: a long, stable landing plane, subtly faceted
-	# shoulders, and a shallow broken underside. Deliberately not a blob,
-	# capsule, or deep floating-island silhouette.
+	# A broad, nearly straight landing edge, softened shard shoulders and
+	# a shallow faceted underside. The upper landing area stays predictable.
 	var anchors: Array[Vector2] = [
-		Vector2(-0.96, 0.28),
-		Vector2(-0.93, 0.11),
-		Vector2(-0.80, 0.025),
-		Vector2(-0.46, 0.045),
-		Vector2(-0.10, 0.018),
-		Vector2(0.28, 0.040),
-		Vector2(0.68, 0.025),
-		Vector2(0.92, 0.09),
-		Vector2(1.00, 0.24),
-		Vector2(0.97, 0.54),
-		Vector2(0.85, 0.80),
-		Vector2(0.58, 0.96),
-		Vector2(0.24, 0.90),
-		Vector2(-0.08, 0.98),
-		Vector2(-0.41, 0.91),
-		Vector2(-0.73, 0.95),
-		Vector2(-0.94, 0.76),
-		Vector2(-1.00, 0.50)
+		Vector2(-0.99, 0.30),
+		Vector2(-0.94, 0.105),
+		Vector2(-0.86, 0.035),
+		Vector2(-0.62, 0.022),
+		Vector2(-0.28, 0.040),
+		Vector2(0.12, 0.025),
+		Vector2(0.52, 0.042),
+		Vector2(0.82, 0.024),
+		Vector2(0.95, 0.085),
+		Vector2(1.00, 0.25),
+		Vector2(0.97, 0.55),
+		Vector2(0.82, 0.78),
+		Vector2(0.58, 0.92),
+		Vector2(0.28, 0.96),
+		Vector2(-0.08, 0.89),
+		Vector2(-0.40, 0.98),
+		Vector2(-0.72, 0.86),
+		Vector2(-0.93, 0.64)
 	]
 
 	var points := PackedVector2Array()
 	for index in range(anchors.size()):
 		var point: Vector2 = anchors[index]
-		# Variation is confined to the sides and underside. The central
-		# landing edge remains stable and easy to read during play.
-		if index >= 8:
-			point.x += sin(float(index) * 2.31 + _shape_variation_seed) * 0.009
-			point.y += sin(float(index) * 1.73 + _shape_variation_seed) * 0.012
+		# Variation is limited to the shoulders and underside. The long
+		# neon/landing edge stays stable and clean.
+		if index >= 9:
+			point.x += sin(float(index) * 2.31 + _shape_variation_seed) * 0.006
+			point.y += sin(float(index) * 1.73 + _shape_variation_seed) * 0.010
 		points.append(Vector2(
 			point.x * half_width,
 			lerpf(top, bottom, point.y)
@@ -186,33 +259,25 @@ func _build_floating_silhouette(
 	return points
 
 
-func _build_neon_landing_edge(
+func _build_upper_band(
 	half_width: float,
 	top: float,
-	bottom: float
+	bottom: float,
+	top_offset: float,
+	bottom_offset: float
 ) -> PackedVector2Array:
-	# A broad, nearly straight violet edge with only a few gentle shard
-	# transitions. Six world units keeps it visually strong at phone scale.
-	var upper_profile: Array[Vector2] = [
-		Vector2(-0.93, 0.11),
-		Vector2(-0.80, 0.025),
-		Vector2(-0.46, 0.045),
-		Vector2(-0.10, 0.018),
-		Vector2(0.28, 0.040),
-		Vector2(0.68, 0.025),
-		Vector2(0.92, 0.09)
-	]
+	var profile := _get_shard_upper_profile()
 	var polygon := PackedVector2Array()
-	for upper_point in upper_profile:
+	for upper_point in profile:
 		polygon.append(Vector2(
 			upper_point.x * half_width,
-			lerpf(top, bottom, upper_point.y)
+			lerpf(top, bottom, upper_point.y) + top_offset
 		))
-	for index in range(upper_profile.size() - 1, -1, -1):
-		var lower_point: Vector2 = upper_profile[index]
+	for index in range(profile.size() - 1, -1, -1):
+		var lower_point: Vector2 = profile[index]
 		polygon.append(Vector2(
 			lower_point.x * half_width,
-			lerpf(top, bottom, lower_point.y) + 6.0
+			lerpf(top, bottom, lower_point.y) + bottom_offset
 		))
 	return polygon
 

@@ -17,7 +17,6 @@ shader_parameter/softness = 1.9
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_body"]
 shader = ExtResource("2_body")
-shader_parameter/reflection_height = 5.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
 shader = ExtResource("4_edge")
