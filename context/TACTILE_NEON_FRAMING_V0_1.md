@@ -32,19 +32,19 @@ A closer camera also narrows the visible horizontal world. Platform placement an
 - Platform and coin recycling use the camera-visible world height.
 - Platform collision dimensions, jump physics, vertical spacing rules, platform patterns, and difficulty calculations remain unchanged.
 
-## Neon Toy Arcade — unified master platform
+## Restored mechanical platform baseline
 
-The multi-polygon construction was rejected because, in TowerJump's side-on 2D view, the stacked face/facet/bevel/bloom polygons read as separate horizontal strips rather than one molded object.
+The experimental floating-relic and single-material directions have been rolled back. The platform returns to the earlier mechanical-looking layered design from commit `2799e5a06a3c1b39d24b8c33bdf95c98d6056173`:
 
-The platform is now rendered by one `Polygon2D` and one unified material:
+- A rounded main body with a distinct depth lip and soft hover shadow.
+- A tapered front fascia that creates a readable side wall and physical thickness.
+- A raised top-deck rim with an inset surface and a recessed energy well.
+- The original separate neon strip inside the energy well.
+- The original bilateral violet charge progression, bright advancing cores, cyan activated state, white landing-confirmation flash, and idle sheen are restored through `platform_edge_feedback.gdshader`.
+- The body shading and landing pulse remain on the platform body material.
+- Collision dimensions, pooling, movement, break/spring behavior, camera framing, and the newer spawner work are retained.
 
-- The single rounded-trapezoid silhouette defines the complete object.
-- The material shader creates the brighter violet enamel, broad glossy reflection, molded upper transition, shaded lower body and soft edge treatment in one continuous pixel calculation.
-- The original violet/cyan edge feedback, bilateral charging, landing flash and idle sheen are integrated into that same shader. There is no separate NeonEdge or bloom sprite.
-- The independent resonance field remains a gameplay/environment effect behind the platform; it is not part of the platform's body construction.
-- The collision rectangle and platform movement/break/spring behavior remain unchanged.
-
-This is the new visual baseline. Do not reintroduce separate top-face, bevel, side-facet, bloom or neon-edge polygons for the normal platform.
+This is a targeted visual rollback, not a reset of the experiment branch. Do not replace the separate edge feedback with a whole-platform glow or collapse the layered mechanical platform into a single silhouette shader.
 
 ## Player bounce prototype
 
@@ -58,7 +58,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 2. Check that platform centers remain inside the visible horizontal frame at standard, wide, and large widths.
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
-5. Check the authored top-face polygon, connected upper bevel, three underside facets, neon-edge integration and charging response at tiny, standard, wide, and large platform widths and across all platform variants.
+5. Check the restored depth lip, fascia, top-deck rim/surface, recessed energy well and original bilateral neon charging at tiny, standard, wide, and large platform widths and across all platform variants.
 6. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
 7. Run the existing environment regression suite and normal production gameplay.
 
@@ -84,3 +84,6 @@ The showcase is intended to make visual acceptance easier: judge the rendered pl
 
 
 Validation update: the single-material source implementation is committed, but Godot shader compilation, rendering, Android export and the visual acceptance test still require a local Godot run.
+
+
+Visual rollback note (2026-12-29): restored the exact mechanical platform files from pre-relic commit `2799e5a06a3c1b39d24b8c33bdf95c98d6056173`. The current branch tip retains all non-platform experiments; the visual acceptance test must be performed in Godot.
