@@ -265,19 +265,6 @@ func _next_platform_spec(p: Node2D) -> Dictionary:
 		# physik-basierte Erreichbarkeits-Grenze wie zuvor, jetzt pro Slot angewandt.
 		_highest_y -= lerp(min_gap, max_gap, gap_fraction)
 
-	var camera_rect: Rect2 = _get_camera_world_rect()
-	var min_x: float = camera_rect.position.x + half_width + horizontal_margin
-	var max_x: float = camera_rect.end.x - half_width - horizontal_margin
-	if max_x < min_x:
-		var center_x: float = camera_rect.get_center().x
-		min_x = center_x
-		max_x = center_x
-
-	var x_fraction: float = clampf(float(slot.get("x", 0.5)), 0.0, 1.0)
-	var x: float = lerpf(min_x, max_x, x_fraction)
-	
-	_previous_x_fraction = x_fraction
-
 	var type: int = int(slot.get("type", PlatformPatterns.TYPE_ROLL))
 	if type == PlatformPatterns.TYPE_ROLL:
 		type = _generator_brain.choose_platform_type(_last_type)
@@ -315,7 +302,8 @@ func _next_platform_spec(p: Node2D) -> Dictionary:
 	var x: float = lerpf(min_x, max_x, x_fraction)
 
 	_previous_x_fraction = x_fraction
-return {
+
+	return {
 		"position": Vector2(x, _highest_y),
 		"type": type,
 		"width_scale": width_scale,
