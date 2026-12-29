@@ -7,33 +7,38 @@ void fragment() {
 	float x = clamp(uv.x, 0.0, 1.0);
 	float y = clamp(uv.y, 0.0, 1.0);
 
-	// The top face carries the SVG's bright violet enamel gradient.
-	vec3 top_color = vec3(0.56, 0.39, 0.73);
-	vec3 lower_color = vec3(0.34, 0.22, 0.50);
-	vec3 surface = mix(top_color, lower_color, smoothstep(0.02, 0.98, y));
+	// A darker enamel cap with a clear front-to-back value shift.
+	vec3 upper = vec3(0.285, 0.185, 0.405);
+	vec3 lower = vec3(0.125, 0.075, 0.205);
+	vec3 surface = mix(upper, lower, smoothstep(0.04, 0.96, y));
 
-	// Broad glossy reflection and the long, soft specular sweep from the art.
+	// Crisp upper bevel, a restrained broad reflection, and a narrow specular
+	// sweep establish a polished surface without turning it pastel.
+	float upper_bevel = 1.0 - smoothstep(0.0, 0.19, y);
+	surface += vec3(0.19, 0.135, 0.27) * upper_bevel * 0.42;
+
 	float broad_gloss = exp(
-		-pow((x - 0.36) / 0.48, 2.0)
-		-pow((y - 0.27) / 0.31, 2.0)
+		-pow((x - 0.31) / 0.40, 2.0)
+		-pow((y - 0.24) / 0.34, 2.0)
 	);
-	float sweep = exp(
-		-pow((y - (0.17 + x * 0.12)) / 0.095, 2.0)
-	) * smoothstep(0.02, 0.14, x)
-	  * (1.0 - smoothstep(0.80, 0.98, x));
-	float soft_edge = min(min(x, 1.0 - x), min(y, 1.0 - y));
-	float bevel = 1.0 - smoothstep(0.0, 0.075, soft_edge);
-	surface += vec3(0.28, 0.21, 0.39) * broad_gloss * 0.65;
-	surface += vec3(0.34, 0.27, 0.45) * sweep * 0.44;
-	surface *= 1.0 - bevel * 0.09;
+	surface += vec3(0.095, 0.065, 0.145) * broad_gloss * 0.40;
 
-	// The inlay's violet light subtly reflects into the near edge of the top.
-	float near_edge = exp(-pow((y - 0.10) / 0.12, 2.0));
-	surface += vec3(0.10, 0.045, 0.22) * near_edge * 0.24;
+	float specular_sweep = exp(
+		-pow((y - (0.18 + x * 0.045)) / 0.052, 2.0)
+	) * smoothstep(0.035, 0.16, x)
+	  * (1.0 - smoothstep(0.83, 0.97, x));
+	surface += vec3(0.34, 0.27, 0.46) * specular_sweep * 0.30;
 
-	float landing = exp(-pow((y - 0.82) / 0.23, 2.0))
+	// Bevel darkening and side falloff make the top read as a thin hard cap.
+	float side_edge = min(x, 1.0 - x);
+	float side_bevel = 1.0 - smoothstep(0.0, 0.075, side_edge);
+	surface *= 1.0 - side_bevel * 0.27;
+	float front_falloff = smoothstep(0.68, 1.0, y);
+	surface *= 1.0 - front_falloff * 0.20;
+
+	float landing = exp(-pow((y - 0.72) / 0.24, 2.0))
 		* smoothstep(0.0, 0.08, landing_pulse);
-	surface += vec3(0.16, 0.18, 0.38) * landing;
+	surface += vec3(0.13, 0.15, 0.31) * landing;
 
 	COLOR = vec4(surface, 1.0);
 }
