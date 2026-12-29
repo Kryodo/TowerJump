@@ -32,19 +32,19 @@ A closer camera also narrows the visible horizontal world. Platform placement an
 - Platform and coin recycling use the camera-visible world height.
 - Platform collision dimensions, jump physics, vertical spacing rules, platform patterns, and difficulty calculations remain unchanged.
 
-## Polished prismatic arcade platform prototype
+## Authored 2.5D prismatic arcade platform
 
-This pass combines the original neon identity with the material strengths of the mechanical prototype, without retaining its bulky construction:
+This pass uses a deliberate set of connected, visible surfaces rather than relying on one shader-painted shape:
 
-- A shallow, elongated shard silhouette keeps the landing surface broad and nearly level, with controlled shoulders and a compact underside.
-- The body has a readable violet upper surface, richer midtone, darker lower facets and a broad off-centre glossy reflection.
-- A feathered upper-bevel highlight is a tonal transition in the same material, not a separate deck or mechanical plate.
-- A soft violet bloom sits immediately behind the separate neon edge and follows the same upper contour.
-- The neon core stays crisp, continuous and high-contrast, retaining the original bilateral charge, cyan activation, idle sheen and landing-confirmation behavior.
-- The underside remains shallow; collision dimensions, charge targeting, movement, break and spring behavior are unchanged.
-- Side and underside variation remains restrained so the top landing surface stays consistent.
+- The outer body is a shallow shard silhouette, with a stable, nearly level landing contour.
+- Three actual polygon side facets create a compact, angled underside with distinct light values.
+- A separate broad top-face polygon carries the glossy landing material, a readable soft reflection and landing response.
+- A connected upper-bevel polygon forms the transition between the side facets and the top surface.
+- The original neon edge remains a crisp, continuous high-contrast band seated in the upper bevel.
+- A separate additive bloom follows that same contour and mirrors the neon core's violet, cyan and landing-confirmation states.
+- Collision dimensions, charge targeting, idle sheen, movement, break and spring behavior are preserved.
 
-The target is a tactile arcade shard: visibly glossy, shaded and dimensional, with the original neon line feeling embedded in its upper bevel.
+The top face, bevel and underside have distinct geometric/material roles, but read as one small polished arcade shard. The object stays shallow and avoids mechanical plates or a bulky casing.
 
 ## Player bounce prototype
 
@@ -58,7 +58,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 2. Check that platform centers remain inside the visible horizontal frame at standard, wide, and large widths.
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
-5. Check the shallow shard silhouette, visible top gloss, feathered upper bevel, neon bloom integration, underside facets and charge behavior at tiny, standard, wide, and large platform widths and across all platform variants.
+5. Check the authored top-face polygon, connected upper bevel, three underside facets, neon-edge integration and charging response at tiny, standard, wide, and large platform widths and across all platform variants.
 6. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
 7. Run the existing environment regression suite and normal production gameplay.
 

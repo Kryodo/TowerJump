@@ -6,6 +6,10 @@
 [ext_resource type="Shader" path="res://shaders/platform/platform_hover_shadow.gdshader" id="5_hover_shadow"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_top_bevel.gdshader" id="6_top_bevel"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_neon_bloom.gdshader" id="7_neon_bloom"]
+[ext_resource type="Shader" path="res://shaders/platform/platform_top_face.gdshader" id="8_top_face"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_top_face"]
+shader = ExtResource("8_top_face")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_top_bevel"]
 shader = ExtResource("6_top_bevel")
@@ -43,8 +47,17 @@ material = SubResource("ShaderMaterial_hover_shadow")
 [node name="Visual" type="Polygon2D" parent="." unique_id=1665530009]
 material = SubResource("ShaderMaterial_body")
 
+[node name="SideFacetLeft" type="Polygon2D" parent="."]
+
+[node name="SideFacetCenter" type="Polygon2D" parent="."]
+
+[node name="SideFacetRight" type="Polygon2D" parent="."]
+
 [node name="BevelHighlight" type="Polygon2D" parent="."]
 material = SubResource("ShaderMaterial_top_bevel")
+
+[node name="TopFace" type="Polygon2D" parent="."]
+material = SubResource("ShaderMaterial_top_face")
 
 [node name="NeonBloom" type="Polygon2D" parent="."]
 material = SubResource("ShaderMaterial_neon_bloom")
