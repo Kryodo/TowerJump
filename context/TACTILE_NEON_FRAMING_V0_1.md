@@ -63,3 +63,21 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 7. Run the existing environment regression suite and normal production gameplay.
 
 No Godot runtime, Android export, screenshot golden test, or mobile performance validation has been run as part of this source-only pass.
+
+
+## Neon Toy Arcade — master platform study
+
+The current master-platform direction is a rounded trapezoidal hover pad, not a shard/blob or a mechanical brick:
+
+- A broad, slightly convex landing contour keeps the top immediately readable.
+- The body is a soft trapezoid with rounded shoulders and a compact lower silhouette.
+- A bright violet enamel face carries a broad cartoon-style gloss reflection.
+- A shallow upper bevel transitions into three restrained lower color planes.
+- The original continuous violet neon edge remains a core identity feature. Its reflected violet/cyan spill is synchronized into the top face and a soft bloom.
+- The same master shape is used for idle, charging and landing states; size variation is tested separately.
+
+### Visual showcase
+
+Open `res://scenes/tests/gameplay/platform_master_showcase.tscn` and run the current scene (F6). It displays idle, charging and landed states at standard width, followed by narrow, standard and wide size samples. This is a material/shape review scene; it does not replace the gameplay test room or main scene.
+
+The showcase is intended to make visual acceptance easier: judge the rendered platform at normal 720×1280 scale, not by inspecting code or shader source. Godot import, rendering and runtime validation still need to be performed in the editor.

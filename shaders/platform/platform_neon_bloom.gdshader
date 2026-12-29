@@ -11,13 +11,13 @@ void fragment() {
 	float active = clamp(activated, 0.0, 1.0);
 	float confirm = clamp(landing_confirm, 0.0, 1.0);
 
-	// The bloom shares the edge's live state: violet at rest, cyan as it
-	// charges, and briefly white on contact.
-	float halo = exp(-pow((y - 0.38) / 0.46, 2.0));
-	vec3 violet = vec3(0.42, 0.12, 1.0);
-	vec3 cyan = vec3(0.05, 0.72, 1.0);
+	// A soft reflected halo melts into the enamel, while the separate edge
+	// remains crisp. The light changes hue with the same live feedback state.
+	float halo = exp(-pow((y - 0.40) / 0.48, 2.0));
+	vec3 violet = vec3(0.52, 0.16, 1.20);
+	vec3 cyan = vec3(0.07, 0.78, 1.30);
 	vec3 energy = mix(violet, cyan, clamp(charge * 0.78 + active * 0.92, 0.0, 1.0));
-	energy = mix(energy, vec3(1.0, 1.15, 1.5), confirm);
-	float intensity = halo * (0.25 + charge * 0.08 + active * 0.10 + confirm * 0.12);
+	energy = mix(energy, vec3(1.0, 1.15, 1.55), confirm);
+	float intensity = halo * (0.28 + charge * 0.08 + active * 0.10 + confirm * 0.12);
 	COLOR = vec4(energy * intensity, 1.0);
 }

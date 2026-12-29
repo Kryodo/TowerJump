@@ -35,13 +35,16 @@ const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 # while a few angled planes give the underside physical depth.
 # A compact 2.5D shard: keep the vertical sidewall shallow and let the
 # broad top plane, bevel and neon edge do most of the visual work.
-const BODY_VISUAL_EXTRA_DEPTH := 7.5
-const BODY_TOP_OVERHANG := 1.5
+# Master platform proportions: a soft trapezoid with a broad enamel face
+# and a compact underside. Collision dimensions stay independent.
+const BODY_VISUAL_EXTRA_DEPTH := 10.0
+const BODY_TOP_OVERHANG := 1.0
 const HOVER_GLOW_EXTRA_WIDTH := 1.08
-const TOP_BEVEL_DEPTH := 7.0
-const TOP_FACE_DEPTH := 13.0
-const NEON_BLOOM_DEPTH := 9.0
-const NEON_EDGE_DEPTH := 5.2
+const TOP_BEVEL_DEPTH := 8.0
+const TOP_FACE_DEPTH := 15.0
+const NEON_BLOOM_DEPTH := 9.5
+const NEON_EDGE_DEPTH := 4.4
+const SILHOUETTE_SEGMENTS_PER_EDGE := 3
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -128,136 +131,160 @@ func _apply_geometry() -> void:
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 	var visual_height: float = visual_bottom - visual_top
 
-	# A compact hover shadow grounds the shard without creating an outline.
+	# A compact hover shadow grounds the platform without drawing a hard
+	# outline around it.
 	_set_soft_shadow_geometry(
 		_hover_glow,
 		hw * HOVER_GLOW_EXTRA_WIDTH,
-		6.5,
-		visual_bottom + 3.5
+		7.0,
+		visual_bottom + 4.0
 	)
 	_set_soft_shadow_geometry(
 		_hover_shadow,
-		hw * 0.80,
-		3.5,
-		visual_bottom + 2.0
+		hw * 0.82,
+		4.0,
+		visual_bottom + 2.5
 	)
 
-	# 1) The continuous outer body defines the full shallow shard silhouette.
+	# Outer body: soft trapezoid, slightly convex across the landing edge,
+	# rounded shoulders and a shallow tapered underside.
 	var silhouette := _build_floating_silhouette(hw, visual_top, visual_bottom)
 	_set_polygon_with_bounds(_visual, silhouette, -hw, visual_top, hw, visual_bottom)
 	_visual.color = Color.WHITE
 	_visual.set_instance_shader_parameter("platform_height", visual_height)
 
-	# 2) The underside is real polygon geometry: three connected-looking
-	# prismatic planes with distinct light values, not a shader stripe.
+	# The lower body uses three broad, connected-looking color planes.
+	# Their angles are subtle; they describe volume rather than attached parts.
 	_set_relative_polygon(
 		_side_facet_left,
 		PackedVector2Array([
-			Vector2(-0.94, 0.43),
-			Vector2(-0.55, 0.46),
-			Vector2(-0.30, 0.78),
-			Vector2(-0.69, 0.91),
-			Vector2(-0.94, 0.70)
+			Vector2(-0.94, 0.61),
+			Vector2(-0.56, 0.64),
+			Vector2(-0.31, 0.84),
+			Vector2(-0.66, 0.96),
+			Vector2(-0.91, 0.80)
 		]),
-		hw, visual_top, visual_bottom
+		hw,
+		visual_top,
+		visual_bottom
 	)
-	_side_facet_left.color = Color("#59377F")
+	_side_facet_left.color = Color("#704B98")
 
 	_set_relative_polygon(
 		_side_facet_center,
 		PackedVector2Array([
-			Vector2(-0.55, 0.46),
-			Vector2(-0.08, 0.44),
-			Vector2(0.20, 0.84),
-			Vector2(-0.30, 0.78)
+			Vector2(-0.56, 0.64),
+			Vector2(-0.08, 0.65),
+			Vector2(0.20, 0.91),
+			Vector2(-0.31, 0.84)
 		]),
-		hw, visual_top, visual_bottom
+		hw,
+		visual_top,
+		visual_bottom
 	)
-	_side_facet_center.color = Color("#30204E")
+	_side_facet_center.color = Color("#463064")
 
 	_set_relative_polygon(
 		_side_facet_right,
 		PackedVector2Array([
-			Vector2(-0.08, 0.44),
-			Vector2(0.91, 0.39),
-			Vector2(0.98, 0.66),
-			Vector2(0.62, 0.88),
-			Vector2(0.20, 0.84)
+			Vector2(-0.08, 0.65),
+			Vector2(0.91, 0.57),
+			Vector2(0.96, 0.75),
+			Vector2(0.66, 0.94),
+			Vector2(0.20, 0.91)
 		]),
-		hw, visual_top, visual_bottom
+		hw,
+		visual_top,
+		visual_bottom
 	)
-	_side_facet_right.color = Color("#42275F")
+	_side_facet_right.color = Color("#5A3A7C")
 
-	# 3) A connected upper bevel provides the lit transition from the side
-	# planes into the top surface. It is geometry, not an outer mechanical rim.
-	var upper_min_y: float = visual_top + visual_height * 0.022
-	var upper_max_y: float = visual_top + visual_height * 0.105
+	# The upper bevel is a softly lit transition into the top face, not a
+	# separate frame. It remains visible around the inset enamel surface.
+	var profile_min_y: float = visual_top + visual_height * 0.025
+	var profile_max_y: float = visual_top + visual_height * 0.125
+	var bevel_top_offset: float = 0.4
 	var bevel_polygon := _build_upper_band(
-		hw, visual_top, visual_bottom, 0.25, TOP_BEVEL_DEPTH
+		hw,
+		visual_top,
+		visual_bottom,
+		bevel_top_offset,
+		TOP_BEVEL_DEPTH
 	)
 	_set_polygon_with_bounds(
 		_bevel_highlight,
 		bevel_polygon,
 		-hw,
-		upper_min_y + 0.25,
+		profile_min_y + bevel_top_offset,
 		hw,
-		upper_max_y + 0.25 + TOP_BEVEL_DEPTH
+		profile_max_y + bevel_top_offset + TOP_BEVEL_DEPTH
 	)
 	_bevel_highlight.color = Color.WHITE
 
-	# 4) The broad top face is a distinct, glossy landing surface. Its lower
-	# contour follows the shard but remains inset from the outer silhouette.
+	# Broad, inset top face. The 15-unit face depth gives the highlight enough
+	# area to read at normal mobile scale, while the sides remain compact.
+	var top_face_offset: float = 5.2
 	var top_face_polygon := _build_top_face(
 		hw,
 		visual_top,
 		visual_bottom,
-		3.8,
+		top_face_offset,
 		TOP_FACE_DEPTH
 	)
 	_set_polygon_with_bounds(
 		_top_face,
 		top_face_polygon,
 		-hw,
-		upper_min_y + 3.8,
+		profile_min_y + top_face_offset,
 		hw,
-		upper_max_y + 3.8 + TOP_FACE_DEPTH
+		profile_max_y + top_face_offset + TOP_FACE_DEPTH
 	)
 	_top_face.color = Color.WHITE
 	_top_face.set_instance_shader_parameter("landing_pulse", 0.0)
 
-	# 5) Violet bloom and the original high-contrast charge edge sit just
-	# inside the upper bevel, where their light can reflect into the top face.
+	# A diffuse violet/cyan reflection sits behind the crisp neon core.
+	var bloom_top_offset: float = -1.8
 	var bloom_polygon := _build_upper_band(
-		hw, visual_top, visual_bottom, -0.5, NEON_BLOOM_DEPTH
+		hw,
+		visual_top,
+		visual_bottom,
+		bloom_top_offset,
+		NEON_BLOOM_DEPTH
 	)
 	_set_polygon_with_bounds(
 		_neon_bloom,
 		bloom_polygon,
 		-hw,
-		upper_min_y - 0.5,
+		profile_min_y + bloom_top_offset,
 		hw,
-		upper_max_y + NEON_BLOOM_DEPTH
+		profile_max_y + NEON_BLOOM_DEPTH
 	)
 	_neon_bloom.color = Color.WHITE
 
+	# Signature neon edge: thin, continuous, and visually seated in the bevel.
+	var neon_top_offset: float = 1.4
 	var neon_polygon := _build_upper_band(
-		hw, visual_top, visual_bottom, 0.9, 0.9 + NEON_EDGE_DEPTH
+		hw,
+		visual_top,
+		visual_bottom,
+		neon_top_offset,
+		neon_top_offset + NEON_EDGE_DEPTH
 	)
 	_neon_edge.polygon = neon_polygon
 	_set_polygon_with_bounds(
 		_neon_edge,
 		neon_polygon,
 		-hw,
-		upper_min_y + 0.9,
+		profile_min_y + neon_top_offset,
 		hw,
-		upper_max_y + 0.9 + NEON_EDGE_DEPTH
+		profile_max_y + neon_top_offset + NEON_EDGE_DEPTH
 	)
 	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
 	_neon_edge.set_instance_shader_parameter("platform_height", height)
 	_neon_edge.set_instance_shader_parameter("edge_height", NEON_EDGE_DEPTH)
 	_neon_edge.set_instance_shader_parameter(
 		"edge_top",
-		visual_top + visual_height * 0.035 + 0.9
+		visual_top + visual_height * 0.035 + neon_top_offset
 	)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 	_sync_neon_bloom_feedback()
@@ -276,25 +303,30 @@ func _sync_neon_bloom_feedback(
 	activated: float = 0.0,
 	landing_confirm: float = 0.0
 ) -> void:
-	if not is_instance_valid(_neon_bloom):
-		return
-	# Pass the controller's known state directly. Per-instance shader uniforms
-	# can be null when first queried during _ready, before the first draw.
-	_neon_bloom.set_instance_shader_parameter("approach_charge", charge)
-	_neon_bloom.set_instance_shader_parameter("activated", activated)
-	_neon_bloom.set_instance_shader_parameter("landing_confirm", landing_confirm)
+	# Keep the edge bloom and the enamel's reflected edge light synchronized.
+	if is_instance_valid(_neon_bloom):
+		_neon_bloom.set_instance_shader_parameter("approach_charge", charge)
+		_neon_bloom.set_instance_shader_parameter("activated", activated)
+		_neon_bloom.set_instance_shader_parameter("landing_confirm", landing_confirm)
+	if is_instance_valid(_top_face):
+		_top_face.set_instance_shader_parameter("approach_charge", charge)
+		_top_face.set_instance_shader_parameter("activated", activated)
+		_top_face.set_instance_shader_parameter("landing_confirm", landing_confirm)
 
 
-func _get_shard_upper_profile() -> Array[Vector2]:
+func _get_platform_upper_profile() -> Array[Vector2]:
+	# A gentle convex arc with softened ends. It is intentionally more
+	# regular than the underside so the landing edge reads cleanly.
 	return [
-		Vector2(-0.94, 0.105),
-		Vector2(-0.86, 0.035),
-		Vector2(-0.62, 0.022),
-		Vector2(-0.28, 0.040),
-		Vector2(0.12, 0.025),
-		Vector2(0.52, 0.042),
-		Vector2(0.82, 0.024),
-		Vector2(0.95, 0.085)
+		Vector2(-0.92, 0.105),
+		Vector2(-0.85, 0.050),
+		Vector2(-0.62, 0.028),
+		Vector2(-0.30, 0.040),
+		Vector2(0.04, 0.022),
+		Vector2(0.38, 0.038),
+		Vector2(0.68, 0.028),
+		Vector2(0.86, 0.052),
+		Vector2(0.93, 0.108)
 	]
 
 
@@ -303,35 +335,66 @@ func _build_floating_silhouette(
 	top: float,
 	bottom: float
 ) -> PackedVector2Array:
+	# Rounded trapezoid: broad upper shoulders, a controlled slight convexity
+	# across the landing edge and a narrower lower contour.
 	var anchors: Array[Vector2] = [
-		Vector2(-0.98, 0.30),
-		Vector2(-0.94, 0.105),
-		Vector2(-0.86, 0.035),
-		Vector2(-0.62, 0.022),
-		Vector2(-0.28, 0.040),
-		Vector2(0.12, 0.025),
-		Vector2(0.52, 0.042),
-		Vector2(0.82, 0.024),
-		Vector2(0.95, 0.085),
-		Vector2(0.99, 0.28),
-		Vector2(0.94, 0.60),
-		Vector2(0.76, 0.82),
-		Vector2(0.42, 0.94),
-		Vector2(0.08, 0.88),
-		Vector2(-0.28, 0.98),
-		Vector2(-0.62, 0.88),
-		Vector2(-0.88, 0.70)
+		Vector2(-0.97, 0.27),
+		Vector2(-0.94, 0.12),
+		Vector2(-0.86, 0.045),
+		Vector2(-0.67, 0.025),
+		Vector2(-0.36, 0.035),
+		Vector2(-0.04, 0.020),
+		Vector2(0.30, 0.035),
+		Vector2(0.64, 0.025),
+		Vector2(0.85, 0.050),
+		Vector2(0.95, 0.13),
+		Vector2(0.99, 0.29),
+		Vector2(0.96, 0.56),
+		Vector2(0.83, 0.77),
+		Vector2(0.60, 0.90),
+		Vector2(0.28, 0.96),
+		Vector2(-0.08, 0.91),
+		Vector2(-0.43, 0.95),
+		Vector2(-0.72, 0.84),
+		Vector2(-0.91, 0.65)
 	]
+
 	var points := PackedVector2Array()
-	for index in range(anchors.size()):
-		var point: Vector2 = anchors[index]
-		if index >= 9:
-			point.x += sin(float(index) * 2.31 + _shape_variation_seed) * 0.006
-			point.y += sin(float(index) * 1.73 + _shape_variation_seed) * 0.008
-		points.append(Vector2(
-			point.x * half_width,
-			lerpf(top, bottom, point.y)
-		))
+	for anchor_index in range(anchors.size()):
+		var previous_point: Vector2 = anchors[(anchor_index - 1 + anchors.size()) % anchors.size()]
+		var current_point: Vector2 = anchors[anchor_index]
+		var next_point: Vector2 = anchors[(anchor_index + 1) % anchors.size()]
+		var following_point: Vector2 = anchors[(anchor_index + 2) % anchors.size()]
+
+		for segment_index in range(SILHOUETTE_SEGMENTS_PER_EDGE):
+			var t: float = float(segment_index) / float(SILHOUETTE_SEGMENTS_PER_EDGE)
+			var t_squared: float = t * t
+			var t_cubed: float = t_squared * t
+			var sample: Vector2 = (
+				current_point * 2.0
+				+ (-previous_point + next_point) * t
+				+ (
+					previous_point * 2.0
+					- current_point * 5.0
+					+ next_point * 4.0
+					- following_point
+				) * t_squared
+				+ (
+					-previous_point
+					+ current_point * 3.0
+					- next_point * 3.0
+					+ following_point
+				) * t_cubed
+			) * 0.5
+			sample.x = clampf(sample.x, -0.995, 0.995)
+			sample.y = clampf(sample.y, 0.015, 0.985)
+			if anchor_index >= 10:
+				sample.x += sin(float(anchor_index) * 2.31 + _shape_variation_seed) * 0.004
+				sample.y += sin(float(anchor_index) * 1.73 + _shape_variation_seed) * 0.006
+			points.append(Vector2(
+				sample.x * half_width,
+				lerpf(top, bottom, sample.y)
+			))
 	return points
 
 
@@ -342,19 +405,24 @@ func _build_top_face(
 	top_offset: float,
 	face_depth: float
 ) -> PackedVector2Array:
-	var profile := _get_shard_upper_profile()
+	var profile := _get_platform_upper_profile()
 	var polygon := PackedVector2Array()
+
+	# The upper edge follows the outer contour but sits slightly inset from it.
 	for upper_point in profile:
-		var inset_x: float = signf(upper_point.x) * 2.0
+		var top_inset_x: float = signf(upper_point.x) * 6.0
 		polygon.append(Vector2(
-			upper_point.x * half_width - inset_x,
+			upper_point.x * half_width - top_inset_x,
 			lerpf(top, bottom, upper_point.y) + top_offset
 		))
+
+	# The far edge tapers inward gently, producing a soft trapezoidal enamel face.
 	for index in range(profile.size() - 1, -1, -1):
 		var lower_point: Vector2 = profile[index]
-		var lower_inset_x: float = signf(lower_point.x) * 4.0
+		var lower_x: float = lower_point.x * 0.88
+		var lower_inset_x: float = signf(lower_point.x) * 3.0
 		polygon.append(Vector2(
-			lower_point.x * half_width - lower_inset_x,
+			lower_x * half_width - lower_inset_x,
 			lerpf(top, bottom, lower_point.y) + top_offset + face_depth
 		))
 	return polygon
@@ -387,7 +455,7 @@ func _build_upper_band(
 	top_offset: float,
 	bottom_offset: float
 ) -> PackedVector2Array:
-	var profile := _get_shard_upper_profile()
+	var profile := _get_platform_upper_profile()
 	var polygon := PackedVector2Array()
 	for upper_point in profile:
 		polygon.append(Vector2(
@@ -414,7 +482,10 @@ func _set_polygon_with_bounds(
 	node.polygon = polygon
 	var polygon_uv := PackedVector2Array()
 	for point in polygon:
-		polygon_uv.append(Vector2(inverse_lerp(left, right, point.x), inverse_lerp(top, bottom, point.y)))
+		polygon_uv.append(Vector2(
+			clampf(inverse_lerp(left, right, point.x), 0.0, 1.0),
+			clampf(inverse_lerp(top, bottom, point.y), 0.0, 1.0)
+		))
 	node.uv = polygon_uv
 
 
