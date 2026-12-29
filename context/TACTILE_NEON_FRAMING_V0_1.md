@@ -121,6 +121,22 @@ Test scene: `res://scenes/tests/gameplay/platform_sculpted_arcade_showcase.tscn`
 
 The illustrated sculpted-enamel platform is now assigned directly to the existing production resource `res://scenes/gameplay/platform.tscn`. The main gameplay scene continues to reference that same scene UID, and `PlatformSpawner.platform_scene` still instantiates it normally. No new test scene is involved in the gameplay path.
 
-The production platform uses `platform_sculpted_arcade.gd`, which inherits the existing platform controller. Pooling, platform type selection, one-way collision, moving/breakable/spring behavior, resonance effects, approach prediction, bilateral edge charging, cyan activation, landing confirmation and idle sheen remain routed through the original gameplay controller and the original `platform_edge_feedback.gdshader`. The illustrated SVG body and its small landing response are the only visual replacements.
+The production platform uses `platform_sculpted_arcade.gd`, which inherits the existing platform controller. Pooling, platform type selection, one-way collision, moving/breakable/spring behavior, resonance effects, approach prediction, bilateral edge charging, cyan activation, landing confirmation and idle sheen remain routed through the original gameplay controller and the original `platform_edge_feedback.gdshader`. The SVG's Bézier paths, material gradients, gloss and recessed inlay have since been transferred into procedural Godot Polygon2D geometry and three dedicated shaders. No SVG Sprite2D is used in production.
 
 The temporary platform showcase/comparison scenes and their preview script/shader have been removed. The previous mechanical production version remains recoverable from Git history.
+
+
+## Procedural sculpted-enamel platform
+
+The illustrated SVG body has been transferred into Godot procedural geometry and shaders. Production `platform.tscn` no longer has a Sprite2D artwork dependency.
+
+- `Visual`: one curved outer body polygon, generated from the source SVG Bézier contour. A body shader draws the violet shell gradient and shaded underside.
+- `TopDeck`: one curved upper-surface polygon, generated from the source SVG contour. Its shader provides the bright enamel gradient, broad radial gloss and long soft specular sweep.
+- `EnergyWell`: one curved recessed-inlay polygon following the source contour, with subtle integrated lip shading.
+- `NeonEdge`: retains the original `platform_edge_feedback.gdshader` and bilateral charge behavior, with its polygon following the inlay centerline.
+
+The SVG's reference geometry is converted into platform-local coordinates. Only X is scaled by current gameplay width; all Y positions, top-face depth, inlay height and neon thickness remain fixed. This avoids stretching the platform vertically when its gameplay width changes. Collision remains `Vector2(width * width_scale, height)`.
+
+The SVG file is no longer referenced by the production scene or platform script.
+
+The production body and upper surface are generated from Bézier curves at runtime. Horizontal coordinates scale with gameplay width; vertical coordinates, body thickness, groove height and neon strip thickness remain fixed. The original SVG asset is retained only as a design reference and is not loaded by the production platform.

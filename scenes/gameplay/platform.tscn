@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://duphfmjjkd8ln"]
 
 [ext_resource type="Script" path="res://scripts/platform/platform_sculpted_arcade.gd" id="1_platform"]
-[ext_resource type="Shader" uid="uid://2nd00bmk0t0w" path="res://shaders/platform/platform.gdshader" id="2_body"]
+[ext_resource type="Shader" path="res://shaders/platform/platform_sculpted_body.gdshader" id="2_body"]
 [ext_resource type="Shader" uid="uid://ctef0ytfupc5w" path="res://shaders/platform/platform_edge_feedback.gdshader" id="4_edge"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_hover_shadow.gdshader" id="5_hover_shadow"]
-[ext_resource type="Texture2D" path="res://assets/platforms/platform_sculpted_arcade.svg" id="6_art"]
-[ext_resource type="Shader" path="res://shaders/platform/platform_sculpted_art_feedback.gdshader" id="7_art_feedback"]
+[ext_resource type="Shader" path="res://shaders/platform/platform_sculpted_top.gdshader" id="6_top"]
+[ext_resource type="Shader" path="res://shaders/platform/platform_sculpted_inlay.gdshader" id="7_inlay"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_glow"]
 shader = ExtResource("5_hover_shadow")
@@ -19,13 +19,15 @@ shader_parameter/softness = 1.9
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_body"]
 shader = ExtResource("2_body")
-shader_parameter/reflection_height = 5.0
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_top"]
+shader = ExtResource("6_top")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_inlay"]
+shader = ExtResource("7_inlay")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
 shader = ExtResource("4_edge")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_art_feedback"]
-shader = ExtResource("7_art_feedback")
 
 [node name="Platform" type="StaticBody2D" unique_id=1162546100]
 script = ExtResource("1_platform")
@@ -43,7 +45,6 @@ visible = false
 
 [node name="Visual" type="Polygon2D" parent="." unique_id=1665530009]
 material = SubResource("ShaderMaterial_body")
-visible = false
 
 [node name="FrontFascia" type="Polygon2D" parent="."]
 visible = false
@@ -52,15 +53,10 @@ visible = false
 visible = false
 
 [node name="TopDeck" type="Polygon2D" parent="."]
-visible = false
+material = SubResource("ShaderMaterial_top")
 
 [node name="EnergyWell" type="Polygon2D" parent="."]
-visible = false
-
-[node name="Artwork" type="Sprite2D" parent="."]
-material = SubResource("ShaderMaterial_art_feedback")
-texture = ExtResource("6_art")
-centered = true
+material = SubResource("ShaderMaterial_inlay")
 
 [node name="NeonEdge" type="Polygon2D" parent="." unique_id=697089681]
 material = SubResource("ShaderMaterial_edge")
