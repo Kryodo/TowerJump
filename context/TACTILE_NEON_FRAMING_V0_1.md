@@ -58,7 +58,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
 5. Check the capsule body, top-deck proportions, and soft hover shadow at tiny, standard, wide, and large platform widths and across all platform variants.
-7. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
-8. Run the existing environment regression suite and normal production gameplay.
+6. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
+7. Run the existing environment regression suite and normal production gameplay.
 
 No Godot runtime, Android export, screenshot golden test, or mobile performance validation has been run as part of this source-only pass.
