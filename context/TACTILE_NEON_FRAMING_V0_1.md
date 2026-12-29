@@ -32,21 +32,19 @@ A closer camera also narrows the visible horizontal world. Platform placement an
 - Platform and coin recycling use the camera-visible world height.
 - Platform collision dimensions, jump physics, vertical spacing rules, platform patterns, and difficulty calculations remain unchanged.
 
-## Mysterious floating-platform prototype
+## Luminous shard arcade platform prototype
 
-The mechanical deck/rim/fascia direction has been removed. The platform is now one continuous, softly undulating floating material:
+This pass combines the original neon landing-edge identity with the best material qualities of the mechanical prototype, without retaining its bulky construction:
 
-- A broad, nearly level central landing edge preserves clear gameplay readability.
-- Gently asymmetric shoulders and a subtly uneven underside keep the silhouette from reading as a manufactured capsule or rectangle.
-- A continuous dark-violet surface uses explicit UVs for a soft top reflection, subtle internal variation and gradual shading toward the underside.
-- A diffuse violet hover haze and a smaller contact shadow separate the object from the void without outlining it.
-- TowerJump's signature bright neon landing edge is preserved and follows the gently irregular upper contour.
-- The body keeps a continuous violet material with readable upper reflection and lower shading; the neon edge remains the unmistakable high-contrast accent.
-- The existing bilateral charge, cyan activation, idle sheen and landing-confirmation behavior remain on the neon edge.
-- Existing neon-edge charge targeting, activation, idle sheen, landing confirmation, collision dimensions, movement, break and spring gameplay behavior remain unchanged.
-- Each pooled spawn receives a restrained contour variation so the floating objects do not appear cloned, while the top landing zone remains stable.
+- A shallow, elongated shard silhouette with a broad, stable landing edge, restrained asymmetry and a few angular underside facets.
+- Visual depth is limited to a compact underside; the object is not a capsule, blob, tall island or assembled mechanical brick.
+- A richer violet surface carries a broad soft gloss highlight, midtone shading, two subtle diagonal material facets and restrained internal variation.
+- The signature violet neon edge remains a separate, continuous high-contrast landing cue and preserves the original bilateral charge, cyan activation, idle sheen and landing-confirmation behavior.
+- A soft violet hover haze and compact shadow separate the shard from the navy void without tracing its entire outline.
+- Collision dimensions, charge targeting, movement, break and spring gameplay behavior remain unchanged.
+- Per-spawn variation is restricted to the sides and underside; the top landing edge stays stable for gameplay readability.
 
-This is an atmospheric energy relic rather than a mechanical platform. No physical machinery, crystals, hard bevels or extra particle systems are introduced.
+The visual concept is a polished floating shard: mysterious and slightly organic in silhouette, but tactile and arcade-readable through its highlights, shading, facets and unmistakable neon edge.
 
 ## Player bounce prototype
 
@@ -60,7 +58,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 2. Check that platform centers remain inside the visible horizontal frame at standard, wide, and large widths.
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
-5. Check the softly irregular silhouette, readable violet body material, signature neon landing edge, charge behavior and hover haze at tiny, standard, wide, and large platform widths and across all platform variants.
+5. Check the shallow shard silhouette, gloss highlight, underside facets, signature neon edge, charge behavior and hover haze at tiny, standard, wide, and large platform widths and across all platform variants.
 6. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
 7. Run the existing environment regression suite and normal production gameplay.
 

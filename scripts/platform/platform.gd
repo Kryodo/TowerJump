@@ -30,12 +30,12 @@ var width_scale: float = 1.0
 @export var spring_multiplier: float = 1.75
 
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
-const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 18.0
-const BODY_TOP_OVERHANG := 2.0
-const HOVER_GLOW_EXTRA_WIDTH := 1.14
-const SILHOUETTE_SEGMENTS_PER_EDGE := 4
+# The shard stays shallow: landing remains the dominant horizontal read,
+# while a few angled planes give the underside physical depth.
+const BODY_VISUAL_EXTRA_DEPTH := 8.0
+const BODY_TOP_OVERHANG := 1.0
+const HOVER_GLOW_EXTRA_WIDTH := 1.10
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -115,24 +115,27 @@ func _apply_geometry() -> void:
 	var visual_top: float = -hh - BODY_TOP_OVERHANG
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 
-	# Diffuse violet haze and a small contact shadow separate the platform
-	# from the void without outlining the entire silhouette.
-	_set_soft_shadow_geometry(_hover_glow, hw * HOVER_GLOW_EXTRA_WIDTH, 9.0, visual_bottom + 5.0)
-	_set_soft_shadow_geometry(_hover_shadow, hw * 0.86, 5.5, visual_bottom + 3.0)
+	# Keep the familiar floating separation, but use a restrained soft haze
+	# rather than a hard outline or a large shadow underneath the shard.
+	_set_soft_shadow_geometry(_hover_glow, hw * HOVER_GLOW_EXTRA_WIDTH, 7.0, visual_bottom + 4.0)
+	_set_soft_shadow_geometry(_hover_shadow, hw * 0.82, 4.0, visual_bottom + 2.5)
 
 	var silhouette := _build_floating_silhouette(hw, visual_top, visual_bottom)
 	_set_polygon_with_bounds(_visual, silhouette, -hw, visual_top, hw, visual_bottom)
-	_visual.color = PLATFORM_BODY_COLOR
+	_visual.color = Color.WHITE
 	_visual.set_instance_shader_parameter("platform_height", visual_bottom - visual_top)
 
-	# Restore TowerJump's signature neon landing edge. It follows the gently
-	# irregular upper contour, but remains a clear, continuous luminous cue.
+	# The neon landing edge is a separate, narrow shape following the top
+	# contour. Its violet/cyan charge shader remains the original gameplay cue.
 	var neon_polygon := _build_neon_landing_edge(hw, visual_top, visual_bottom)
 	_neon_edge.polygon = neon_polygon
 	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
 	_neon_edge.set_instance_shader_parameter("platform_height", height)
 	_neon_edge.set_instance_shader_parameter("edge_height", 6.0)
-	_neon_edge.set_instance_shader_parameter("edge_top", visual_top + (visual_bottom - visual_top) * 0.028)
+	_neon_edge.set_instance_shader_parameter(
+		"edge_top",
+		visual_top + (visual_bottom - visual_top) * 0.035
+	)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 
 	if _resonance_field != null and is_instance_valid(_resonance_field):
@@ -144,41 +147,42 @@ func _build_floating_silhouette(
 	top: float,
 	bottom: float
 ) -> PackedVector2Array:
-	# The broad central landing edge stays nearly level. Soft asymmetric
-	# shoulders and an uneven underside make each pad feel naturally formed.
+	# Luminous shard silhouette: a long, stable landing plane, subtly faceted
+	# shoulders, and a shallow broken underside. Deliberately not a blob,
+	# capsule, or deep floating-island silhouette.
 	var anchors: Array[Vector2] = [
-		Vector2(-0.82, 0.24), Vector2(-0.76, 0.11),
-		Vector2(-0.57, 0.055), Vector2(-0.29, 0.045),
-		Vector2(-0.03, 0.060), Vector2(0.27, 0.028),
-		Vector2(0.58, 0.064), Vector2(0.81, 0.13),
-		Vector2(0.93, 0.28), Vector2(0.94, 0.54),
-		Vector2(0.83, 0.78), Vector2(0.63, 0.91),
-		Vector2(0.30, 0.94), Vector2(-0.04, 0.90),
-		Vector2(-0.38, 0.96), Vector2(-0.67, 0.87),
-		Vector2(-0.87, 0.71), Vector2(-0.94, 0.47)
+		Vector2(-0.96, 0.28),
+		Vector2(-0.93, 0.11),
+		Vector2(-0.80, 0.025),
+		Vector2(-0.46, 0.045),
+		Vector2(-0.10, 0.018),
+		Vector2(0.28, 0.040),
+		Vector2(0.68, 0.025),
+		Vector2(0.92, 0.09),
+		Vector2(1.00, 0.24),
+		Vector2(0.97, 0.54),
+		Vector2(0.85, 0.80),
+		Vector2(0.58, 0.96),
+		Vector2(0.24, 0.90),
+		Vector2(-0.08, 0.98),
+		Vector2(-0.41, 0.91),
+		Vector2(-0.73, 0.95),
+		Vector2(-0.94, 0.76),
+		Vector2(-1.00, 0.50)
 	]
+
 	var points := PackedVector2Array()
 	for index in range(anchors.size()):
-		var p0: Vector2 = anchors[(index - 1 + anchors.size()) % anchors.size()]
-		var p1: Vector2 = anchors[index]
-		var p2: Vector2 = anchors[(index + 1) % anchors.size()]
-		var p3: Vector2 = anchors[(index + 2) % anchors.size()]
-		for segment in range(SILHOUETTE_SEGMENTS_PER_EDGE):
-			var t: float = float(segment) / float(SILHOUETTE_SEGMENTS_PER_EDGE)
-			var t2: float = t * t
-			var t3: float = t2 * t
-			var sample: Vector2 = (
-				p1 * 2.0
-				+ (-p0 + p2) * t
-				+ (p0 * 2.0 - p1 * 5.0 + p2 * 4.0 - p3) * t2
-				+ (-p0 + p1 * 3.0 - p2 * 3.0 + p3) * t3
-			) * 0.5
-			var variation: float = sin(float(index) * 2.31 + _shape_variation_seed)
-			if sample.y > 0.16:
-				sample.x += variation * 0.008
-			if sample.y > 0.78:
-				sample.y += sin(float(index) * 1.73 + _shape_variation_seed) * 0.012
-			points.append(Vector2(sample.x * half_width, lerpf(top, bottom, sample.y)))
+		var point: Vector2 = anchors[index]
+		# Variation is confined to the sides and underside. The central
+		# landing edge remains stable and easy to read during play.
+		if index >= 8:
+			point.x += sin(float(index) * 2.31 + _shape_variation_seed) * 0.009
+			point.y += sin(float(index) * 1.73 + _shape_variation_seed) * 0.012
+		points.append(Vector2(
+			point.x * half_width,
+			lerpf(top, bottom, point.y)
+		))
 	return points
 
 
@@ -187,15 +191,16 @@ func _build_neon_landing_edge(
 	top: float,
 	bottom: float
 ) -> PackedVector2Array:
+	# A broad, nearly straight violet edge with only a few gentle shard
+	# transitions. Six world units keeps it visually strong at phone scale.
 	var upper_profile: Array[Vector2] = [
-		Vector2(-0.82, 0.24),
-		Vector2(-0.76, 0.11),
-		Vector2(-0.57, 0.055),
-		Vector2(-0.29, 0.045),
-		Vector2(-0.03, 0.060),
-		Vector2(0.27, 0.028),
-		Vector2(0.58, 0.064),
-		Vector2(0.81, 0.13)
+		Vector2(-0.93, 0.11),
+		Vector2(-0.80, 0.025),
+		Vector2(-0.46, 0.045),
+		Vector2(-0.10, 0.018),
+		Vector2(0.28, 0.040),
+		Vector2(0.68, 0.025),
+		Vector2(0.92, 0.09)
 	]
 	var polygon := PackedVector2Array()
 	for upper_point in upper_profile:
