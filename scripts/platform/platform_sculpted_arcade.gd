@@ -67,7 +67,7 @@ func _apply_geometry() -> void:
 	_set_polygon_uv_bounds(
 		_top_deck,
 		-half_platform_width * 0.90,
-		-14.2,
+		-16.5,
 		half_platform_width * 0.90,
 		7.8
 	)
