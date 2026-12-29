@@ -271,21 +271,18 @@ func _apply_geometry() -> void:
 		)
 
 
-func _sync_neon_bloom_feedback() -> void:
-	if not is_instance_valid(_neon_bloom) or not is_instance_valid(_neon_edge):
+func _sync_neon_bloom_feedback(
+	charge: float = 0.0,
+	activated: float = 0.0,
+	landing_confirm: float = 0.0
+) -> void:
+	if not is_instance_valid(_neon_bloom):
 		return
-	_neon_bloom.set_instance_shader_parameter(
-		"approach_charge",
-		float(_neon_edge.get_instance_shader_parameter("approach_charge"))
-	)
-	_neon_bloom.set_instance_shader_parameter(
-		"activated",
-		float(_neon_edge.get_instance_shader_parameter("activated"))
-	)
-	_neon_bloom.set_instance_shader_parameter(
-		"landing_confirm",
-		float(_neon_edge.get_instance_shader_parameter("landing_confirm"))
-	)
+	# Pass the controller's known state directly. Per-instance shader uniforms
+	# can be null when first queried during _ready, before the first draw.
+	_neon_bloom.set_instance_shader_parameter("approach_charge", charge)
+	_neon_bloom.set_instance_shader_parameter("activated", activated)
+	_neon_bloom.set_instance_shader_parameter("landing_confirm", landing_confirm)
 
 
 func _get_shard_upper_profile() -> Array[Vector2]:
@@ -615,7 +612,7 @@ func on_ball_landed(landing_world_x: float) -> float:
 	_landing_approach.complete()
 	_neon_edge.set_instance_shader_parameter("approach_charge", 1.0)
 	_neon_edge.set_instance_shader_parameter("activated", 1.0)
-	_sync_neon_bloom_feedback()
+	_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
 
 	if platform_type == PlatformType.BREAKABLE:
 		_start_breaking()
@@ -639,7 +636,7 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 
 	_neon_edge.set_instance_shader_parameter("activated", 1.0)
 	_neon_edge.set_instance_shader_parameter("landing_confirm", 0.0)
-	_sync_neon_bloom_feedback()
+	_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
 	_visual.set_instance_shader_parameter(
 		"landing_pulse",
 		0.0
@@ -669,7 +666,7 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 				"landing_confirm",
 				value
 			)
-			_sync_neon_bloom_feedback(),
+			_sync_neon_bloom_feedback(1.0, 1.0, value),
 		0.0,
 		strength,
 		0.045
@@ -684,7 +681,7 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 				"landing_confirm",
 				value
 			)
-			_sync_neon_bloom_feedback(),
+			_sync_neon_bloom_feedback(1.0, 1.0, value),
 		strength,
 		0.0,
 		0.28
@@ -708,7 +705,7 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 				"landing_confirm",
 				0.0
 			)
-			_sync_neon_bloom_feedback()
+			_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
 			_visual.set_instance_shader_parameter(
 				"landing_pulse",
 				0.0
@@ -745,7 +742,7 @@ func set_landing_approach_feedback(
 		"approach_target_x",
 		_landing_approach.target_x
 	)
-	_sync_neon_bloom_feedback()
+	_sync_neon_bloom_feedback(_landing_approach.charge(), 0.0, 0.0)
 	_update_resonance_approach_feedback()
 
 func retract_landing_approach_feedback(delta: float) -> void:
@@ -761,7 +758,7 @@ func retract_landing_approach_feedback(delta: float) -> void:
 		"approach_target_x",
 		_landing_approach.target_x
 	)
-	_sync_neon_bloom_feedback()
+	_sync_neon_bloom_feedback(_landing_approach.charge(), 0.0, 0.0)
 	_update_resonance_approach_feedback()
 
 func complete_landing_approach_feedback() -> void:
@@ -778,7 +775,7 @@ func complete_landing_approach_feedback() -> void:
 		"activated",
 		1.0
 	)
-	_sync_neon_bloom_feedback()
+	_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
 	_update_resonance_approach_feedback()
 
 func _update_resonance_approach_feedback() -> void:
@@ -809,7 +806,7 @@ func reset_landing_feedback_visual() -> void:
 	_neon_edge.set_instance_shader_parameter("approach_target_x", 0.5)
 	_neon_edge.set_instance_shader_parameter("activated", 0.0)
 	_neon_edge.set_instance_shader_parameter("landing_confirm", 0.0)
-	_sync_neon_bloom_feedback()
+	_sync_neon_bloom_feedback(0.0, 0.0, 0.0)
 
 func _start_breaking() -> void:
 	if _is_breaking or _broken:
