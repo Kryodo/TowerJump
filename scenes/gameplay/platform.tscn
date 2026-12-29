@@ -1,66 +1,15 @@
-[gd_scene format=3 uid="uid://duphfmjjkd8ln"]
+[gd_scene load_steps=4 format=3 uid="uid://duphfmjjkd8ln"]
 
 [ext_resource type="Script" uid="uid://bqmyxoc1efg7n" path="res://scripts/platform/platform.gd" id="1_platform"]
 [ext_resource type="Shader" uid="uid://2nd00bmk0t0w" path="res://shaders/platform/platform.gdshader" id="2_body"]
-[ext_resource type="Shader" uid="uid://ctef0ytfupc5w" path="res://shaders/platform/platform_edge_feedback.gdshader" id="4_edge"]
-[ext_resource type="Shader" path="res://shaders/platform/platform_hover_shadow.gdshader" id="5_hover_shadow"]
-[ext_resource type="Shader" path="res://shaders/platform/platform_top_bevel.gdshader" id="6_top_bevel"]
-[ext_resource type="Shader" path="res://shaders/platform/platform_neon_bloom.gdshader" id="7_neon_bloom"]
-[ext_resource type="Shader" path="res://shaders/platform/platform_top_face.gdshader" id="8_top_face"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_top_face"]
-shader = ExtResource("8_top_face")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_top_bevel"]
-shader = ExtResource("6_top_bevel")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_neon_bloom"]
-shader = ExtResource("7_neon_bloom")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_glow"]
-shader = ExtResource("5_hover_shadow")
-shader_parameter/shadow_color = Color(0.22, 0.08, 0.52, 0.22)
-shader_parameter/softness = 1.5
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_shadow"]
-shader = ExtResource("5_hover_shadow")
-shader_parameter/shadow_color = Color(0.006, 0.003, 0.022, 0.72)
-shader_parameter/softness = 1.9
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_body"]
 shader = ExtResource("2_body")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
-shader = ExtResource("4_edge")
 
 [node name="Platform" type="StaticBody2D" unique_id=1162546100]
 script = ExtResource("1_platform")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=456115632]
 
-[node name="HoverGlow" type="Polygon2D" parent="."]
-material = SubResource("ShaderMaterial_hover_glow")
-
-[node name="HoverShadow" type="Polygon2D" parent="."]
-material = SubResource("ShaderMaterial_hover_shadow")
-
 [node name="Visual" type="Polygon2D" parent="." unique_id=1665530009]
 material = SubResource("ShaderMaterial_body")
-
-[node name="SideFacetLeft" type="Polygon2D" parent="."]
-
-[node name="SideFacetCenter" type="Polygon2D" parent="."]
-
-[node name="SideFacetRight" type="Polygon2D" parent="."]
-
-[node name="BevelHighlight" type="Polygon2D" parent="."]
-material = SubResource("ShaderMaterial_top_bevel")
-
-[node name="TopFace" type="Polygon2D" parent="."]
-material = SubResource("ShaderMaterial_top_face")
-
-[node name="NeonBloom" type="Polygon2D" parent="."]
-material = SubResource("ShaderMaterial_neon_bloom")
-
-[node name="NeonEdge" type="Polygon2D" parent="." unique_id=697089681]
-material = SubResource("ShaderMaterial_edge")

@@ -29,21 +29,12 @@ var width_scale: float = 1.0
 @export_group("Spring")
 @export var spring_multiplier: float = 1.75
 
-const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
-
-# The shard stays shallow: landing remains the dominant horizontal read,
-# while a few angled planes give the underside physical depth.
-# A compact 2.5D shard: keep the vertical sidewall shallow and let the
-# broad top plane, bevel and neon edge do most of the visual work.
-# Master platform proportions: a soft trapezoid with a broad enamel face
-# and a compact underside. Collision dimensions stay independent.
-const BODY_VISUAL_EXTRA_DEPTH := 10.0
+# Unified master material: one rendered silhouette owns body, gloss,
+# molded edge shading and the dynamic neon band.
+const BODY_VISUAL_EXTRA_DEPTH := 14.0
 const BODY_TOP_OVERHANG := 1.0
-const HOVER_GLOW_EXTRA_WIDTH := 1.08
-const TOP_BEVEL_DEPTH := 8.0
-const TOP_FACE_DEPTH := 15.0
-const NEON_BLOOM_DEPTH := 9.5
-const NEON_EDGE_DEPTH := 4.4
+const NEON_EDGE_DEPTH := 5.0
+const EDGE_TOP_INSET := 1.2
 const SILHOUETTE_SEGMENTS_PER_EDGE := 3
 
 const IDLE_SHEEN_CHANCE := 0.38
@@ -88,16 +79,7 @@ var _idle_sheen_tween: Tween = null
 var _shape_variation_seed: float = 0.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
-@onready var _hover_glow: Polygon2D = $HoverGlow
-@onready var _hover_shadow: Polygon2D = $HoverShadow
 @onready var _visual: Polygon2D = $Visual
-@onready var _side_facet_left: Polygon2D = $SideFacetLeft
-@onready var _side_facet_center: Polygon2D = $SideFacetCenter
-@onready var _side_facet_right: Polygon2D = $SideFacetRight
-@onready var _bevel_highlight: Polygon2D = $BevelHighlight
-@onready var _top_face: Polygon2D = $TopFace
-@onready var _neon_bloom: Polygon2D = $NeonBloom
-@onready var _neon_edge: Polygon2D = $NeonEdge
 
 func _ready() -> void:
 	add_to_group("platforms")
@@ -124,170 +106,29 @@ func _apply_geometry() -> void:
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(width * width_scale, height)
 	_collision_shape.shape = shape
-
 	var hw: float = half_width()
 	var hh: float = height * 0.5
 	var visual_top: float = -hh - BODY_TOP_OVERHANG
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 	var visual_height: float = visual_bottom - visual_top
 
-	# A compact hover shadow grounds the platform without drawing a hard
-	# outline around it.
-	_set_soft_shadow_geometry(
-		_hover_glow,
-		hw * HOVER_GLOW_EXTRA_WIDTH,
-		7.0,
-		visual_bottom + 4.0
-	)
-	_set_soft_shadow_geometry(
-		_hover_shadow,
-		hw * 0.82,
-		4.0,
-		visual_bottom + 2.5
-	)
-
-	# Outer body: soft trapezoid, slightly convex across the landing edge,
-	# rounded shoulders and a shallow tapered underside.
+	# One rounded silhouette and one material render the complete platform.
 	var silhouette := _build_floating_silhouette(hw, visual_top, visual_bottom)
 	_set_polygon_with_bounds(_visual, silhouette, -hw, visual_top, hw, visual_bottom)
 	_visual.color = Color.WHITE
+	_visual.set_instance_shader_parameter("platform_width", width * width_scale)
 	_visual.set_instance_shader_parameter("platform_height", visual_height)
-
-	# The lower body uses three broad, connected-looking color planes.
-	# Their angles are subtle; they describe volume rather than attached parts.
-	_set_relative_polygon(
-		_side_facet_left,
-		PackedVector2Array([
-			Vector2(-0.94, 0.61),
-			Vector2(-0.56, 0.64),
-			Vector2(-0.31, 0.84),
-			Vector2(-0.66, 0.96),
-			Vector2(-0.91, 0.80)
-		]),
-		hw,
-		visual_top,
-		visual_bottom
-	)
-	_side_facet_left.color = Color("#704B98")
-
-	_set_relative_polygon(
-		_side_facet_center,
-		PackedVector2Array([
-			Vector2(-0.56, 0.64),
-			Vector2(-0.08, 0.65),
-			Vector2(0.20, 0.91),
-			Vector2(-0.31, 0.84)
-		]),
-		hw,
-		visual_top,
-		visual_bottom
-	)
-	_side_facet_center.color = Color("#463064")
-
-	_set_relative_polygon(
-		_side_facet_right,
-		PackedVector2Array([
-			Vector2(-0.08, 0.65),
-			Vector2(0.91, 0.57),
-			Vector2(0.96, 0.75),
-			Vector2(0.66, 0.94),
-			Vector2(0.20, 0.91)
-		]),
-		hw,
-		visual_top,
-		visual_bottom
-	)
-	_side_facet_right.color = Color("#5A3A7C")
-
-	# The upper bevel is a softly lit transition into the top face, not a
-	# separate frame. It remains visible around the inset enamel surface.
-	var profile_min_y: float = visual_top + visual_height * 0.025
-	var profile_max_y: float = visual_top + visual_height * 0.125
-	var bevel_top_offset: float = 0.4
-	var bevel_polygon := _build_upper_band(
-		hw,
-		visual_top,
-		visual_bottom,
-		bevel_top_offset,
-		TOP_BEVEL_DEPTH
-	)
-	_set_polygon_with_bounds(
-		_bevel_highlight,
-		bevel_polygon,
-		-hw,
-		profile_min_y + bevel_top_offset,
-		hw,
-		profile_max_y + bevel_top_offset + TOP_BEVEL_DEPTH
-	)
-	_bevel_highlight.color = Color.WHITE
-
-	# Broad, inset top face. The 15-unit face depth gives the highlight enough
-	# area to read at normal mobile scale, while the sides remain compact.
-	var top_face_offset: float = 5.2
-	var top_face_polygon := _build_top_face(
-		hw,
-		visual_top,
-		visual_bottom,
-		top_face_offset,
-		TOP_FACE_DEPTH
-	)
-	_set_polygon_with_bounds(
-		_top_face,
-		top_face_polygon,
-		-hw,
-		profile_min_y + top_face_offset,
-		hw,
-		profile_max_y + top_face_offset + TOP_FACE_DEPTH
-	)
-	_top_face.color = Color.WHITE
-	_top_face.set_instance_shader_parameter("landing_pulse", 0.0)
-
-	# A diffuse violet/cyan reflection sits behind the crisp neon core.
-	var bloom_top_offset: float = -1.8
-	var bloom_polygon := _build_upper_band(
-		hw,
-		visual_top,
-		visual_bottom,
-		bloom_top_offset,
-		NEON_BLOOM_DEPTH
-	)
-	_set_polygon_with_bounds(
-		_neon_bloom,
-		bloom_polygon,
-		-hw,
-		profile_min_y + bloom_top_offset,
-		hw,
-		profile_max_y + NEON_BLOOM_DEPTH
-	)
-	_neon_bloom.color = Color.WHITE
-
-	# Signature neon edge: thin, continuous, and visually seated in the bevel.
-	var neon_top_offset: float = 1.4
-	var neon_polygon := _build_upper_band(
-		hw,
-		visual_top,
-		visual_bottom,
-		neon_top_offset,
-		neon_top_offset + NEON_EDGE_DEPTH
-	)
-	_neon_edge.polygon = neon_polygon
-	_set_polygon_with_bounds(
-		_neon_edge,
-		neon_polygon,
-		-hw,
-		profile_min_y + neon_top_offset,
-		hw,
-		profile_max_y + neon_top_offset + NEON_EDGE_DEPTH
-	)
-	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
-	_neon_edge.set_instance_shader_parameter("platform_height", height)
-	_neon_edge.set_instance_shader_parameter("edge_height", NEON_EDGE_DEPTH)
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter("edge_height", NEON_EDGE_DEPTH)
+	_visual.set_instance_shader_parameter(
 		"edge_top",
-		visual_top + visual_height * 0.035 + neon_top_offset
+		visual_top + visual_height * 0.035 + EDGE_TOP_INSET
 	)
-	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
-	_sync_neon_bloom_feedback()
+	_visual.set_instance_shader_parameter("approach_charge", 0.0)
+	_visual.set_instance_shader_parameter("approach_target_x", 0.5)
+	_visual.set_instance_shader_parameter("activated", 0.0)
+	_visual.set_instance_shader_parameter("landing_confirm", 0.0)
+	_visual.set_instance_shader_parameter("idle_sheen_progress", -1.0)
+	_visual.set_instance_shader_parameter("landing_pulse", 0.0)
 
 	if _resonance_field != null and is_instance_valid(_resonance_field):
 		_resonance_field.call(
@@ -298,177 +139,42 @@ func _apply_geometry() -> void:
 		)
 
 
-func _sync_neon_bloom_feedback(
-	charge: float = 0.0,
-	activated: float = 0.0,
-	landing_confirm: float = 0.0
-) -> void:
-	# Keep the edge bloom and the enamel's reflected edge light synchronized.
-	if is_instance_valid(_neon_bloom):
-		_neon_bloom.set_instance_shader_parameter("approach_charge", charge)
-		_neon_bloom.set_instance_shader_parameter("activated", activated)
-		_neon_bloom.set_instance_shader_parameter("landing_confirm", landing_confirm)
-	if is_instance_valid(_top_face):
-		_top_face.set_instance_shader_parameter("approach_charge", charge)
-		_top_face.set_instance_shader_parameter("activated", activated)
-		_top_face.set_instance_shader_parameter("landing_confirm", landing_confirm)
-
-
-func _get_platform_upper_profile() -> Array[Vector2]:
-	# A gentle convex arc with softened ends. It is intentionally more
-	# regular than the underside so the landing edge reads cleanly.
-	return [
-		Vector2(-0.92, 0.105),
-		Vector2(-0.85, 0.050),
-		Vector2(-0.62, 0.028),
-		Vector2(-0.30, 0.040),
-		Vector2(0.04, 0.022),
-		Vector2(0.38, 0.038),
-		Vector2(0.68, 0.028),
-		Vector2(0.86, 0.052),
-		Vector2(0.93, 0.108)
-	]
-
-
 func _build_floating_silhouette(
 	half_width: float,
 	top: float,
 	bottom: float
 ) -> PackedVector2Array:
-	# Rounded trapezoid: broad upper shoulders, a controlled slight convexity
-	# across the landing edge and a narrower lower contour.
+	# A molded arcade-pad silhouette: broad landing edge, softened shoulders,
+	# and a shallow lower taper. The whole body remains one Polygon2D.
 	var anchors: Array[Vector2] = [
-		Vector2(-0.97, 0.27),
-		Vector2(-0.94, 0.12),
-		Vector2(-0.86, 0.045),
-		Vector2(-0.67, 0.025),
-		Vector2(-0.36, 0.035),
-		Vector2(-0.04, 0.020),
-		Vector2(0.30, 0.035),
-		Vector2(0.64, 0.025),
-		Vector2(0.85, 0.050),
-		Vector2(0.95, 0.13),
-		Vector2(0.99, 0.29),
-		Vector2(0.96, 0.56),
-		Vector2(0.83, 0.77),
-		Vector2(0.60, 0.90),
-		Vector2(0.28, 0.96),
-		Vector2(-0.08, 0.91),
-		Vector2(-0.43, 0.95),
-		Vector2(-0.72, 0.84),
-		Vector2(-0.91, 0.65)
+		Vector2(-0.97, 0.28), Vector2(-0.94, 0.13), Vector2(-0.86, 0.05),
+		Vector2(-0.65, 0.025), Vector2(-0.32, 0.035), Vector2(0.0, 0.022),
+		Vector2(0.32, 0.035), Vector2(0.65, 0.025), Vector2(0.86, 0.05),
+		Vector2(0.95, 0.13), Vector2(0.98, 0.28), Vector2(0.95, 0.58),
+		Vector2(0.82, 0.82), Vector2(0.56, 0.95), Vector2(0.20, 0.98),
+		Vector2(-0.20, 0.96), Vector2(-0.57, 0.90), Vector2(-0.84, 0.76),
+		Vector2(-0.95, 0.56)
 	]
-
 	var points := PackedVector2Array()
 	for anchor_index in range(anchors.size()):
 		var previous_point: Vector2 = anchors[(anchor_index - 1 + anchors.size()) % anchors.size()]
 		var current_point: Vector2 = anchors[anchor_index]
 		var next_point: Vector2 = anchors[(anchor_index + 1) % anchors.size()]
 		var following_point: Vector2 = anchors[(anchor_index + 2) % anchors.size()]
-
 		for segment_index in range(SILHOUETTE_SEGMENTS_PER_EDGE):
 			var t: float = float(segment_index) / float(SILHOUETTE_SEGMENTS_PER_EDGE)
-			var t_squared: float = t * t
-			var t_cubed: float = t_squared * t
+			var t2: float = t * t
+			var t3: float = t2 * t
 			var sample: Vector2 = (
 				current_point * 2.0
 				+ (-previous_point + next_point) * t
-				+ (
-					previous_point * 2.0
-					- current_point * 5.0
-					+ next_point * 4.0
-					- following_point
-				) * t_squared
-				+ (
-					-previous_point
-					+ current_point * 3.0
-					- next_point * 3.0
-					+ following_point
-				) * t_cubed
+				+ (previous_point * 2.0 - current_point * 5.0 + next_point * 4.0 - following_point) * t2
+				+ (-previous_point + current_point * 3.0 - next_point * 3.0 + following_point) * t3
 			) * 0.5
 			sample.x = clampf(sample.x, -0.995, 0.995)
 			sample.y = clampf(sample.y, 0.015, 0.985)
-			if anchor_index >= 10:
-				sample.x += sin(float(anchor_index) * 2.31 + _shape_variation_seed) * 0.004
-				sample.y += sin(float(anchor_index) * 1.73 + _shape_variation_seed) * 0.006
-			points.append(Vector2(
-				sample.x * half_width,
-				lerpf(top, bottom, sample.y)
-			))
+			points.append(Vector2(sample.x * half_width, lerpf(top, bottom, sample.y)))
 	return points
-
-
-func _build_top_face(
-	half_width: float,
-	top: float,
-	bottom: float,
-	top_offset: float,
-	face_depth: float
-) -> PackedVector2Array:
-	var profile := _get_platform_upper_profile()
-	var polygon := PackedVector2Array()
-
-	# The upper edge follows the outer contour but sits slightly inset from it.
-	for upper_point in profile:
-		var top_inset_x: float = signf(upper_point.x) * 6.0
-		polygon.append(Vector2(
-			upper_point.x * half_width - top_inset_x,
-			lerpf(top, bottom, upper_point.y) + top_offset
-		))
-
-	# The far edge tapers inward gently, producing a soft trapezoidal enamel face.
-	for index in range(profile.size() - 1, -1, -1):
-		var lower_point: Vector2 = profile[index]
-		var lower_x: float = lower_point.x * 0.88
-		var lower_inset_x: float = signf(lower_point.x) * 3.0
-		polygon.append(Vector2(
-			lower_x * half_width - lower_inset_x,
-			lerpf(top, bottom, lower_point.y) + top_offset + face_depth
-		))
-	return polygon
-
-
-func _set_relative_polygon(
-	node: Polygon2D,
-	relative_points: PackedVector2Array,
-	half_width: float,
-	top: float,
-	bottom: float
-) -> void:
-	var polygon := PackedVector2Array()
-	for local_point in relative_points:
-		polygon.append(Vector2(
-			local_point.x * half_width,
-			lerpf(top, bottom, local_point.y)
-		))
-	var uv := PackedVector2Array()
-	for uv_point in relative_points:
-		uv.append(Vector2((uv_point.x + 1.0) * 0.5, uv_point.y))
-	node.polygon = polygon
-	node.uv = uv
-
-
-func _build_upper_band(
-	half_width: float,
-	top: float,
-	bottom: float,
-	top_offset: float,
-	bottom_offset: float
-) -> PackedVector2Array:
-	var profile := _get_platform_upper_profile()
-	var polygon := PackedVector2Array()
-	for upper_point in profile:
-		polygon.append(Vector2(
-			upper_point.x * half_width,
-			lerpf(top, bottom, upper_point.y) + top_offset
-		))
-	for index in range(profile.size() - 1, -1, -1):
-		var lower_point: Vector2 = profile[index]
-		polygon.append(Vector2(
-			lower_point.x * half_width,
-			lerpf(top, bottom, lower_point.y) + bottom_offset
-		))
-	return polygon
 
 
 func _set_polygon_with_bounds(
@@ -487,27 +193,6 @@ func _set_polygon_with_bounds(
 			clampf(inverse_lerp(top, bottom, point.y), 0.0, 1.0)
 		))
 	node.uv = polygon_uv
-
-
-func _set_soft_shadow_geometry(
-	shadow: Polygon2D,
-	half_width: float,
-	half_height: float,
-	center_y: float
-) -> void:
-	shadow.position = Vector2(0.0, center_y)
-	shadow.polygon = PackedVector2Array([
-		Vector2(-half_width, -half_height),
-		Vector2(half_width, -half_height),
-		Vector2(half_width, half_height),
-		Vector2(-half_width, half_height)
-	])
-	shadow.uv = PackedVector2Array([
-		Vector2(0.0, 0.0),
-		Vector2(1.0, 0.0),
-		Vector2(1.0, 1.0),
-		Vector2(0.0, 1.0)
-	])
 
 
 func _process(delta: float) -> void:
@@ -536,8 +221,8 @@ func _process(delta: float) -> void:
 func _can_wait_for_idle_sheen() -> bool:
 	if not visible or _broken or _is_breaking:
 		return false
-	var active: float = float(_neon_edge.get_instance_shader_parameter("activated"))
-	var confirm: float = float(_neon_edge.get_instance_shader_parameter("landing_confirm"))
+	var active: float = float(_visual.get_instance_shader_parameter("activated"))
+	var confirm: float = float(_visual.get_instance_shader_parameter("landing_confirm"))
 	return active <= 0.001 and confirm <= 0.001
 
 
@@ -562,7 +247,7 @@ func _schedule_idle_sheen() -> void:
 		_idle_sheen_tween.kill()
 	_idle_sheen_tween = null
 	_idle_sheen_delay = -1.0
-	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
+	_visual.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 
 	_sheen_spawn_sequence += 1
 	var spawn_gap: int = _sheen_spawn_sequence - _last_sheen_spawn_sequence
@@ -581,19 +266,19 @@ func _is_idle_sheen_allowed() -> bool:
 		return false
 	if _landing_approach.progress > 0.0001:
 		return false
-	var charge: float = float(_neon_edge.get_instance_shader_parameter("approach_charge"))
-	var active: float = float(_neon_edge.get_instance_shader_parameter("activated"))
-	var confirm: float = float(_neon_edge.get_instance_shader_parameter("landing_confirm"))
+	var charge: float = float(_visual.get_instance_shader_parameter("approach_charge"))
+	var active: float = float(_visual.get_instance_shader_parameter("activated"))
+	var confirm: float = float(_visual.get_instance_shader_parameter("landing_confirm"))
 	return charge <= 0.001 and active <= 0.001 and confirm <= 0.001
 
 
 func _set_idle_sheen_progress(value: float) -> void:
-	if is_instance_valid(_neon_edge):
-		_neon_edge.set_instance_shader_parameter("idle_sheen_progress", value)
+	if is_instance_valid(_visual):
+		_visual.set_instance_shader_parameter("idle_sheen_progress", value)
 
 
 func _play_idle_sheen() -> void:
-	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", 0.0)
+	_visual.set_instance_shader_parameter("idle_sheen_progress", 0.0)
 	_idle_sheen_tween = create_tween()
 	var sheen_duration: float = randf_range(
 		IDLE_SHEEN_DURATION_MIN,
@@ -607,8 +292,8 @@ func _play_idle_sheen() -> void:
 	).set_trans(Tween.TRANS_LINEAR)
 	_idle_sheen_tween.tween_callback(
 		func() -> void:
-			if is_instance_valid(_neon_edge):
-				_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
+			if is_instance_valid(_visual):
+				_visual.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 			_idle_sheen_tween = null
 	)
 
@@ -681,9 +366,8 @@ func on_ball_landed(landing_world_x: float) -> float:
 	landing_occurred.emit(landing_world_x)
 
 	_landing_approach.complete()
-	_neon_edge.set_instance_shader_parameter("approach_charge", 1.0)
-	_neon_edge.set_instance_shader_parameter("activated", 1.0)
-	_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
+	_visual.set_instance_shader_parameter("approach_charge", 1.0)
+	_visual.set_instance_shader_parameter("activated", 1.0)
 
 	if platform_type == PlatformType.BREAKABLE:
 		_start_breaking()
@@ -705,14 +389,12 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 			strength
 		)
 
-	_neon_edge.set_instance_shader_parameter("activated", 1.0)
-	_neon_edge.set_instance_shader_parameter("landing_confirm", 0.0)
-	_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
+	_visual.set_instance_shader_parameter("activated", 1.0)
+	_visual.set_instance_shader_parameter("landing_confirm", 0.0)
 	_visual.set_instance_shader_parameter(
 		"landing_pulse",
 		0.0
 	)
-	_top_face.set_instance_shader_parameter("landing_pulse", 0.0)
 
 	_landing_confirmation_tween = create_tween()
 	_landing_confirmation_tween.set_parallel(true)
@@ -723,8 +405,7 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 			_visual.set_instance_shader_parameter(
 				"landing_pulse",
 				value
-			)
-			_top_face.set_instance_shader_parameter("landing_pulse", value),
+			),
 		0.0,
 		strength,
 		0.12
@@ -733,11 +414,10 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 	# NeonEdge: rapid white completion flash.
 	_landing_confirmation_tween.tween_method(
 		func(value: float) -> void:
-			_neon_edge.set_instance_shader_parameter(
+			_visual.set_instance_shader_parameter(
 				"landing_confirm",
 				value
-			)
-			_sync_neon_bloom_feedback(1.0, 1.0, value),
+			),
 		0.0,
 		strength,
 		0.045
@@ -748,11 +428,10 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 	# Smoothly settle back into the activated HDR cyan rather than snapping.
 	_landing_confirmation_tween.tween_method(
 		func(value: float) -> void:
-			_neon_edge.set_instance_shader_parameter(
+			_visual.set_instance_shader_parameter(
 				"landing_confirm",
 				value
-			)
-			_sync_neon_bloom_feedback(1.0, 1.0, value),
+			),
 		strength,
 		0.0,
 		0.28
@@ -763,8 +442,7 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 			_visual.set_instance_shader_parameter(
 				"landing_pulse",
 				value
-			)
-			_top_face.set_instance_shader_parameter("landing_pulse", value),
+			),
 		strength,
 		0.0,
 		0.30
@@ -772,16 +450,14 @@ func play_landing_confirmation(strength: float = 1.0) -> void:
 
 	_landing_confirmation_tween.tween_callback(
 		func() -> void:
-			_neon_edge.set_instance_shader_parameter(
+			_visual.set_instance_shader_parameter(
 				"landing_confirm",
 				0.0
 			)
-			_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
 			_visual.set_instance_shader_parameter(
 				"landing_pulse",
 				0.0
 			)
-			_top_face.set_instance_shader_parameter("landing_pulse", 0.0)
 			_landing_confirmation_tween = null
 	)
 
@@ -805,15 +481,14 @@ func set_landing_approach_feedback(
 		global_position.x,
 		visible_world_width
 	)
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
 	)
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter(
 		"approach_target_x",
 		_landing_approach.target_x
 	)
-	_sync_neon_bloom_feedback(_landing_approach.charge(), 0.0, 0.0)
 	_update_resonance_approach_feedback()
 
 func retract_landing_approach_feedback(delta: float) -> void:
@@ -821,32 +496,30 @@ func retract_landing_approach_feedback(delta: float) -> void:
 		delta,
 		width * width_scale
 	)
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
 	)
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter(
 		"approach_target_x",
 		_landing_approach.target_x
 	)
-	_sync_neon_bloom_feedback(_landing_approach.charge(), 0.0, 0.0)
 	_update_resonance_approach_feedback()
 
 func complete_landing_approach_feedback() -> void:
 	_landing_approach.complete()
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter(
 		"approach_charge",
 		1.0
 	)
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter(
 		"approach_target_x",
 		_landing_approach.target_x
 	)
-	_neon_edge.set_instance_shader_parameter(
+	_visual.set_instance_shader_parameter(
 		"activated",
 		1.0
 	)
-	_sync_neon_bloom_feedback(1.0, 1.0, 0.0)
 	_update_resonance_approach_feedback()
 
 func _update_resonance_approach_feedback() -> void:
@@ -872,12 +545,11 @@ func reset_landing_feedback_visual() -> void:
 	_last_landing_world_x = global_position.x
 	if _resonance_field != null and is_instance_valid(_resonance_field):
 		_resonance_field.call("reset_feedback")
-	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
-	_neon_edge.set_instance_shader_parameter("approach_charge", 0.0)
-	_neon_edge.set_instance_shader_parameter("approach_target_x", 0.5)
-	_neon_edge.set_instance_shader_parameter("activated", 0.0)
-	_neon_edge.set_instance_shader_parameter("landing_confirm", 0.0)
-	_sync_neon_bloom_feedback(0.0, 0.0, 0.0)
+	_visual.set_instance_shader_parameter("idle_sheen_progress", -1.0)
+	_visual.set_instance_shader_parameter("approach_charge", 0.0)
+	_visual.set_instance_shader_parameter("approach_target_x", 0.5)
+	_visual.set_instance_shader_parameter("activated", 0.0)
+	_visual.set_instance_shader_parameter("landing_confirm", 0.0)
 
 func _start_breaking() -> void:
 	if _is_breaking or _broken:

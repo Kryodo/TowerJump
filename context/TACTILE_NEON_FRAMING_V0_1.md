@@ -32,19 +32,19 @@ A closer camera also narrows the visible horizontal world. Platform placement an
 - Platform and coin recycling use the camera-visible world height.
 - Platform collision dimensions, jump physics, vertical spacing rules, platform patterns, and difficulty calculations remain unchanged.
 
-## Authored 2.5D prismatic arcade platform
+## Neon Toy Arcade — unified master platform
 
-This pass uses a deliberate set of connected, visible surfaces rather than relying on one shader-painted shape:
+The multi-polygon construction was rejected because, in TowerJump's side-on 2D view, the stacked face/facet/bevel/bloom polygons read as separate horizontal strips rather than one molded object.
 
-- The outer body is a shallow shard silhouette, with a stable, nearly level landing contour.
-- Three actual polygon side facets create a compact, angled underside with distinct light values.
-- A separate broad top-face polygon carries the glossy landing material, a readable soft reflection and landing response.
-- A connected upper-bevel polygon forms the transition between the side facets and the top surface.
-- The original neon edge remains a crisp, continuous high-contrast band seated in the upper bevel.
-- A separate additive bloom follows that same contour and mirrors the neon core's violet, cyan and landing-confirmation states.
-- Collision dimensions, charge targeting, idle sheen, movement, break and spring behavior are preserved.
+The platform is now rendered by one `Polygon2D` and one unified material:
 
-The top face, bevel and underside have distinct geometric/material roles, but read as one small polished arcade shard. The object stays shallow and avoids mechanical plates or a bulky casing.
+- The single rounded-trapezoid silhouette defines the complete object.
+- The material shader creates the brighter violet enamel, broad glossy reflection, molded upper transition, shaded lower body and soft edge treatment in one continuous pixel calculation.
+- The original violet/cyan edge feedback, bilateral charging, landing flash and idle sheen are integrated into that same shader. There is no separate NeonEdge or bloom sprite.
+- The independent resonance field remains a gameplay/environment effect behind the platform; it is not part of the platform's body construction.
+- The collision rectangle and platform movement/break/spring behavior remain unchanged.
+
+This is the new visual baseline. Do not reintroduce separate top-face, bevel, side-facet, bloom or neon-edge polygons for the normal platform.
 
 ## Player bounce prototype
 
@@ -81,3 +81,6 @@ The current master-platform direction is a rounded trapezoidal hover pad, not a 
 Open `res://scenes/tests/gameplay/platform_master_showcase.tscn` and run the current scene (F6). It displays idle, charging and landed states at standard width, followed by narrow, standard and wide size samples. This is a material/shape review scene; it does not replace the gameplay test room or main scene.
 
 The showcase is intended to make visual acceptance easier: judge the rendered platform at normal 720×1280 scale, not by inspecting code or shader source. Godot import, rendering and runtime validation still need to be performed in the editor.
+
+
+Validation update: the single-material source implementation is committed, but Godot shader compilation, rendering, Android export and the visual acceptance test still require a local Godot run.
