@@ -55,7 +55,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
 5. Check the rounded platform depth lip at all platform widths and variants.
-6. Confirm the bounce squash-and-stretch never affects collision or landing timing.
-7. Run the existing environment regression suite and normal production gameplay.
+7. Confirm the bounce squash-and-stretch never affects collision or landing timing.
+8. Run the existing environment regression suite and normal production gameplay.
 
 No Godot runtime, Android export, screenshot golden test, or mobile performance validation has been run as part of this source-only pass.

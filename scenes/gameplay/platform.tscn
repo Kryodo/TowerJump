@@ -16,7 +16,7 @@ script = ExtResource("1_platform")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=456115632]
 
-[node name="DepthLip" type="Polygon2D" parent="." ]
+[node name="DepthLip" type="Polygon2D" parent="."]
 position = Vector2(0, 4)
 color = Color(0.141176, 0.078431, 0.243137, 1)
 

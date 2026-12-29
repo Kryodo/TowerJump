@@ -19,6 +19,7 @@ var width_scale: float = 1.0
 @export_group("Beweglich")
 @export var move_radius: float = 90.0
 @export var move_speed: float = 1.6
+@export var view_safe_margin: float = 40.0
 
 @export_group("Brüchig")
 @export var breakable_warning_duration: float = 0.3
@@ -326,9 +327,32 @@ func _play_idle_sheen() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if platform_type == PlatformType.MOVING and not _is_breaking and not _broken:
-		_move_phase += move_speed * delta
-		position.x = _base_position.x + sin(_move_phase) * move_radius
+	if platform_type != PlatformType.MOVING or _is_breaking or _broken:
+		return
+
+	_move_phase += move_speed * delta
+	var safe_move_radius: float = move_radius
+	var camera: Camera2D = get_viewport().get_camera_2d()
+	if camera != null:
+		var viewport_width: float = get_viewport_rect().size.x
+		var visible_world_width: float = viewport_width / maxf(camera.zoom.x, 0.001)
+		var camera_center_x: float = camera.get_screen_center_position().x
+		var safe_left: float = (
+			camera_center_x - visible_world_width * 0.5
+			+ half_width() + maxf(view_safe_margin, 0.0)
+		)
+		var safe_right: float = (
+			camera_center_x + visible_world_width * 0.5
+			- half_width() - maxf(view_safe_margin, 0.0)
+		)
+		var available_left: float = _base_position.x - safe_left
+		var available_right: float = safe_right - _base_position.x
+		safe_move_radius = minf(
+			move_radius,
+			maxf(minf(available_left, available_right), 0.0)
+		)
+
+	position.x = _base_position.x + sin(_move_phase) * safe_move_radius
 
 func half_width() -> float:
 	return width * width_scale * 0.5
@@ -470,6 +494,11 @@ func set_landing_approach_feedback(
 	edge_factor: float,
 	delta: float
 ) -> void:
+	var visible_world_width: float = get_viewport_rect().size.x
+	var camera: Camera2D = get_viewport().get_camera_2d()
+	if camera != null:
+		visible_world_width /= maxf(camera.zoom.x, 0.001)
+
 	_landing_approach.update_forward(
 		delta,
 		time_to_land,
@@ -477,7 +506,7 @@ func set_landing_approach_feedback(
 		predicted_x,
 		edge_factor,
 		global_position.x,
-		float(get_viewport_rect().size.x)
+		visible_world_width
 	)
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",

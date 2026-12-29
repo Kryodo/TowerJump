@@ -249,7 +249,7 @@ func _next_platform_spec(p: Node2D) -> Dictionary:
 	
 	var width_scale: float = target_width / base_width
 	width_scale = _generator_brain.scale_width_scale(width_scale)
-	var half_width: float = target_width * 0.5
+	var half_width: float = base_width * width_scale * 0.5
 
 	# branch=true (Risk-Pattern): teilt sich die Höhe mit der zuletzt platzierten
 	# Plattform, statt eine neue Stufe zu erzeugen - beide bleiben dadurch vom
