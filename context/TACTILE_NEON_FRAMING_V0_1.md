@@ -87,3 +87,18 @@ Validation update: the single-material source implementation is committed, but G
 
 
 Visual rollback note (2026-12-29): restored the exact mechanical platform files from pre-relic commit `2799e5a06a3c1b39d24b8c33bdf95c98d6056173`. The current branch tip retains all non-platform experiments; the visual acceptance test must be performed in Godot.
+
+
+## Platform concept comparison lab
+
+The restored mechanical implementation remains the production fallback. A separate test-only comparison scene is available at `res://scenes/tests/gameplay/platform_concept_comparison.tscn`.
+
+It displays three experimental body silhouettes/materials at the same 220-unit width and 20-unit collision height:
+
+- A — Sculpted Neon Pad: softly molded rounded pad, flatter landing crown, violet enamel gloss.
+- B — Floating Arcade Token: fuller oval body, softer resin-like highlight and rounded shoulders.
+- C — Prismatic Hover Slate: gently chamfered outline and restrained broad material planes.
+
+All three previews use the original `platform_edge_feedback.gdshader` unmodified. They share the same bilateral charge target and animate through the same approach/retract cycle together. Their collision rectangles are identical. The comparison lab is isolated from the gameplay platform scene and does not change the production fallback.
+
+Run this scene with F6 at the normal 720×1280 project resolution. Compare silhouette, top surface readability, material tactility and whether the edge still reads as the original charging seam. This is a concept study, not a production art decision.
