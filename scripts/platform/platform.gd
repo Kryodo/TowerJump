@@ -32,12 +32,17 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 10.0
-const BODY_CORNER_RADIUS := 14.0
-const DEPTH_LIP_COLOR := Color("#101027")
-const EDGE_HEIGHT := 6.0
-const EDGE_INSET := 11.0
-const CORNER_SEGMENTS := 4
+const BODY_VISUAL_EXTRA_DEPTH := 16.0
+const BODY_CORNER_RADIUS := 18.0
+const DEPTH_LIP_COLOR := Color("#080719")
+const DECK_RIM_COLOR := Color("#34204F")
+const DECK_SURFACE_COLOR := Color("#17112C")
+const TOP_DECK_HEIGHT := 13.0
+const TOP_DECK_RIM_INSET := 5.0
+const TOP_DECK_INSET := 7.0
+const EDGE_HEIGHT := 4.5
+const EDGE_INSET := 20.0
+const CORNER_SEGMENTS := 5
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -80,8 +85,12 @@ var _idle_sheen_delay: float = -1.0
 var _idle_sheen_tween: Tween = null
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var _hover_glow: Polygon2D = $HoverGlow
+@onready var _hover_shadow: Polygon2D = $HoverShadow
 @onready var _depth_lip: Polygon2D = $DepthLip
 @onready var _visual: Polygon2D = $Visual
+@onready var _top_deck_rim: Polygon2D = $TopDeckRim
+@onready var _top_deck: Polygon2D = $TopDeck
 @onready var _neon_edge: Polygon2D = $NeonEdge
 
 func _ready() -> void:
@@ -118,16 +127,31 @@ func _apply_geometry() -> void:
 		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.5)
 	)
 
-	# Keep the landing collider rectangular, but make the visible platform a
-	# cohesive pill-like object. A small dark underside gives it lift without
-	# reading as a second purple slab.
+	# Two soft, UV-driven ellipses sit behind the body. They create separation
+	# from the void without adding hard-edged rings or machinery.
+	_set_soft_shadow_geometry(
+		_hover_glow,
+		hw * 1.10,
+		11.0,
+		visual_bottom + 6.0
+	)
+	_set_soft_shadow_geometry(
+		_hover_shadow,
+		hw * 0.92,
+		7.5,
+		visual_bottom + 3.5
+	)
+
+	# Keep the landing collider rectangular and unchanged. The visible shell
+	# becomes a deeper capsule with a dark underside, so it reads as a floating
+	# pad rather than a neon line mounted on a thin slab.
 	_depth_lip.position = Vector2(0.0, 3.0)
 	_depth_lip.polygon = _rounded_rect_polygon(
-		-hw - 1.5,
-		-hh + 1.5,
-		hw + 1.5,
-		visual_bottom + 1.5,
-		body_radius + 1.5
+		-hw - 2.0,
+		-hh + 2.0,
+		hw + 2.0,
+		visual_bottom + 2.5,
+		body_radius + 2.0
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
@@ -148,13 +172,38 @@ func _apply_geometry() -> void:
 	)
 	_visual.color = PLATFORM_BODY_COLOR
 
-	# Recess the luminous strip inside the wider top deck. The rounded end caps
-	# let the violet light feel embedded in the platform instead of pasted on.
-	var edge_top: float = -hh + 1.0
+	# A raised top-deck rim and darker inset face establish a real surface.
+	# The energy channel is centered inside this deck, not placed on the outer edge.
+	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.22)
+	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.28)
+	var deck_radius: float = minf(6.5, TOP_DECK_HEIGHT * 0.48)
+	var deck_top: float = -hh + 0.5
+	var deck_bottom: float = -hh + TOP_DECK_HEIGHT
+
+	_top_deck_rim.polygon = _rounded_rect_polygon(
+		-hw + rim_inset,
+		deck_top,
+		hw - rim_inset,
+		deck_bottom,
+		deck_radius
+	)
+	_top_deck_rim.color = DECK_RIM_COLOR
+
+	_top_deck.polygon = _rounded_rect_polygon(
+		-hw + deck_inset,
+		deck_top + 1.0,
+		hw - deck_inset,
+		deck_bottom - 1.0,
+		maxf(deck_radius - 1.0, 1.0)
+	)
+	_top_deck.color = DECK_SURFACE_COLOR
+
+	var edge_inset: float = minf(EDGE_INSET, hw * 0.42)
+	var edge_top: float = -hh + 4.5
 	_neon_edge.polygon = _rounded_rect_polygon(
-		-hw + EDGE_INSET,
+		-hw + edge_inset,
 		edge_top,
-		hw - EDGE_INSET,
+		hw - edge_inset,
 		edge_top + EDGE_HEIGHT,
 		EDGE_HEIGHT * 0.5
 	)
@@ -174,6 +223,27 @@ func _apply_geometry() -> void:
 			width * width_scale,
 			height
 		)
+
+
+func _set_soft_shadow_geometry(
+	shadow: Polygon2D,
+	half_width: float,
+	half_height: float,
+	center_y: float
+) -> void:
+	shadow.position = Vector2(0.0, center_y)
+	shadow.polygon = PackedVector2Array([
+		Vector2(-half_width, -half_height),
+		Vector2(half_width, -half_height),
+		Vector2(half_width, half_height),
+		Vector2(-half_width, half_height)
+	])
+	shadow.uv = PackedVector2Array([
+		Vector2(0.0, 0.0),
+		Vector2(1.0, 0.0),
+		Vector2(1.0, 1.0),
+		Vector2(0.0, 1.0)
+	])
 
 
 func _rounded_rect_polygon(
