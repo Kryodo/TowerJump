@@ -1,4 +1,9 @@
 extends Camera2D
+
+@export_category("Responsive Gameplay Framing")
+@export_range(800.0, 1800.0, 16.0) var target_vertical_view_height: float = 1280.0
+@export_range(0.75, 1.0, 0.01) var minimum_responsive_zoom: float = 0.90
+@export_range(1.0, 1.6, 0.01) var maximum_responsive_zoom: float = 1.40
 ## Folgt dem Ziel (Ball) ausschließlich nach oben. Fällt der Ball wieder
 ## nach unten, bleibt die Kamera stehen (typisch für Doodle-Jump-artige Spiele).
 
@@ -36,6 +41,8 @@ extends Camera2D
 
 var _base_offset: Vector2 = Vector2.ZERO
 var _base_zoom: Vector2 = Vector2.ONE
+var _authored_zoom: Vector2 = Vector2.ONE
+var _framing_viewport_size: Vector2 = Vector2.ZERO
 var _landing_response_offset_y: float = 0.0
 var _landing_response_velocity_y: float = 0.0
 var _streak_zoom_offset: float = 0.0
@@ -44,7 +51,8 @@ var _streak_zoom_velocity: float = 0.0
 
 func _ready() -> void:
 	_base_offset = offset
-	_base_zoom = zoom
+	_authored_zoom = zoom
+	_refresh_responsive_framing()
 
 	# Standalone test scenes may intentionally omit landing feedback systems.
 	# The production scene keeps this enabled and must resolve one controller.
@@ -76,6 +84,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_refresh_responsive_framing_if_needed()
+
 	# Preserve the existing one-way upward follow; the reaction is an independent
 	# screen-space offset so it cannot pull the camera's world position off target.
 	if _target.global_position.y < global_position.y:
@@ -85,6 +95,33 @@ func _process(delta: float) -> void:
 			clampf(follow_lerp_weight * delta, 0.0, 1.0)
 		)
 	_update_landing_response(delta)
+
+
+func _refresh_responsive_framing_if_needed() -> void:
+	var viewport_size: Vector2 = get_viewport_rect().size
+	if not viewport_size.is_equal_approx(_framing_viewport_size):
+		_refresh_responsive_framing()
+
+
+func _refresh_responsive_framing() -> void:
+	var viewport_size: Vector2 = get_viewport_rect().size
+	if viewport_size.y <= 0.0:
+		return
+
+	_framing_viewport_size = viewport_size
+	var target_height: float = maxf(target_vertical_view_height, 1.0)
+	var minimum_zoom: float = maxf(minimum_responsive_zoom, 0.1)
+	var maximum_zoom: float = maxf(maximum_responsive_zoom, minimum_zoom)
+	var responsive_zoom: float = clampf(
+		viewport_size.y / target_height,
+		minimum_zoom,
+		maximum_zoom
+	)
+
+	# With keep_width, tall portrait screens expose extra world vertically.
+	# Scale the camera by that excess so the intended gameplay height stays stable.
+	_base_zoom = _authored_zoom * responsive_zoom
+	zoom = _base_zoom * maxf(1.0 + _streak_zoom_offset, 0.01)
 
 
 func _on_landing_scored(result: Dictionary) -> void:

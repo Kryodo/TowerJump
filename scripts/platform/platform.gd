@@ -31,9 +31,12 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BEVEL := 4.0
+const BODY_VISUAL_EXTRA_DEPTH := 6.0
+const BODY_CORNER_RADIUS := 9.0
+const DEPTH_LIP_COLOR := Color("#24143E")
 const EDGE_HEIGHT := 8.0
-const EDGE_INSET := 1.0
+const EDGE_INSET := 2.0
+const CORNER_SEGMENTS := 4
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -76,6 +79,7 @@ var _idle_sheen_delay: float = -1.0
 var _idle_sheen_tween: Tween = null
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var _depth_lip: Polygon2D = $DepthLip
 @onready var _visual: Polygon2D = $Visual
 @onready var _neon_edge: Polygon2D = $NeonEdge
 
@@ -107,47 +111,52 @@ func _apply_geometry() -> void:
 
 	var hw: float = half_width()
 	var hh: float = height * 0.5
+	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
+	var body_radius: float = minf(
+		BODY_CORNER_RADIUS,
+		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.5)
+	)
 
-	# --------------------------------------------------
-	# PLATFORM BODY
-	# --------------------------------------------------
+	# The collision remains a simple rectangle. The art gains a deeper, softer
+	# lower body and a small offset lip, creating physical volume without
+	# changing the platform's landing surface or difficulty.
+	_depth_lip.position = Vector2(0.0, 4.0)
+	_depth_lip.polygon = _rounded_rect_polygon(
+		-hw - 2.0,
+		-hh + 1.0,
+		hw + 2.0,
+		visual_bottom + 2.0,
+		body_radius + 1.0
+	)
+	_depth_lip.color = DEPTH_LIP_COLOR
 
-	_visual.polygon = PackedVector2Array([
-		Vector2(-hw + BEVEL, -hh),
-		Vector2(hw - BEVEL, -hh),
-
-		Vector2(hw, -hh + BEVEL),
-		Vector2(hw, hh - BEVEL),
-
-		Vector2(hw - BEVEL, hh),
-		Vector2(-hw + BEVEL, hh),
-
-		Vector2(-hw, hh - BEVEL),
-		Vector2(-hw, -hh + BEVEL)
-	])
-
+	_visual.polygon = _rounded_rect_polygon(
+		-hw,
+		-hh,
+		hw,
+		visual_bottom,
+		body_radius
+	)
 	_visual.set_instance_shader_parameter(
 		"platform_width",
 		width * width_scale
 	)
-
+	_visual.set_instance_shader_parameter(
+		"platform_height",
+		height + BODY_VISUAL_EXTRA_DEPTH
+	)
 	_visual.color = PLATFORM_BODY_COLOR
 
-	# --------------------------------------------------
-	# NEON EDGE
-	# --------------------------------------------------
-
-	_neon_edge.polygon = PackedVector2Array([
-		Vector2(-hw + BEVEL + EDGE_INSET, -hh),
-		Vector2(hw - BEVEL - EDGE_INSET, -hh),
-
-		Vector2(hw - EDGE_INSET, -hh + BEVEL),
-		Vector2(hw - EDGE_INSET, -hh + EDGE_HEIGHT),
-
-		Vector2(-hw + EDGE_INSET, -hh + EDGE_HEIGHT),
-		Vector2(-hw + EDGE_INSET, -hh + BEVEL)
-	])
-
+	# The violet top strip is now a rounded inset surface instead of a thin,
+	# sharply clipped bar. Its animated shader feedback remains unchanged.
+	var edge_top: float = -hh + 0.5
+	_neon_edge.polygon = _rounded_rect_polygon(
+		-hw + EDGE_INSET,
+		edge_top,
+		hw - EDGE_INSET,
+		edge_top + EDGE_HEIGHT,
+		EDGE_HEIGHT * 0.5
+	)
 	_neon_edge.color = NEON_COLOR
 	_neon_edge.set_instance_shader_parameter(
 		"platform_width",
@@ -164,6 +173,54 @@ func _apply_geometry() -> void:
 			width * width_scale,
 			height
 		)
+
+
+func _rounded_rect_polygon(
+	left: float,
+	top: float,
+	right: float,
+	bottom: float,
+	radius: float
+) -> PackedVector2Array:
+	var points := PackedVector2Array()
+	var safe_radius: float = clampf(
+		radius,
+		0.0,
+		minf((right - left) * 0.5, (bottom - top) * 0.5)
+	)
+	var centers: Array[Vector2] = [
+		Vector2(right - safe_radius, top + safe_radius),
+		Vector2(right - safe_radius, bottom - safe_radius),
+		Vector2(left + safe_radius, bottom - safe_radius),
+		Vector2(left + safe_radius, top + safe_radius)
+	]
+	var start_angles: Array[float] = [
+		-PI * 0.5,
+		0.0,
+		PI * 0.5,
+		PI
+	]
+	var end_angles: Array[float] = [
+		0.0,
+		PI * 0.5,
+		PI,
+		PI * 1.5
+	]
+
+	for corner_index in range(centers.size()):
+		var center: Vector2 = centers[corner_index]
+		for segment_index in range(CORNER_SEGMENTS + 1):
+			var progress: float = float(segment_index) / float(CORNER_SEGMENTS)
+			var angle: float = lerpf(
+				start_angles[corner_index],
+				end_angles[corner_index],
+				progress
+			)
+			points.append(
+				center + Vector2(cos(angle), sin(angle)) * safe_radius
+			)
+
+	return points
 
 func _process(delta: float) -> void:
 	if _idle_sheen_delay < 0.0:

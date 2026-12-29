@@ -6,7 +6,6 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_body"]
 shader = ExtResource("2_body")
-shader_parameter/platform_height = 20.0
 shader_parameter/reflection_height = 2.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
@@ -16,6 +15,10 @@ shader = ExtResource("4_edge")
 script = ExtResource("1_platform")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=456115632]
+
+[node name="DepthLip" type="Polygon2D" parent="." ]
+position = Vector2(0, 4)
+color = Color(0.141176, 0.078431, 0.243137, 1)
 
 [node name="Visual" type="Polygon2D" parent="." unique_id=1665530009]
 material = SubResource("ShaderMaterial_body")

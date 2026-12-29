@@ -37,6 +37,12 @@ var _pending_activation_boost_kind: int = 0
 var _combo_jump_boost_cooldown_remaining: float = 0.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
+@onready var _ball_visual: Sprite2D = $Visual
+@onready var _rim_aura: Sprite2D = $RimAura
+
+var _ball_visual_rest_scale: Vector2 = Vector2.ONE
+var _rim_aura_rest_scale: Vector2 = Vector2.ONE
+var _bounce_visual_tween: Tween = null
 
 ## Pflegt _touch_sides anhand von Touch-Press/-Release und -Drag-Events, damit
 ## auch ein über die Bildschirmmitte gezogener Finger die Seite aktualisiert.
@@ -60,6 +66,8 @@ func _ready() -> void:
 	var shape := CircleShape2D.new()
 	shape.radius = radius
 	_collision_shape.shape = shape
+	_ball_visual_rest_scale = _ball_visual.scale
+	_rim_aura_rest_scale = _rim_aura.scale
 	add_to_group("player_ball") # Ermöglicht Coin.gd die Erkennung des Balls per Duck-Typing-Gruppe
 
 	var score_controller: Node = get_node_or_null(landing_score_controller_path)
@@ -147,8 +155,46 @@ func _physics_process(delta: float) -> void:
 	# --- Auto-Bounce: beim Aufkommen automatisch abspringen ---
 	if is_on_floor():
 		velocity.y = jump_velocity * _landed_jump_multiplier()
+		_play_bounce_squash()
 
 	_screen_wrap()
+
+func _play_bounce_squash() -> void:
+	if _bounce_visual_tween != null and _bounce_visual_tween.is_valid():
+		_bounce_visual_tween.kill()
+
+	# Only the rendered sprites deform; the CharacterBody2D and collision stay unchanged.
+	_ball_visual.scale = _ball_visual_rest_scale * Vector2(1.08, 0.92)
+	_rim_aura.scale = _rim_aura_rest_scale * Vector2(1.04, 0.96)
+
+	_bounce_visual_tween = create_tween()
+	_bounce_visual_tween.set_parallel(true)
+	_bounce_visual_tween.tween_property(
+		_ball_visual,
+		"scale",
+		_ball_visual_rest_scale * Vector2(0.94, 1.08),
+		0.10
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bounce_visual_tween.parallel().tween_property(
+		_rim_aura,
+		"scale",
+		_rim_aura_rest_scale * Vector2(0.97, 1.03),
+		0.10
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	_bounce_visual_tween.chain().tween_property(
+		_ball_visual,
+		"scale",
+		_ball_visual_rest_scale,
+		0.14
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bounce_visual_tween.parallel().tween_property(
+		_rim_aura,
+		"scale",
+		_rim_aura_rest_scale,
+		0.14
+	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
 
 ## Ermittelt beim Aufkommen die Plattform unter dem Ball und liefert deren
 ## Sprunggeschwindigkeits-Multiplikator (>1 nur bei Spring-Plattformen, siehe
@@ -170,11 +216,21 @@ func _landed_jump_multiplier() -> float:
 
 ## Lässt den Ball auf der Gegenseite wieder auftauchen, wenn er den Bildschirm seitlich verlässt.
 func _screen_wrap() -> void:
-	var screen_width: float = get_viewport_rect().size.x
-	if global_position.x < -radius:
-		global_position.x = screen_width + radius
-	elif global_position.x > screen_width + radius:
-		global_position.x = -radius
+	var viewport_width: float = get_viewport_rect().size.x
+	var left_bound: float = 0.0
+	var right_bound: float = viewport_width
+
+	var camera: Camera2D = get_viewport().get_camera_2d()
+	if camera != null:
+		var visible_half_width: float = viewport_width / maxf(camera.zoom.x, 0.001) * 0.5
+		var camera_center_x: float = camera.get_screen_center_position().x
+		left_bound = camera_center_x - visible_half_width
+		right_bound = camera_center_x + visible_half_width
+
+	if global_position.x < left_bound - radius:
+		global_position.x = right_bound + radius
+	elif global_position.x > right_bound + radius:
+		global_position.x = left_bound - radius
 
 ## Liefert die Steuerrichtung (-1, 0 oder 1). Am PC gibt es keinen Touchscreen,
 ## daher wird dort ersatzweise über die Pfeiltasten (ui_left/ui_right) gesteuert.

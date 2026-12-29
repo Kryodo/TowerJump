@@ -77,7 +77,6 @@ const PLATFORM_WIDTHS := {
 
 var _platforms: Array[Node2D] = []
 var _camera: Camera2D
-var _viewport_size: Vector2
 var _highest_y: float = 0.0 ## y-Position der bisher höchsten (kleinster y-Wert) generierten Plattform
 var _max_gap: float
 var _last_type: int = Platform.PlatformType.NORMAL ## Typ (Platform.PlatformType) der zuletzt (in aufsteigender Höhen-Reihenfolge) platzierten Plattform
@@ -101,7 +100,6 @@ func _ready() -> void:
 		max_width_scale
 	)
 	
-	_viewport_size = get_viewport_rect().size
 	var ball := get_node(ball_path) as CharacterBody2D
 	_camera = get_node(camera_path) as Camera2D
 	
@@ -159,7 +157,8 @@ func _process(delta: float) -> void:
 	# unsichtbar/nicht-kollidierbar, bleiben aber an Ort und Stelle liegen und
 	# durchlaufen denselben y-basierten Recycling-Pfad wie jede andere Plattform -
 	# sie werden also erst NACH dem vollständigen Verschwinden neu platziert.
-	var recycle_y: float = _camera.global_position.y + _viewport_size.y * 0.65
+	var visible_size: Vector2 = _get_camera_world_size()
+	var recycle_y: float = _camera.get_screen_center_position().y + visible_size.y * 0.65
 	for p in _platforms:
 		if p.global_position.y > recycle_y:
 			var spec := _next_platform_spec(p)
@@ -167,6 +166,24 @@ func _process(delta: float) -> void:
 			_cursor_x = spec.position.x
 			p.call("spawn_as", spec.type, spec.position, spec.width_scale)
 			platform_placed.emit(spec.position, p.call("half_width"), spec.guarantee_coin)
+
+func _get_camera_world_size() -> Vector2:
+	var viewport_size: Vector2 = get_viewport_rect().size
+	if _camera == null:
+		return viewport_size
+	return viewport_size / Vector2(
+		maxf(_camera.zoom.x, 0.001),
+		maxf(_camera.zoom.y, 0.001)
+	)
+
+
+func _get_camera_world_rect() -> Rect2:
+	var world_size: Vector2 = _get_camera_world_size()
+	var center: Vector2 = get_viewport_rect().size * 0.5
+	if _camera != null:
+		center = _camera.get_screen_center_position()
+	return Rect2(center - world_size * 0.5, world_size)
+
 
 ## Returns the biome section currently used by the Generator Brain.
 func get_current_section() -> PlatformGeneratorBrain.BiomeSection:
@@ -248,8 +265,13 @@ func _next_platform_spec(p: Node2D) -> Dictionary:
 		# physik-basierte Erreichbarkeits-Grenze wie zuvor, jetzt pro Slot angewandt.
 		_highest_y -= lerp(min_gap, max_gap, gap_fraction)
 
-	var min_x: float = half_width + horizontal_margin
-	var max_x: float = _viewport_size.x - half_width - horizontal_margin
+	var camera_rect: Rect2 = _get_camera_world_rect()
+	var min_x: float = camera_rect.position.x + half_width + horizontal_margin
+	var max_x: float = camera_rect.end.x - half_width - horizontal_margin
+	if max_x < min_x:
+		var center_x: float = camera_rect.get_center().x
+		min_x = center_x
+		max_x = center_x
 
 	var x_fraction: float = clampf(float(slot.get("x", 0.5)), 0.0, 1.0)
 	var x: float = lerpf(min_x, max_x, x_fraction)

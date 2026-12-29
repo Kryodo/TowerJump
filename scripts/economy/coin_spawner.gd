@@ -31,10 +31,8 @@ extends Node2D
 var _coins: Array[Node2D] = []
 var _free_indices: Array[int] = []
 var _camera: Camera2D
-var _viewport_size: Vector2
 
 func _ready() -> void:
-	_viewport_size = get_viewport_rect().size
 	_camera = get_node(camera_path) as Camera2D
 
 	for i in pool_size:
@@ -57,7 +55,8 @@ func _process(_delta: float) -> void:
 	# Gleiche Sichtbereichs-Grenze wie beim PlatformSpawner-Recycling: alles
 	# deutlich unterhalb der Kamera gilt als "verlassen" und wird für die
 	# Wiederverwendung freigegeben.
-	var recycle_y: float = _camera.global_position.y + _viewport_size.y * 0.65
+	var visible_height: float = get_viewport_rect().size.y / maxf(_camera.zoom.y, 0.001)
+	var recycle_y: float = _camera.get_screen_center_position().y + visible_height * 0.65
 	for i in _coins.size():
 		var c: Node2D = _coins[i]
 		if bool(c.call("is_active")) and c.global_position.y > recycle_y:
