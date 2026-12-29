@@ -115,3 +115,12 @@ A new isolated platform variant combines the strongest qualities of the three ap
 - A dedicated showcase scene displays the same platform in idle, charging and landed states at the project mobile resolution.
 
 Test scene: `res://scenes/tests/gameplay/platform_sculpted_arcade_showcase.tscn` (F6). Production scene: `res://scenes/gameplay/platform.tscn` remains the mechanical fallback until the artwork is visually accepted.
+
+
+## Production integration — sculpted arcade platform
+
+The illustrated sculpted-enamel platform is now assigned directly to the existing production resource `res://scenes/gameplay/platform.tscn`. The main gameplay scene continues to reference that same scene UID, and `PlatformSpawner.platform_scene` still instantiates it normally. No new test scene is involved in the gameplay path.
+
+The production platform uses `platform_sculpted_arcade.gd`, which inherits the existing platform controller. Pooling, platform type selection, one-way collision, moving/breakable/spring behavior, resonance effects, approach prediction, bilateral edge charging, cyan activation, landing confirmation and idle sheen remain routed through the original gameplay controller and the original `platform_edge_feedback.gdshader`. The illustrated SVG body and its small landing response are the only visual replacements.
+
+The temporary platform showcase/comparison scenes and their preview script/shader have been removed. The previous mechanical production version remains recoverable from Git history.
