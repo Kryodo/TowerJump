@@ -286,7 +286,36 @@ func _next_platform_spec(p: Node2D) -> Dictionary:
 	if type == Platform.PlatformType.BREAKABLE and _last_type == Platform.PlatformType.BREAKABLE:
 		type = Platform.PlatformType.NORMAL
 
-	return {
+	var camera_rect: Rect2 = _get_camera_world_rect()
+	var safe_margin: float = maxf(
+		horizontal_margin,
+		float(p.get("view_safe_margin"))
+	)
+	var movement_reserve: float = 0.0
+	if type == Platform.PlatformType.MOVING:
+		var requested_radius: float = maxf(float(p.get("move_radius")), 0.0)
+		var available_move_radius: float = maxf(
+			(camera_rect.size.x - half_width * 2.0 - safe_margin * 2.0) * 0.5,
+			0.0
+		)
+		movement_reserve = minf(requested_radius, available_move_radius)
+
+	var min_x: float = (
+		camera_rect.position.x + half_width + safe_margin + movement_reserve
+	)
+	var max_x: float = (
+		camera_rect.end.x - half_width - safe_margin - movement_reserve
+	)
+	if max_x < min_x:
+		var center_x: float = camera_rect.get_center().x
+		min_x = center_x
+		max_x = center_x
+
+	var x_fraction: float = clampf(float(slot.get("x", 0.5)), 0.0, 1.0)
+	var x: float = lerpf(min_x, max_x, x_fraction)
+
+	_previous_x_fraction = x_fraction
+return {
 		"position": Vector2(x, _highest_y),
 		"type": type,
 		"width_scale": width_scale,
