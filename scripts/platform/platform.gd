@@ -115,8 +115,8 @@ func _apply_geometry() -> void:
 	var visual_top: float = -hh - BODY_TOP_OVERHANG
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 
-	# Diffuse violet haze and a small contact shadow separate the object
-	# from the void without creating a hard outline.
+	# Diffuse violet haze and a small contact shadow separate the platform
+	# from the void without outlining the entire silhouette.
 	_set_soft_shadow_geometry(_hover_glow, hw * HOVER_GLOW_EXTRA_WIDTH, 9.0, visual_bottom + 5.0)
 	_set_soft_shadow_geometry(_hover_shadow, hw * 0.86, 5.5, visual_bottom + 3.0)
 
@@ -125,12 +125,14 @@ func _apply_geometry() -> void:
 	_visual.color = PLATFORM_BODY_COLOR
 	_visual.set_instance_shader_parameter("platform_height", visual_bottom - visual_top)
 
-	# Energy currents share the exact same silhouette and UVs as the body:
-	# there is no separate bar, deck, groove, fascia or mechanical rim.
-	_neon_edge.polygon = _visual.polygon
-	_neon_edge.uv = _visual.uv
+	# Restore TowerJump's signature neon landing edge. It follows the gently
+	# irregular upper contour, but remains a clear, continuous luminous cue.
+	var neon_polygon := _build_neon_landing_edge(hw, visual_top, visual_bottom)
+	_neon_edge.polygon = neon_polygon
 	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
-	_neon_edge.set_instance_shader_parameter("platform_height", visual_bottom - visual_top)
+	_neon_edge.set_instance_shader_parameter("platform_height", height)
+	_neon_edge.set_instance_shader_parameter("edge_height", 6.0)
+	_neon_edge.set_instance_shader_parameter("edge_top", visual_top + (visual_bottom - visual_top) * 0.028)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 
 	if _resonance_field != null and is_instance_valid(_resonance_field):
@@ -178,6 +180,36 @@ func _build_floating_silhouette(
 				sample.y += sin(float(index) * 1.73 + _shape_variation_seed) * 0.012
 			points.append(Vector2(sample.x * half_width, lerpf(top, bottom, sample.y)))
 	return points
+
+
+func _build_neon_landing_edge(
+	half_width: float,
+	top: float,
+	bottom: float
+) -> PackedVector2Array:
+	var upper_profile: Array[Vector2] = [
+		Vector2(-0.82, 0.24),
+		Vector2(-0.76, 0.11),
+		Vector2(-0.57, 0.055),
+		Vector2(-0.29, 0.045),
+		Vector2(-0.03, 0.060),
+		Vector2(0.27, 0.028),
+		Vector2(0.58, 0.064),
+		Vector2(0.81, 0.13)
+	]
+	var polygon := PackedVector2Array()
+	for upper_point in upper_profile:
+		polygon.append(Vector2(
+			upper_point.x * half_width,
+			lerpf(top, bottom, upper_point.y)
+		))
+	for index in range(upper_profile.size() - 1, -1, -1):
+		var lower_point: Vector2 = upper_profile[index]
+		polygon.append(Vector2(
+			lower_point.x * half_width,
+			lerpf(top, bottom, lower_point.y) + 6.0
+		))
+	return polygon
 
 
 func _set_polygon_with_bounds(

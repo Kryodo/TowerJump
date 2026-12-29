@@ -40,8 +40,10 @@ The mechanical deck/rim/fascia direction has been removed. The platform is now o
 - Gently asymmetric shoulders and a subtly uneven underside keep the silhouette from reading as a manufactured capsule or rectangle.
 - A continuous dark-violet surface uses explicit UVs for a soft top reflection, subtle internal variation and gradual shading toward the underside.
 - A diffuse violet hover haze and a smaller contact shadow separate the object from the void without outlining it.
-- The former neon strip is replaced by low-intensity internal energy currents. Violet currents are present at rest; the existing bilateral charge advances inward toward the predicted landing position and shifts toward cyan. Landing confirmation produces a brief brighter response.
-- Existing charge targeting, activation, landing confirmation, collision dimensions, movement, break and spring gameplay behavior remain unchanged.
+- TowerJump's signature bright neon landing edge is preserved and follows the gently irregular upper contour.
+- The body keeps a continuous violet material with readable upper reflection and lower shading; the neon edge remains the unmistakable high-contrast accent.
+- The existing bilateral charge, cyan activation, idle sheen and landing-confirmation behavior remain on the neon edge.
+- Existing neon-edge charge targeting, activation, idle sheen, landing confirmation, collision dimensions, movement, break and spring gameplay behavior remain unchanged.
 - Each pooled spawn receives a restrained contour variation so the floating objects do not appear cloned, while the top landing zone remains stable.
 
 This is an atmospheric energy relic rather than a mechanical platform. No physical machinery, crystals, hard bevels or extra particle systems are introduced.
@@ -58,7 +60,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 2. Check that platform centers remain inside the visible horizontal frame at standard, wide, and large widths.
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
-5. Check the softly irregular silhouette, stable central landing edge, continuous material, internal energy currents and hover haze at tiny, standard, wide, and large platform widths and across all platform variants.
+5. Check the softly irregular silhouette, readable violet body material, signature neon landing edge, charge behavior and hover haze at tiny, standard, wide, and large platform widths and across all platform variants.
 6. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
 7. Run the existing environment regression suite and normal production gameplay.
 
