@@ -163,36 +163,50 @@ func _play_bounce_squash() -> void:
 	if _bounce_visual_tween != null and _bounce_visual_tween.is_valid():
 		_bounce_visual_tween.kill()
 
+	# Three visible phases: compress on impact, stretch into the jump, then settle.
 	# Only the rendered sprites deform; the CharacterBody2D and collision stay unchanged.
-	_ball_visual.scale = _ball_visual_rest_scale * Vector2(1.08, 0.92)
-	_rim_aura.scale = _rim_aura_rest_scale * Vector2(1.04, 0.96)
+	_ball_visual.scale = _ball_visual_rest_scale
+	_rim_aura.scale = _rim_aura_rest_scale
 
 	_bounce_visual_tween = create_tween()
 	_bounce_visual_tween.set_parallel(true)
 	_bounce_visual_tween.tween_property(
 		_ball_visual,
 		"scale",
-		_ball_visual_rest_scale * Vector2(0.94, 1.08),
-		0.10
+		_ball_visual_rest_scale * Vector2(1.16, 0.80),
+		0.06
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_bounce_visual_tween.parallel().tween_property(
+		_rim_aura,
+		"scale",
+		_rim_aura_rest_scale * Vector2(1.10, 0.88),
+		0.06
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	_bounce_visual_tween.chain().tween_property(
+		_ball_visual,
+		"scale",
+		_ball_visual_rest_scale * Vector2(0.90, 1.16),
+		0.11
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_bounce_visual_tween.parallel().tween_property(
 		_rim_aura,
 		"scale",
-		_rim_aura_rest_scale * Vector2(0.97, 1.03),
-		0.10
+		_rim_aura_rest_scale * Vector2(0.95, 1.10),
+		0.11
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	_bounce_visual_tween.chain().tween_property(
 		_ball_visual,
 		"scale",
 		_ball_visual_rest_scale,
-		0.14
+		0.16
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_bounce_visual_tween.parallel().tween_property(
 		_rim_aura,
 		"scale",
 		_rim_aura_rest_scale,
-		0.14
+		0.16
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 

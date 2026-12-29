@@ -37,14 +37,15 @@ A closer camera also narrows the visible horizontal world. Platform placement an
 The first platform pass adds:
 
 - Rounded multi-segment platform corners instead of clipped chamfers.
-- A dark violet lower depth lip that gives the body a more tangible layered silhouette.
-- A deeper lower body while preserving the original collision rectangle and landing top.
-- A softer violet surface reflection, with cyan retained as a secondary light.
+- A more pill-like silhouette with visibly rounded ends and a single cohesive body.
+- A restrained dark underside/shadow instead of a separate purple-looking slab.
+- A narrower recessed violet light strip, leaving a visible top deck around it.
+- A broader, warmer violet reflection and a soft top-deck highlight, with cyan retained as a secondary light.
 - The existing violet-to-cyan landing/activation feedback remains in place.
 
 ## Player bounce prototype
 
-The existing energy orb and shaders are retained. On each auto-bounce, only the rendered orb and rim-aura sprites receive a brief, restrained squash-and-stretch response. The CharacterBody2D transform and collision shape are not scaled or modified.
+The existing energy orb and shaders are retained. Each auto-bounce now has three readable visual phases: a short impact compression, a stretch into the jump, and a controlled settle. The rendered orb and rim-aura sprites animate independently; the CharacterBody2D transform and collision shape are not scaled or modified.
 
 ## Validation still required
 
@@ -55,7 +56,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
 5. Check the rounded platform depth lip at all platform widths and variants.
-7. Confirm the bounce squash-and-stretch never affects collision or landing timing.
+7. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
 8. Run the existing environment regression suite and normal production gameplay.
 
 No Godot runtime, Android export, screenshot golden test, or mobile performance validation has been run as part of this source-only pass.

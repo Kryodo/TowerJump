@@ -32,11 +32,11 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 6.0
-const BODY_CORNER_RADIUS := 9.0
-const DEPTH_LIP_COLOR := Color("#24143E")
-const EDGE_HEIGHT := 8.0
-const EDGE_INSET := 2.0
+const BODY_VISUAL_EXTRA_DEPTH := 10.0
+const BODY_CORNER_RADIUS := 14.0
+const DEPTH_LIP_COLOR := Color("#101027")
+const EDGE_HEIGHT := 6.0
+const EDGE_INSET := 11.0
 const CORNER_SEGMENTS := 4
 
 const IDLE_SHEEN_CHANCE := 0.38
@@ -118,16 +118,16 @@ func _apply_geometry() -> void:
 		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.5)
 	)
 
-	# The collision remains a simple rectangle. The art gains a deeper, softer
-	# lower body and a small offset lip, creating physical volume without
-	# changing the platform's landing surface or difficulty.
-	_depth_lip.position = Vector2(0.0, 4.0)
+	# Keep the landing collider rectangular, but make the visible platform a
+	# cohesive pill-like object. A small dark underside gives it lift without
+	# reading as a second purple slab.
+	_depth_lip.position = Vector2(0.0, 3.0)
 	_depth_lip.polygon = _rounded_rect_polygon(
-		-hw - 2.0,
-		-hh + 1.0,
-		hw + 2.0,
-		visual_bottom + 2.0,
-		body_radius + 1.0
+		-hw - 1.5,
+		-hh + 1.5,
+		hw + 1.5,
+		visual_bottom + 1.5,
+		body_radius + 1.5
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
@@ -148,9 +148,9 @@ func _apply_geometry() -> void:
 	)
 	_visual.color = PLATFORM_BODY_COLOR
 
-	# The violet top strip is now a rounded inset surface instead of a thin,
-	# sharply clipped bar. Its animated shader feedback remains unchanged.
-	var edge_top: float = -hh + 0.5
+	# Recess the luminous strip inside the wider top deck. The rounded end caps
+	# let the violet light feel embedded in the platform instead of pasted on.
+	var edge_top: float = -hh + 1.0
 	_neon_edge.polygon = _rounded_rect_polygon(
 		-hw + EDGE_INSET,
 		edge_top,
