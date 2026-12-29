@@ -32,20 +32,19 @@ A closer camera also narrows the visible horizontal world. Platform placement an
 - Platform and coin recycling use the camera-visible world height.
 - Platform collision dimensions, jump physics, vertical spacing rules, platform patterns, and difficulty calculations remain unchanged.
 
-## Tactile floating-platform prototype
+## Mysterious floating-platform prototype
 
-The platform is now composed as a simple floating object rather than a luminous bar on a slab:
+The mechanical deck/rim/fascia direction has been removed. The platform is now one continuous, softly undulating floating material:
 
-- A softened rectangular pad silhouette rather than a capsule/pill shape.
-- A front-facing tapered fascia separates the top deck from the lower body and creates a simple 2.5D side wall.
-- Two soft UV-driven ellipses underneath it: a violet hover glow and a tighter dark contact shadow.
-- A raised purple top-deck rim and a clearly lighter inset deck face establish a visible upper surface.
-- The violet/cyan charging channel sits in a dark recessed well inside the top deck, with material visible around it.
-- Explicit Polygon2D UVs drive the body gradient; without them the earlier shader finish rendered too flat.
-- The existing charging, predicted landing position, cyan activation, confirmation flash, and resonance feedback logic are preserved.
-- Every platform type shares this same base silhouette. Existing type-specific movement, break, spring, and resonance behavior remains separate.
+- A broad, nearly level central landing edge preserves clear gameplay readability.
+- Gently asymmetric shoulders and a subtly uneven underside keep the silhouette from reading as a manufactured capsule or rectangle.
+- A continuous dark-violet surface uses explicit UVs for a soft top reflection, subtle internal variation and gradual shading toward the underside.
+- A diffuse violet hover haze and a smaller contact shadow separate the object from the void without outlining it.
+- The former neon strip is replaced by low-intensity internal energy currents. Violet currents are present at rest; the existing bilateral charge advances inward toward the predicted landing position and shifts toward cyan. Landing confirmation produces a brief brighter response.
+- Existing charge targeting, activation, landing confirmation, collision dimensions, movement, break and spring gameplay behavior remain unchanged.
+- Each pooled spawn receives a restrained contour variation so the floating objects do not appear cloned, while the top landing zone remains stable.
 
-The shadow shader is a low-cost canvas-item falloff applied to two quads per platform; it does not add particles or physics bodies. The platform is intentionally not a full perspective model: it uses a readable 2D silhouette, a tapered front face, layered deck and controlled glow.
+This is an atmospheric energy relic rather than a mechanical platform. No physical machinery, crystals, hard bevels or extra particle systems are introduced.
 
 ## Player bounce prototype
 
@@ -59,7 +58,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 2. Check that platform centers remain inside the visible horizontal frame at standard, wide, and large widths.
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
-5. Check the rounded-rectangle body, tapered fascia, visible top deck, recessed channel and hover shadow at tiny, standard, wide, and large platform widths and across all platform variants.
+5. Check the softly irregular silhouette, stable central landing edge, continuous material, internal energy currents and hover haze at tiny, standard, wide, and large platform widths and across all platform variants.
 6. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
 7. Run the existing environment regression suite and normal production gameplay.
 

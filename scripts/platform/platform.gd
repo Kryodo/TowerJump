@@ -33,19 +33,9 @@ const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
 const BODY_VISUAL_EXTRA_DEPTH := 18.0
-const BODY_CORNER_RADIUS := 9.0
-const DEPTH_LIP_COLOR := Color("#070512")
-const FRONT_FASCIA_COLOR := Color("#100A20")
-const DECK_RIM_COLOR := Color("#70499A")
-const DECK_SURFACE_COLOR := Color("#382650")
-const ENERGY_WELL_COLOR := Color("#0B081B")
-const TOP_DECK_HEIGHT := 11.0
-const TOP_DECK_RIM_INSET := 5.0
-const TOP_DECK_INSET := 8.0
-const ENERGY_WELL_INSET := 15.0
-const EDGE_HEIGHT := 3.5
-const EDGE_INSET := 19.0
-const CORNER_SEGMENTS := 5
+const BODY_TOP_OVERHANG := 2.0
+const HOVER_GLOW_EXTRA_WIDTH := 1.14
+const SILHOUETTE_SEGMENTS_PER_EDGE := 4
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -86,16 +76,12 @@ var _resonance_field: Node2D = null
 var _last_landing_world_x: float = 0.0
 var _idle_sheen_delay: float = -1.0
 var _idle_sheen_tween: Tween = null
+var _shape_variation_seed: float = 0.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
 @onready var _hover_shadow: Polygon2D = $HoverShadow
-@onready var _depth_lip: Polygon2D = $DepthLip
 @onready var _visual: Polygon2D = $Visual
-@onready var _front_fascia: Polygon2D = $FrontFascia
-@onready var _top_deck_rim: Polygon2D = $TopDeckRim
-@onready var _top_deck: Polygon2D = $TopDeck
-@onready var _energy_well: Polygon2D = $EnergyWell
 @onready var _neon_edge: Polygon2D = $NeonEdge
 
 func _ready() -> void:
@@ -126,157 +112,86 @@ func _apply_geometry() -> void:
 
 	var hw: float = half_width()
 	var hh: float = height * 0.5
+	var visual_top: float = -hh - BODY_TOP_OVERHANG
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
-	var body_radius: float = minf(
-		BODY_CORNER_RADIUS,
-		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.30)
-	)
 
-	# The original capsule treatment read as a UI pill. Use a softened
-	# rectangular footprint with a shallow tapered front fascia instead.
-	_set_soft_shadow_geometry(
-		_hover_glow,
-		hw * 1.12,
-		12.0,
-		visual_bottom + 9.0
-	)
-	_set_soft_shadow_geometry(
-		_hover_shadow,
-		hw * 0.88,
-		6.5,
-		visual_bottom + 5.5
-	)
+	# Diffuse violet haze and a small contact shadow separate the object
+	# from the void without creating a hard outline.
+	_set_soft_shadow_geometry(_hover_glow, hw * HOVER_GLOW_EXTRA_WIDTH, 9.0, visual_bottom + 5.0)
+	_set_soft_shadow_geometry(_hover_shadow, hw * 0.86, 5.5, visual_bottom + 3.0)
 
-	_depth_lip.position = Vector2(0.0, 4.5)
-	_set_rounded_rect_geometry(
-		_depth_lip,
-		-hw - 1.5,
-		-hh + 1.5,
-		hw + 1.5,
-		visual_bottom + 2.0,
-		body_radius + 1.5
-	)
-	_depth_lip.color = DEPTH_LIP_COLOR
-
-	_set_rounded_rect_geometry(
-		_visual,
-		-hw,
-		-hh,
-		hw,
-		visual_bottom,
-		body_radius
-	)
-	_visual.set_instance_shader_parameter(
-		"platform_width",
-		width * width_scale
-	)
-	_visual.set_instance_shader_parameter(
-		"platform_height",
-		height + BODY_VISUAL_EXTRA_DEPTH
-	)
+	var silhouette := _build_floating_silhouette(hw, visual_top, visual_bottom)
+	_set_polygon_with_bounds(_visual, silhouette, -hw, visual_top, hw, visual_bottom)
 	_visual.color = PLATFORM_BODY_COLOR
+	_visual.set_instance_shader_parameter("platform_height", visual_bottom - visual_top)
 
-	# A front-facing, slightly tapered fascia creates a visible side wall.
-	# Its angled ends suggest a small 2.5D object rather than a flat capsule.
-	var fascia_top: float = -hh + 7.0
-	var fascia_bottom: float = visual_bottom - 2.0
-	var fascia_top_inset: float = minf(5.0, hw * 0.12)
-	var fascia_bottom_inset: float = minf(13.0, hw * 0.28)
-	_front_fascia.polygon = PackedVector2Array([
-		Vector2(-hw + fascia_top_inset, fascia_top),
-		Vector2(hw - fascia_top_inset, fascia_top),
-		Vector2(hw - fascia_bottom_inset, fascia_bottom),
-		Vector2(-hw + fascia_bottom_inset, fascia_bottom)
-	])
-	_front_fascia.color = FRONT_FASCIA_COLOR
-
-	# A clearly visible upper deck sits above the darker fascia. The outer
-	# purple rim is a material bevel; the inner surface is a separate inset.
-	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.20)
-	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.24)
-	var deck_radius: float = minf(5.5, TOP_DECK_HEIGHT * 0.46)
-	var deck_top: float = -hh + 0.5
-	var deck_bottom: float = deck_top + TOP_DECK_HEIGHT
-
-	_set_rounded_rect_geometry(
-		_top_deck_rim,
-		-hw + rim_inset,
-		deck_top,
-		hw - rim_inset,
-		deck_bottom,
-		deck_radius
-	)
-	_top_deck_rim.color = DECK_RIM_COLOR
-
-	_set_rounded_rect_geometry(
-		_top_deck,
-		-hw + deck_inset,
-		deck_top + 1.0,
-		hw - deck_inset,
-		deck_bottom - 1.0,
-		maxf(deck_radius - 1.0, 1.0)
-	)
-	_top_deck.color = DECK_SURFACE_COLOR
-
-	# The energy channel is cut into the top deck. The groove remains visible
-	# around the charging strip, including when it changes from violet to cyan.
-	var well_inset: float = minf(ENERGY_WELL_INSET, hw * 0.40)
-	var well_top: float = deck_top + 3.0
-	var well_bottom: float = deck_bottom - 2.0
-	_set_rounded_rect_geometry(
-		_energy_well,
-		-hw + well_inset,
-		well_top,
-		hw - well_inset,
-		well_bottom,
-		maxf((well_bottom - well_top) * 0.5, 1.0)
-	)
-	_energy_well.color = ENERGY_WELL_COLOR
-
-	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
-	var edge_top: float = well_top + 0.45
-	_set_rounded_rect_geometry(
-		_neon_edge,
-		-hw + edge_inset,
-		edge_top,
-		hw - edge_inset,
-		edge_top + EDGE_HEIGHT,
-		EDGE_HEIGHT * 0.5
-	)
-	_neon_edge.color = NEON_COLOR
-	_neon_edge.set_instance_shader_parameter(
-		"platform_width",
-		width * width_scale
-	)
-	_neon_edge.set_instance_shader_parameter("platform_height", height)
-	_neon_edge.set_instance_shader_parameter("edge_height", EDGE_HEIGHT)
-	_neon_edge.set_instance_shader_parameter("edge_top", edge_top)
+	# Energy currents share the exact same silhouette and UVs as the body:
+	# there is no separate bar, deck, groove, fascia or mechanical rim.
+	_neon_edge.polygon = _visual.polygon
+	_neon_edge.uv = _visual.uv
+	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
+	_neon_edge.set_instance_shader_parameter("platform_height", visual_bottom - visual_top)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 
 	if _resonance_field != null and is_instance_valid(_resonance_field):
-		_resonance_field.call(
-			"configure",
-			int(platform_type),
-			width * width_scale,
-			height
-		)
+		_resonance_field.call("configure", int(platform_type), width * width_scale, height)
 
 
-func _set_rounded_rect_geometry(
+func _build_floating_silhouette(
+	half_width: float,
+	top: float,
+	bottom: float
+) -> PackedVector2Array:
+	# The broad central landing edge stays nearly level. Soft asymmetric
+	# shoulders and an uneven underside make each pad feel naturally formed.
+	var anchors: Array[Vector2] = [
+		Vector2(-0.82, 0.24), Vector2(-0.76, 0.11),
+		Vector2(-0.57, 0.055), Vector2(-0.29, 0.045),
+		Vector2(-0.03, 0.060), Vector2(0.27, 0.028),
+		Vector2(0.58, 0.064), Vector2(0.81, 0.13),
+		Vector2(0.93, 0.28), Vector2(0.94, 0.54),
+		Vector2(0.83, 0.78), Vector2(0.63, 0.91),
+		Vector2(0.30, 0.94), Vector2(-0.04, 0.90),
+		Vector2(-0.38, 0.96), Vector2(-0.67, 0.87),
+		Vector2(-0.87, 0.71), Vector2(-0.94, 0.47)
+	]
+	var points := PackedVector2Array()
+	for index in range(anchors.size()):
+		var p0: Vector2 = anchors[(index - 1 + anchors.size()) % anchors.size()]
+		var p1: Vector2 = anchors[index]
+		var p2: Vector2 = anchors[(index + 1) % anchors.size()]
+		var p3: Vector2 = anchors[(index + 2) % anchors.size()]
+		for segment in range(SILHOUETTE_SEGMENTS_PER_EDGE):
+			var t: float = float(segment) / float(SILHOUETTE_SEGMENTS_PER_EDGE)
+			var t2: float = t * t
+			var t3: float = t2 * t
+			var sample: Vector2 = (
+				p1 * 2.0
+				+ (-p0 + p2) * t
+				+ (p0 * 2.0 - p1 * 5.0 + p2 * 4.0 - p3) * t2
+				+ (-p0 + p1 * 3.0 - p2 * 3.0 + p3) * t3
+			) * 0.5
+			var variation: float = sin(float(index) * 2.31 + _shape_variation_seed)
+			if sample.y > 0.16:
+				sample.x += variation * 0.008
+			if sample.y > 0.78:
+				sample.y += sin(float(index) * 1.73 + _shape_variation_seed) * 0.012
+			points.append(Vector2(sample.x * half_width, lerpf(top, bottom, sample.y)))
+	return points
+
+
+func _set_polygon_with_bounds(
 	node: Polygon2D,
+	polygon: PackedVector2Array,
 	left: float,
 	top: float,
 	right: float,
-	bottom: float,
-	radius: float
+	bottom: float
 ) -> void:
-	node.polygon = _rounded_rect_polygon(left, top, right, bottom, radius)
+	node.polygon = polygon
 	var polygon_uv := PackedVector2Array()
-	for point in node.polygon:
-		polygon_uv.append(Vector2(
-			inverse_lerp(left, right, point.x),
-			inverse_lerp(top, bottom, point.y)
-		))
+	for point in polygon:
+		polygon_uv.append(Vector2(inverse_lerp(left, right, point.x), inverse_lerp(top, bottom, point.y)))
 	node.uv = polygon_uv
 
 
@@ -300,53 +215,6 @@ func _set_soft_shadow_geometry(
 		Vector2(0.0, 1.0)
 	])
 
-
-func _rounded_rect_polygon(
-	left: float,
-	top: float,
-	right: float,
-	bottom: float,
-	radius: float
-) -> PackedVector2Array:
-	var points := PackedVector2Array()
-	var safe_radius: float = clampf(
-		radius,
-		0.0,
-		minf((right - left) * 0.5, (bottom - top) * 0.5)
-	)
-	var centers: Array[Vector2] = [
-		Vector2(right - safe_radius, top + safe_radius),
-		Vector2(right - safe_radius, bottom - safe_radius),
-		Vector2(left + safe_radius, bottom - safe_radius),
-		Vector2(left + safe_radius, top + safe_radius)
-	]
-	var start_angles: Array[float] = [
-		-PI * 0.5,
-		0.0,
-		PI * 0.5,
-		PI
-	]
-	var end_angles: Array[float] = [
-		0.0,
-		PI * 0.5,
-		PI,
-		PI * 1.5
-	]
-
-	for corner_index in range(centers.size()):
-		var center: Vector2 = centers[corner_index]
-		for segment_index in range(CORNER_SEGMENTS + 1):
-			var progress: float = float(segment_index) / float(CORNER_SEGMENTS)
-			var angle: float = lerpf(
-				start_angles[corner_index],
-				end_angles[corner_index],
-				progress
-			)
-			points.append(
-				center + Vector2(cos(angle), sin(angle)) * safe_radius
-			)
-
-	return points
 
 func _process(delta: float) -> void:
 	if _idle_sheen_delay < 0.0:
@@ -494,6 +362,7 @@ func spawn_as(
 	global_position = new_position
 	_base_position = new_position
 	_move_phase = randf_range(0.0, TAU)
+	_shape_variation_seed = randf_range(-PI, PI)
 
 	_is_breaking = false
 	_broken = false
