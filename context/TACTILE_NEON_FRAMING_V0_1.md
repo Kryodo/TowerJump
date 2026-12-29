@@ -36,14 +36,16 @@ A closer camera also narrows the visible horizontal world. Platform placement an
 
 The platform is now composed as a simple floating object rather than a luminous bar on a slab:
 
-- A deep capsule-like body with a darker underside; the collision rectangle remains unchanged.
-- Two soft UV-driven ellipses underneath it: a quiet violet hover glow and a tighter dark contact shadow.
-- A raised top-deck rim and darker inset deck face make the landing surface read as a distinct material.
-- The violet/cyan charging channel is narrower and centered inside the top deck, with material visible on all sides.
+- A softened rectangular pad silhouette rather than a capsule/pill shape.
+- A front-facing tapered fascia separates the top deck from the lower body and creates a simple 2.5D side wall.
+- Two soft UV-driven ellipses underneath it: a violet hover glow and a tighter dark contact shadow.
+- A raised purple top-deck rim and a clearly lighter inset deck face establish a visible upper surface.
+- The violet/cyan charging channel sits in a dark recessed well inside the top deck, with material visible around it.
+- Explicit Polygon2D UVs drive the body gradient; without them the earlier shader finish rendered too flat.
 - The existing charging, predicted landing position, cyan activation, confirmation flash, and resonance feedback logic are preserved.
 - Every platform type shares this same base silhouette. Existing type-specific movement, break, spring, and resonance behavior remains separate.
 
-The new shadow shader is a single low-cost canvas-item falloff applied to two quads per platform; it does not add particles or physics bodies.
+The shadow shader is a low-cost canvas-item falloff applied to two quads per platform; it does not add particles or physics bodies. The platform is intentionally not a full perspective model: it uses a readable 2D silhouette, a tapered front face, layered deck and controlled glow.
 
 ## Player bounce prototype
 
@@ -57,7 +59,7 @@ The source changes need to be opened in Godot 4.7.x after import/class registrat
 2. Check that platform centers remain inside the visible horizontal frame at standard, wide, and large widths.
 3. Test screen-wrapping on both sides at the camera-visible edges.
 4. Confirm coin and platform pools recycle without exhausting their pool sizes.
-5. Check the capsule body, top-deck proportions, and soft hover shadow at tiny, standard, wide, and large platform widths and across all platform variants.
+5. Check the rounded-rectangle body, tapered fascia, visible top deck, recessed channel and hover shadow at tiny, standard, wide, and large platform widths and across all platform variants.
 6. Confirm the more pronounced three-phase bounce reads clearly at normal gameplay speed and never affects collision or landing timing.
 7. Run the existing environment regression suite and normal production gameplay.
 

@@ -32,16 +32,19 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 16.0
-const BODY_CORNER_RADIUS := 18.0
-const DEPTH_LIP_COLOR := Color("#080719")
-const DECK_RIM_COLOR := Color("#34204F")
-const DECK_SURFACE_COLOR := Color("#17112C")
-const TOP_DECK_HEIGHT := 13.0
+const BODY_VISUAL_EXTRA_DEPTH := 18.0
+const BODY_CORNER_RADIUS := 9.0
+const DEPTH_LIP_COLOR := Color("#070512")
+const FRONT_FASCIA_COLOR := Color("#100A20")
+const DECK_RIM_COLOR := Color("#70499A")
+const DECK_SURFACE_COLOR := Color("#382650")
+const ENERGY_WELL_COLOR := Color("#0B081B")
+const TOP_DECK_HEIGHT := 11.0
 const TOP_DECK_RIM_INSET := 5.0
-const TOP_DECK_INSET := 7.0
-const EDGE_HEIGHT := 4.5
-const EDGE_INSET := 20.0
+const TOP_DECK_INSET := 8.0
+const ENERGY_WELL_INSET := 15.0
+const EDGE_HEIGHT := 3.5
+const EDGE_INSET := 19.0
 const CORNER_SEGMENTS := 5
 
 const IDLE_SHEEN_CHANCE := 0.38
@@ -89,8 +92,10 @@ var _idle_sheen_tween: Tween = null
 @onready var _hover_shadow: Polygon2D = $HoverShadow
 @onready var _depth_lip: Polygon2D = $DepthLip
 @onready var _visual: Polygon2D = $Visual
+@onready var _front_fascia: Polygon2D = $FrontFascia
 @onready var _top_deck_rim: Polygon2D = $TopDeckRim
 @onready var _top_deck: Polygon2D = $TopDeck
+@onready var _energy_well: Polygon2D = $EnergyWell
 @onready var _neon_edge: Polygon2D = $NeonEdge
 
 func _ready() -> void:
@@ -124,38 +129,37 @@ func _apply_geometry() -> void:
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 	var body_radius: float = minf(
 		BODY_CORNER_RADIUS,
-		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.5)
+		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.30)
 	)
 
-	# Two soft, UV-driven ellipses sit behind the body. They create separation
-	# from the void without adding hard-edged rings or machinery.
+	# The original capsule treatment read as a UI pill. Use a softened
+	# rectangular footprint with a shallow tapered front fascia instead.
 	_set_soft_shadow_geometry(
 		_hover_glow,
-		hw * 1.10,
-		11.0,
-		visual_bottom + 6.0
+		hw * 1.12,
+		12.0,
+		visual_bottom + 9.0
 	)
 	_set_soft_shadow_geometry(
 		_hover_shadow,
-		hw * 0.92,
-		7.5,
-		visual_bottom + 3.5
+		hw * 0.88,
+		6.5,
+		visual_bottom + 5.5
 	)
 
-	# Keep the landing collider rectangular and unchanged. The visible shell
-	# becomes a deeper capsule with a dark underside, so it reads as a floating
-	# pad rather than a neon line mounted on a thin slab.
-	_depth_lip.position = Vector2(0.0, 3.0)
-	_depth_lip.polygon = _rounded_rect_polygon(
-		-hw - 2.0,
-		-hh + 2.0,
-		hw + 2.0,
-		visual_bottom + 2.5,
-		body_radius + 2.0
+	_depth_lip.position = Vector2(0.0, 4.5)
+	_set_rounded_rect_geometry(
+		_depth_lip,
+		-hw - 1.5,
+		-hh + 1.5,
+		hw + 1.5,
+		visual_bottom + 2.0,
+		body_radius + 1.5
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
-	_visual.polygon = _rounded_rect_polygon(
+	_set_rounded_rect_geometry(
+		_visual,
 		-hw,
 		-hh,
 		hw,
@@ -172,15 +176,30 @@ func _apply_geometry() -> void:
 	)
 	_visual.color = PLATFORM_BODY_COLOR
 
-	# A raised top-deck rim and darker inset face establish a real surface.
-	# The energy channel is centered inside this deck, not placed on the outer edge.
-	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.22)
-	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.28)
-	var deck_radius: float = minf(6.5, TOP_DECK_HEIGHT * 0.48)
-	var deck_top: float = -hh + 0.5
-	var deck_bottom: float = -hh + TOP_DECK_HEIGHT
+	# A front-facing, slightly tapered fascia creates a visible side wall.
+	# Its angled ends suggest a small 2.5D object rather than a flat capsule.
+	var fascia_top: float = -hh + 7.0
+	var fascia_bottom: float = visual_bottom - 2.0
+	var fascia_top_inset: float = minf(5.0, hw * 0.12)
+	var fascia_bottom_inset: float = minf(13.0, hw * 0.28)
+	_front_fascia.polygon = PackedVector2Array([
+		Vector2(-hw + fascia_top_inset, fascia_top),
+		Vector2(hw - fascia_top_inset, fascia_top),
+		Vector2(hw - fascia_bottom_inset, fascia_bottom),
+		Vector2(-hw + fascia_bottom_inset, fascia_bottom)
+	])
+	_front_fascia.color = FRONT_FASCIA_COLOR
 
-	_top_deck_rim.polygon = _rounded_rect_polygon(
+	# A clearly visible upper deck sits above the darker fascia. The outer
+	# purple rim is a material bevel; the inner surface is a separate inset.
+	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.20)
+	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.24)
+	var deck_radius: float = minf(5.5, TOP_DECK_HEIGHT * 0.46)
+	var deck_top: float = -hh + 0.5
+	var deck_bottom: float = deck_top + TOP_DECK_HEIGHT
+
+	_set_rounded_rect_geometry(
+		_top_deck_rim,
 		-hw + rim_inset,
 		deck_top,
 		hw - rim_inset,
@@ -189,7 +208,8 @@ func _apply_geometry() -> void:
 	)
 	_top_deck_rim.color = DECK_RIM_COLOR
 
-	_top_deck.polygon = _rounded_rect_polygon(
+	_set_rounded_rect_geometry(
+		_top_deck,
 		-hw + deck_inset,
 		deck_top + 1.0,
 		hw - deck_inset,
@@ -198,9 +218,25 @@ func _apply_geometry() -> void:
 	)
 	_top_deck.color = DECK_SURFACE_COLOR
 
-	var edge_inset: float = minf(EDGE_INSET, hw * 0.42)
-	var edge_top: float = -hh + 4.5
-	_neon_edge.polygon = _rounded_rect_polygon(
+	# The energy channel is cut into the top deck. The groove remains visible
+	# around the charging strip, including when it changes from violet to cyan.
+	var well_inset: float = minf(ENERGY_WELL_INSET, hw * 0.40)
+	var well_top: float = deck_top + 3.0
+	var well_bottom: float = deck_bottom - 2.0
+	_set_rounded_rect_geometry(
+		_energy_well,
+		-hw + well_inset,
+		well_top,
+		hw - well_inset,
+		well_bottom,
+		maxf((well_bottom - well_top) * 0.5, 1.0)
+	)
+	_energy_well.color = ENERGY_WELL_COLOR
+
+	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
+	var edge_top: float = well_top + 0.45
+	_set_rounded_rect_geometry(
+		_neon_edge,
 		-hw + edge_inset,
 		edge_top,
 		hw - edge_inset,
@@ -214,6 +250,7 @@ func _apply_geometry() -> void:
 	)
 	_neon_edge.set_instance_shader_parameter("platform_height", height)
 	_neon_edge.set_instance_shader_parameter("edge_height", EDGE_HEIGHT)
+	_neon_edge.set_instance_shader_parameter("edge_top", edge_top)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 
 	if _resonance_field != null and is_instance_valid(_resonance_field):
@@ -223,6 +260,24 @@ func _apply_geometry() -> void:
 			width * width_scale,
 			height
 		)
+
+
+func _set_rounded_rect_geometry(
+	node: Polygon2D,
+	left: float,
+	top: float,
+	right: float,
+	bottom: float,
+	radius: float
+) -> void:
+	node.polygon = _rounded_rect_polygon(left, top, right, bottom, radius)
+	var polygon_uv := PackedVector2Array()
+	for point in node.polygon:
+		polygon_uv.append(Vector2(
+			inverse_lerp(left, right, point.x),
+			inverse_lerp(top, bottom, point.y)
+		))
+	node.uv = polygon_uv
 
 
 func _set_soft_shadow_geometry(

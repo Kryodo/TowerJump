@@ -40,9 +40,13 @@ color = Color(0.141176, 0.078431, 0.243137, 1)
 [node name="Visual" type="Polygon2D" parent="." unique_id=1665530009]
 material = SubResource("ShaderMaterial_body")
 
+[node name="FrontFascia" type="Polygon2D" parent="."]
+
 [node name="TopDeckRim" type="Polygon2D" parent="."]
 
 [node name="TopDeck" type="Polygon2D" parent="."]
+
+[node name="EnergyWell" type="Polygon2D" parent="."]
 
 [node name="NeonEdge" type="Polygon2D" parent="." unique_id=697089681]
 material = SubResource("ShaderMaterial_edge")

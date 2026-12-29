@@ -5,6 +5,7 @@ varying vec2 edge_local_position;
 instance uniform float platform_width = 220.0;
 instance uniform float platform_height = 20.0;
 instance uniform float edge_height = 8.0;
+instance uniform float edge_top = -10.0;
 instance uniform float approach_charge = 0.0;
 instance uniform float approach_target_x = 0.5;
 instance uniform float landing_confirm = 0.0;
@@ -69,7 +70,7 @@ void fragment() {
 	float sheen_progress = clamp(idle_sheen_progress, 0.0, 1.0);
 	float sheen_position = mix(-0.12, 1.12, sheen_progress);
 	float sheen_y = clamp(
-		(edge_local_position.y + platform_height * 0.5) / max(edge_height, 0.001),
+		(edge_local_position.y - edge_top) / max(edge_height, 0.001),
 		0.0,
 		1.0
 	);
