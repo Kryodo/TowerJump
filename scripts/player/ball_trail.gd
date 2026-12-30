@@ -128,7 +128,7 @@ func _ready() -> void:
 	if _unified_shape != null:
 		_unified_shape.mesh = ArrayMesh.new()
 
-	for node_name in ["TrailParticles"]
+	for node_name in ["TrailParticles"]:
 		var emitter := get_node_or_null(node_name) as GPUParticles2D
 		if emitter != null:
 			_particle_emitters.append(emitter)
