@@ -61,10 +61,12 @@ void fragment() {
 	vec3 light_color;
 	vec3 pulse_color;
 	if (palette_mode == 1) {
-		head_color = vec3(0.62, 0.12, 1.08);
-		tail_color = vec3(0.12, 0.025, 0.34);
-		light_color = vec3(1.02, 0.48, 1.58);
-		pulse_color = vec3(1.55, 0.82, 2.15);
+		// Blend from cool energy at the orb into a richer violet tail.
+		// The broad cloud highlights add the soft lavender/pink enamel-like light.
+		head_color = vec3(0.06, 0.47, 1.08);
+		tail_color = vec3(0.30, 0.055, 0.62);
+		light_color = vec3(1.05, 0.52, 1.62);
+		pulse_color = vec3(1.70, 0.93, 2.25);
 	} else {
 		head_color = vec3(0.035, 0.34, 0.96);
 		tail_color = vec3(0.006, 0.045, 0.30);

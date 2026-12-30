@@ -2040,15 +2040,17 @@ func _apply_visual_palette() -> void:
 	var contour_color: Color
 
 	if visual_palette == 1:
-		energy_head = Color(0.98, 0.72, 1.0, 1.0)
-		energy_tail = Color(0.34, 0.045, 0.82, 1.0)
-		aura_head = Color(0.72, 0.22, 1.0, 1.0)
-		aura_tail = Color(0.13, 0.02, 0.38, 1.0)
-		soft_particle_tint = Color(0.58, 0.32, 0.90, 0.76)
-		diamond_tint = Color(0.98, 0.52, 1.20, 1.0)
-		square_tint = Color(0.58, 0.20, 1.12, 0.96)
-		shard_tint = Color(1.0, 0.70, 1.25, 1.0)
-		contour_color = Color(3.0, 0.61, 5.8, 1.0)
+		# Cool blue at the attachment blends into violet down the comet,
+		# while the fragments and contour retain their soft lavender/pink accents.
+		energy_head = Color(0.18, 0.72, 1.12, 1.0)
+		energy_tail = Color(0.38, 0.09, 0.82, 1.0)
+		aura_head = Color(0.12, 0.55, 0.98, 1.0)
+		aura_tail = Color(0.24, 0.045, 0.58, 1.0)
+		soft_particle_tint = Color(0.24, 0.58, 0.96, 0.76)
+		diamond_tint = Color(1.02, 0.58, 1.20, 1.0)
+		square_tint = Color(0.64, 0.26, 1.12, 0.96)
+		shard_tint = Color(1.05, 0.78, 1.30, 1.0)
+		contour_color = Color(2.85, 0.72, 5.8, 1.0)
 	else:
 		energy_head = Color(0.72, 0.94, 1.0, 1.0)
 		energy_tail = Color(0.035, 0.16, 0.82, 1.0)

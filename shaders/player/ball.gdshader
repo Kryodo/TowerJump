@@ -72,16 +72,16 @@ void fragment() {
 	vec3 rim_color;
 
 	if (palette_mode == 1) {
-		shell_shadow = vec3(0.055, 0.012, 0.17);
-		shell_mid = vec3(0.28, 0.055, 0.70);
-		shell_light = vec3(0.68, 0.20, 1.18);
-		living_accent = vec3(0.22, 0.66, 1.42);
+		shell_shadow = vec3(0.045, 0.018, 0.17);
+		shell_mid = vec3(0.32, 0.075, 0.78);
+		shell_light = vec3(0.78, 0.29, 1.28);
+		living_accent = vec3(0.25, 0.82, 1.58);
 		core_color = vec3(3.9, 3.15, 5.7);
-		outer_core_color = vec3(0.82, 0.34, 2.15);
-		gloss_color = vec3(1.08, 0.78, 1.58);
-		glint_color = vec3(2.1, 1.72, 2.85);
+		outer_core_color = vec3(0.92, 0.42, 2.25);
+		gloss_color = vec3(1.22, 0.84, 1.72);
+		glint_color = vec3(2.35, 1.92, 3.0);
 		confirmation_color = vec3(5.0, 4.65, 6.2);
-		rim_color = vec3(1.25, 0.48, 2.15);
+		rim_color = vec3(1.35, 0.52, 2.25);
 	} else {
 		shell_shadow = vec3(0.008, 0.045, 0.20);
 		shell_mid = vec3(0.025, 0.28, 0.78);

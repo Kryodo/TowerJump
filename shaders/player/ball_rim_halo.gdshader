@@ -32,10 +32,10 @@ void fragment() {
 	strength = clamp(strength, 0.0, 0.42);
 
 	vec3 glow_color = palette_mode == 1
-		? vec3(0.52, 0.12, 1.12)
+		? vec3(0.58, 0.16, 1.24)
 		: vec3(0.035, 0.52, 1.18);
 	vec3 secondary_color = palette_mode == 1
-		? vec3(0.20, 0.72, 1.42)
+		? vec3(0.14, 0.84, 1.58)
 		: vec3(0.18, 0.95, 1.50);
 	vec3 color = mix(glow_color, secondary_color, flow * 0.24);
 	color = mix(color, combo_tint, combo_energy * 0.13);
