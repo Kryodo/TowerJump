@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://c4p68c4oh4fb8"]
+
+[ext_resource type="Script" path="res://scripts/tests/platform_sculpted_arcade_showcase.gd" id="1_showcase"]
+
+[node name="SculptedArcadePlatformShowcase" type="Node2D" unique_id=1064623856]
+script = ExtResource("1_showcase")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=452552958]
+position = Vector2(360, 640)

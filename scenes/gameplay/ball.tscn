@@ -22,6 +22,8 @@ shader_parameter/pulse_progress = -1.0
 shader_parameter/pulse_strength = 0.0
 shader_parameter/jump_boost_progress = -1.0
 shader_parameter/jump_boost_strength = 0.0
+shader_parameter/landing_kick_progress = 0.0
+shader_parameter/landing_kick_strength = 0.0
 shader_parameter/combo_energy = 0.0
 shader_parameter/combo_tint = Vector3(0.24, 1.02, 1.42)
 
@@ -278,29 +280,29 @@ process_material = SubResource("ParticleProcessMaterial_fwo8l")
 [node name="TrailDiamonds" type="GPUParticles2D" parent="TrailVisual" unique_id=1841021003]
 z_index = 1
 scale = Vector2(1.12, 1.12)
+emitting = false
 amount = 12
 texture = SubResource("AtlasTexture_ball_diamond")
 randomness = 0.55
 process_material = SubResource("ParticleProcessMaterial_comet_fragments")
-emitting = false
 
 [node name="TrailSquares" type="GPUParticles2D" parent="TrailVisual" unique_id=1841021004]
 z_index = 1
+emitting = false
 amount = 9
 texture = SubResource("AtlasTexture_ball_square")
 lifetime = 0.95
 randomness = 0.65
 process_material = SubResource("ParticleProcessMaterial_comet_fragments")
-emitting = false
 
 [node name="TrailShards" type="GPUParticles2D" parent="TrailVisual" unique_id=1841021005]
 z_index = 1
 scale = Vector2(1.12, 1.12)
+emitting = false
 texture = SubResource("AtlasTexture_ball_shard")
 lifetime = 0.85
 randomness = 0.65
 process_material = SubResource("ParticleProcessMaterial_comet_fragments")
-emitting = false
 
 [node name="RimAura" type="Sprite2D" parent="." unique_id=1697793800]
 z_index = -1

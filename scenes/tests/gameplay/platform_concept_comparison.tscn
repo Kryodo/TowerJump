@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://pfiejfr8s621"]
+
+[ext_resource type="Script" path="res://scripts/tests/platform_concept_comparison.gd" id="1_comparison"]
+
+[node name="PlatformConceptComparison" type="Node2D" unique_id=1044482415]
+script = ExtResource("1_comparison")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1858337336]
+position = Vector2(360, 640)
