@@ -32,7 +32,7 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 12.0
+const BODY_VISUAL_EXTRA_DEPTH := 8.0
 const BODY_CORNER_RADIUS := 12.0
 const DEPTH_LIP_COLOR := Color("#070512")
 const FRONT_FASCIA_COLOR := Color("#100A20")

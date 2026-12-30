@@ -9,8 +9,8 @@ extends Node2D
 
 const PLATFORM_TYPE_NORMAL: int = 0
 const CLOUD_SHADER := preload("res://shaders/platform/platform_resonance_cloud.gdshader")
-const VERTICAL_FILAMENT_COUNT: int = 10
-const TIP_SPARK_COUNT: int = 4
+const VERTICAL_FILAMENT_COUNT: int = 0
+const TIP_SPARK_COUNT: int = 0
 const PULSE_CYCLE_RATE: float = 0.37
 const PULSE_ACTIVE_FRACTION: float = 0.62
 const SPARK_CHAIN_CHANCE: float = 0.18
@@ -21,8 +21,8 @@ const CLOUD_MARGIN_X: float = 86.0
 const CLOUD_MARGIN_Y: float = 90.0
 const LANDING_WAVE_DURATION: float = 0.58
 const LANDING_FIELD_RESPONSE: float = 0.58
-const FRAGMENT_COUNT: int = 5
-const FILAMENT_COUNT: int = 3
+const FRAGMENT_COUNT: int = 0
+const FILAMENT_COUNT: int = 0
 
 var _platform_type: int = PLATFORM_TYPE_NORMAL
 var _platform_width: float = 220.0
