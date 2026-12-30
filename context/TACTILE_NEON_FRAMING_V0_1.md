@@ -178,3 +178,8 @@ A first object-liveliness experiment adds a very subtle visual hover to `NORMAL`
 - Moving, breakable and spring platform types do not receive this idle bob in this experiment; their own behavior remains unchanged.
 - The shadow/glow remains outside the visual-motion group to provide a stable reference beneath the hovering body.
 - This is a working-baseline experiment, not a final animation lock. Check the bob at real gameplay scale and confirm the visual/landing alignment feels natural before tuning or extending idle motion to other object families.
+
+
+### Idle hover tuning follow-up
+
+The initial 1.2-unit maximum bob was too subtle to read during normal gameplay. Its amplitude is now 3.0 world units (6.0 units peak-to-peak); the slow per-platform randomized phase/speed and visual-only hierarchy are unchanged. Collision and the root StaticBody2D remain stationary. This remains a working experiment pending another in-game look.

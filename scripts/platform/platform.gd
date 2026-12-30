@@ -49,7 +49,7 @@ const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a tiny visual-only hover. Collision and the
 # StaticBody2D transform remain fixed, so this is not a MOVING platform.
-const NORMAL_FLOAT_AMPLITUDE := 1.2
+const NORMAL_FLOAT_AMPLITUDE := 3.0
 const NORMAL_FLOAT_SPEED_MIN := 1.45
 const NORMAL_FLOAT_SPEED_MAX := 1.80
 
