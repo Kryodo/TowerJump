@@ -690,12 +690,11 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 		normals.append(normal)
 
 		var progress: float = cumulative_distances[i] / total_distance
-		# Width follows the original, unclipped trail distance. Only the geometry
-		# is clipped; restarting this profile at zero creates an undersized neck.
-		var width_progress: float = lerpf(attachment_start_progress, 1.0, progress)
+		# Sample the exact same clipped/re-mapped profile used by TrailAura.
+		# Keeping two independent progress mappings caused visible width drift.
 		var width_factor: float = 1.0
-		if _trail_aura_authored_width_curve != null:
-			width_factor = _trail_aura_authored_width_curve.sample_baked(width_progress)
+		if _trail_aura_attachment_width_curve != null:
+			width_factor = _trail_aura_attachment_width_curve.sample_baked(progress)
 		elif _trail_aura.width_curve != null:
 			width_factor = _trail_aura.width_curve.sample_baked(progress)
 		# The authored width curve already narrows the ribbon at its head.
