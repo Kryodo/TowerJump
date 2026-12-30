@@ -82,7 +82,8 @@ void fragment() {
 		uv.x * 21.0 + phase * 0.11,
 		uv.y * 7.0 - phase * 0.14
 	));
-	float opacity = underside_fade * mix(0.76, 1.0, wisps);
+	float dissolve_zone = smoothstep(dissolve_edge - 0.05, dissolve_edge + 0.13, vertical);
+	float opacity = underside_fade * mix(1.0, mix(0.72, 1.0, wisps), dissolve_zone);
 	float dissolve_halo = exp(-pow((vertical - dissolve_edge) / 0.16, 2.0));
 	body += vec3(0.075, 0.028, 0.15) * dissolve_halo * 0.34;
 

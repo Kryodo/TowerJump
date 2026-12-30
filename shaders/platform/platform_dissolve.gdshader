@@ -46,7 +46,8 @@ void fragment() {
 		uv.x * 22.0 + phase * 0.11,
 		uv.y * 8.0 - phase * 0.15
 	));
-	float opacity = fade * mix(0.72, 1.0, wisps);
+	float dissolve_zone = smoothstep(dissolve_edge - 0.05, dissolve_edge + 0.14, uv.y);
+	float opacity = fade * mix(1.0, mix(0.70, 1.0, wisps), dissolve_zone);
 
 	// A faint violet haze lives around the dissolving boundary, not as a
 	// hard outline but as the last trace of the platform fading into space.
