@@ -47,11 +47,11 @@ const EDGE_HEIGHT := 4.2
 const EDGE_INSET := 13.0
 const CORNER_SEGMENTS := 5
 
-# NORMAL platforms receive a tiny visual-only hover. Collision and the
-# StaticBody2D transform remain fixed, so this is not a MOVING platform.
-const NORMAL_FLOAT_AMPLITUDE := 3.0
-const NORMAL_FLOAT_SPEED_MIN := 1.45
-const NORMAL_FLOAT_SPEED_MAX := 1.80
+# NORMAL platforms receive a restrained visual-only idle rock. Collision
+# and the StaticBody2D transform remain fixed, so this is not a MOVING platform.
+const NORMAL_ROCK_ANGLE := deg_to_rad(2.0)
+const NORMAL_ROCK_SPEED_MIN := 1.57
+const NORMAL_ROCK_SPEED_MAX := 2.09
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -92,9 +92,9 @@ var _resonance_field: Node2D = null
 var _last_landing_world_x: float = 0.0
 var _idle_sheen_delay: float = -1.0
 var _idle_sheen_tween: Tween = null
-var _float_time: float = 0.0
-var _float_phase: float = 0.0
-var _float_speed: float = 1.6
+var _rock_time: float = 0.0
+var _rock_phase: float = 0.0
+var _rock_speed: float = 1.8
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
@@ -111,37 +111,31 @@ var _float_speed: float = 1.6
 func _ready() -> void:
 	add_to_group("platforms")
 	_collision_shape.one_way_collision = true
-	_randomize_idle_float_motion()
+	_randomize_idle_rock_motion()
 
 	_create_resonance_field()
 	_apply_geometry()
 	_schedule_idle_sheen()
 
 
-func _randomize_idle_float_motion() -> void:
-	_float_phase = randf_range(0.0, TAU)
-	_float_speed = randf_range(
-		NORMAL_FLOAT_SPEED_MIN,
-		NORMAL_FLOAT_SPEED_MAX
+func _randomize_idle_rock_motion() -> void:
+	_rock_phase = randf_range(0.0, TAU)
+	_rock_speed = randf_range(
+		NORMAL_ROCK_SPEED_MIN,
+		NORMAL_ROCK_SPEED_MAX
 	)
-	_float_time = randf_range(0.0, TAU / maxf(_float_speed, 0.001))
-	_visual_motion.position = Vector2.ZERO
+	_rock_time = randf_range(0.0, TAU / maxf(_rock_speed, 0.001))
+	_visual_motion.rotation = 0.0
 
 
-func _update_idle_float(delta: float) -> void:
+func _update_idle_rock(delta: float) -> void:
 	if platform_type != PlatformType.NORMAL or _broken or _is_breaking:
-		_visual_motion.position.y = 0.0
+		_visual_motion.rotation = 0.0
 		return
 
-	_float_time += delta
-	var phase: float = _float_time * _float_speed + _float_phase
-	# A dominant slow bob with a tiny secondary wave keeps the motion organic
-	# without making the platform feel like it is traveling between positions.
-	var bob: float = (
-		sin(phase) * 0.84
-		+ sin(phase * 0.47 + 1.1) * 0.16
-	)
-	_visual_motion.position.y = bob * NORMAL_FLOAT_AMPLITUDE
+	_rock_time += delta
+	var phase: float = _rock_time * _rock_speed + _rock_phase
+	_visual_motion.rotation = sin(phase) * NORMAL_ROCK_ANGLE
 
 
 func _create_resonance_field() -> void:
@@ -386,7 +380,7 @@ func _rounded_rect_polygon(
 	return points
 
 func _process(delta: float) -> void:
-	_update_idle_float(delta)
+	_update_idle_rock(delta)
 	if _idle_sheen_delay < 0.0:
 		return
 	# Pooled platform nodes can exist off-screen before they enter the viewport.
@@ -532,7 +526,7 @@ func spawn_as(
 	global_position = new_position
 	_base_position = new_position
 	_move_phase = randf_range(0.0, TAU)
-	_randomize_idle_float_motion()
+	_randomize_idle_rock_motion()
 
 	_is_breaking = false
 	_broken = false
