@@ -140,3 +140,18 @@ The SVG's reference geometry is converted into platform-local coordinates. Only 
 The SVG file is no longer referenced by the production scene or platform script.
 
 The production body and upper surface are generated from Bézier curves at runtime. Horizontal coordinates scale with gameplay width; vertical coordinates, body thickness, groove height and neon strip thickness remain fixed. The original SVG asset is retained only as a design reference and is not loaded by the production platform.
+
+## Current production platform — 2026-12-30
+
+This section supersedes earlier historical notes in this file that describe the mechanical platform, a recessed energy well, or isolated platform showcase scenes. Those descriptions are not the current production direction.
+
+The existing production resource `scenes/gameplay/platform.tscn` uses `scripts/platform/platform_sculpted_arcade.gd`:
+
+- One continuous sculpted outer body, with soft asymmetric shoulders and selected firmer end transitions.
+- A narrower, mostly horizontal enamel crown, approximately 14–15 world units deep, over a deeper shaded body. Only horizontal geometry scales with platform width.
+- Darker, saturated violet material values with a controlled broad reflection, a sharper specular sweep, a defined upper bevel and a much darker lower roll.
+- No recessed energy well. The original live bilateral neon shader follows the curved front contour of the enamel crown as a thin edge treatment, rather than sitting inside a slot.
+- The original approach-charge progression, cyan activated state, landing confirmation, idle sheen, pooling, platform variants and resonance feedback remain in the inherited gameplay controller.
+- Collision remains `Vector2(width * width_scale, height)`. The production scene UID, spawner reference and mobile camera framing are unchanged.
+
+No preview or test scenes were added for this revision. Source-level checks passed; Godot shader compilation, visual rendering, Android export and gameplay acceptance still require a local Godot 4.7.x run.
