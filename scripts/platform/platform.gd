@@ -32,8 +32,8 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 14.0
-const BODY_CORNER_RADIUS := 9.0
+const BODY_VISUAL_EXTRA_DEPTH := 18.0
+const BODY_CORNER_RADIUS := 15.0
 const DEPTH_LIP_COLOR := Color("#070512")
 const FRONT_FASCIA_COLOR := Color("#100A20")
 const DECK_RIM_COLOR := Color("#70499A")
@@ -96,7 +96,7 @@ var _idle_sheen_tween: Tween = null
 var _drift_time: float = 0.0
 var _drift_phase: float = 0.0
 var _drift_speed: float = 1.7
-var _dissolve_phase: float = 0.0
+var _energy_phase: float = 0.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
@@ -136,7 +136,7 @@ func _ensure_shader_uv_texture() -> void:
 
 func _randomize_idle_drift_motion() -> void:
 	_drift_phase = randf_range(0.0, TAU)
-	_dissolve_phase = randf_range(0.0, TAU)
+	_energy_phase = randf_range(0.0, TAU)
 	_drift_speed = randf_range(
 		NORMAL_DRIFT_SPEED_MIN,
 		NORMAL_DRIFT_SPEED_MAX
@@ -190,7 +190,7 @@ func _apply_geometry() -> void:
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 	var body_radius: float = minf(
 		BODY_CORNER_RADIUS,
-		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.30)
+		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.43)
 	)
 
 	# The original capsule treatment read as a UI pill. Use a softened
@@ -307,10 +307,15 @@ func _apply_geometry() -> void:
 
 	# The lower body, fascia and depth lip share one slowly moving dissolve phase.
 	# Each pooled platform gets a different phase, while its landing surface stays crisp.
-	_visual.set_instance_shader_parameter("dissolve_phase", _dissolve_phase)
+	_visual.set_instance_shader_parameter("energy_phase", _energy_phase)
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
 	var edge_top: float = well_top + 0.45
+	var energy_band_center: float = edge_top + EDGE_HEIGHT * 0.5
+	_visual.set_instance_shader_parameter(
+		"energy_band_y",
+		(energy_band_center + hh) / (height + BODY_VISUAL_EXTRA_DEPTH)
+	)
 	_set_rounded_rect_geometry(
 		_neon_edge,
 		-hw + edge_inset,
