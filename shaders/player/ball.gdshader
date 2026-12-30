@@ -11,8 +11,6 @@ uniform float combo_core_blend = 0.0;
 uniform float combo_core_active = 0.0;
 uniform float combo_activation_flash = 0.0;
 uniform float streak_activation_flash = 0.0;
-uniform vec2 motion_direction = vec2(0.0, -1.0);
-uniform float motion_strength = 0.0;
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -100,30 +98,13 @@ void fragment() {
 	// Broad candy-colored body shading replaces the old dark spherical shell
 	// and narrow neon outline with a softer, almost gel-like surface.
 	float body_light = 1.0 - smoothstep(0.08, 1.02, d);
-	vec2 travel_direction = normalize(motion_direction + vec2(0.00001, -0.00001));
-	float motion_amount = clamp(motion_strength, 0.0, 1.0);
-	vec2 motion_drift = travel_direction * time * (0.012 + motion_amount * 0.10);
-	vec2 cross_drift = vec2(-travel_direction.y, travel_direction.x)
-		* sin(time * 0.42) * motion_amount * 0.025;
-	float cloud_a = fbm2(
-		organic_p * 2.8 + vec2(time * 0.10, -time * 0.075)
-		- motion_drift * 0.60 + cross_drift
-	);
-	float cloud_b = fbm2(
-		organic_p * 4.1 + vec2(-time * 0.07, time * 0.09)
-		- motion_drift * 0.90 - cross_drift * 0.65
-	);
+	float cloud_a = fbm2(organic_p * 2.8 + vec2(time * 0.10, -time * 0.075));
+	float cloud_b = fbm2(organic_p * 4.1 + vec2(-time * 0.07, time * 0.09));
 	float soft_cloud = smoothstep(0.31, 0.77, cloud_a * 0.62 + cloud_b * 0.38);
-	float feather_noise = fbm2(
-		organic_p * 7.6 + vec2(-time * 0.08, time * 0.11) + motion_drift * 1.1
-	);
 	float top_light = 1.0 - smoothstep(-0.68, 0.48, organic_p.y);
 	vec3 color = mix(shell_shadow, shell_mid, 0.48 + body_light * 0.34);
 	color = mix(color, shell_light, top_light * body_light * 0.38);
 	color += shell_light * soft_cloud * (0.12 + body_light * 0.17);
-	float feather_sheen = smoothstep(0.46, 0.84, feather_noise)
-		* exp(-pow((d - 0.79) / 0.22, 2.0));
-	color += living_accent * feather_sheen * 0.10;
 	color += living_accent * exp(-pow((organic_p.x - 0.34) / 0.48, 2.0)
 		- pow((organic_p.y + 0.02) / 0.62, 2.0)) * 0.15;
 
@@ -182,24 +163,10 @@ void fragment() {
 		- pow(glint_delta.y / 0.075, 2.0));
 	color += glint_color * glint * 0.19;
 
-	// A small traveling glimmer gives the shell an occasional living catchlight.
-	float traveling_angle = time * 0.24 + 1.8;
-	vec2 traveling_glint_position = vec2(cos(traveling_angle), sin(traveling_angle)) * 0.72;
-	float traveling_glint = exp(-pow(
-		length((organic_p - traveling_glint_position) * vec2(1.0, 1.45)) / 0.065,
-		2.0
-	));
-	color += glint_color * traveling_glint * 0.10;
-
 	vec2 lower_glint_delta = organic_p - vec2(0.40, 0.31);
 	float lower_glint = exp(-pow(lower_glint_delta.x / 0.16, 2.0)
 		- pow(lower_glint_delta.y / 0.10, 2.0));
 	color += gloss_color * lower_glint * body_light * 0.10;
 
-	// Keep the luminous nucleus solid while letting the outer shell feather into the aura.
-	float shell_edge = smoothstep(0.32, 0.98, d);
-	float shell_opacity = mix(0.98, 0.70, shell_edge);
-	float feather_opacity = 0.96 + feather_noise * 0.08;
-	float final_alpha = mask * shell_opacity * feather_opacity;
-	COLOR = vec4(color, final_alpha);
+	COLOR = vec4(color, mask);
 }
