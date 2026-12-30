@@ -47,6 +47,12 @@ const EDGE_HEIGHT := 4.2
 const EDGE_INSET := 13.0
 const CORNER_SEGMENTS := 5
 
+# NORMAL platforms receive a tiny visual-only hover. Collision and the
+# StaticBody2D transform remain fixed, so this is not a MOVING platform.
+const NORMAL_FLOAT_AMPLITUDE := 1.2
+const NORMAL_FLOAT_SPEED_MIN := 1.45
+const NORMAL_FLOAT_SPEED_MAX := 1.80
+
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
 const IDLE_SHEEN_MAX_SPAWN_GAP := 5
@@ -86,25 +92,56 @@ var _resonance_field: Node2D = null
 var _last_landing_world_x: float = 0.0
 var _idle_sheen_delay: float = -1.0
 var _idle_sheen_tween: Tween = null
+var _float_time: float = 0.0
+var _float_phase: float = 0.0
+var _float_speed: float = 1.6
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
 @onready var _hover_shadow: Polygon2D = $HoverShadow
-@onready var _depth_lip: Polygon2D = $DepthLip
-@onready var _visual: Polygon2D = $Visual
-@onready var _front_fascia: Polygon2D = $FrontFascia
-@onready var _top_deck_rim: Polygon2D = $TopDeckRim
-@onready var _top_deck: Polygon2D = $TopDeck
-@onready var _energy_well: Polygon2D = $EnergyWell
-@onready var _neon_edge: Polygon2D = $NeonEdge
+@onready var _visual_motion: Node2D = $VisualMotion
+@onready var _depth_lip: Polygon2D = $VisualMotion/DepthLip
+@onready var _visual: Polygon2D = $VisualMotion/Visual
+@onready var _front_fascia: Polygon2D = $VisualMotion/FrontFascia
+@onready var _top_deck_rim: Polygon2D = $VisualMotion/TopDeckRim
+@onready var _top_deck: Polygon2D = $VisualMotion/TopDeck
+@onready var _energy_well: Polygon2D = $VisualMotion/EnergyWell
+@onready var _neon_edge: Polygon2D = $VisualMotion/NeonEdge
 
 func _ready() -> void:
 	add_to_group("platforms")
 	_collision_shape.one_way_collision = true
+	_randomize_idle_float_motion()
 
 	_create_resonance_field()
 	_apply_geometry()
 	_schedule_idle_sheen()
+
+
+func _randomize_idle_float_motion() -> void:
+	_float_phase = randf_range(0.0, TAU)
+	_float_speed = randf_range(
+		NORMAL_FLOAT_SPEED_MIN,
+		NORMAL_FLOAT_SPEED_MAX
+	)
+	_float_time = randf_range(0.0, TAU / maxf(_float_speed, 0.001))
+	_visual_motion.position = Vector2.ZERO
+
+
+func _update_idle_float(delta: float) -> void:
+	if platform_type != PlatformType.NORMAL or _broken or _is_breaking:
+		_visual_motion.position.y = 0.0
+		return
+
+	_float_time += delta
+	var phase: float = _float_time * _float_speed + _float_phase
+	# A dominant slow bob with a tiny secondary wave keeps the motion organic
+	# without making the platform feel like it is traveling between positions.
+	var bob: float = (
+		sin(phase) * 0.84
+		+ sin(phase * 0.47 + 1.1) * 0.16
+	)
+	_visual_motion.position.y = bob * NORMAL_FLOAT_AMPLITUDE
 
 
 func _create_resonance_field() -> void:
@@ -349,6 +386,7 @@ func _rounded_rect_polygon(
 	return points
 
 func _process(delta: float) -> void:
+	_update_idle_float(delta)
 	if _idle_sheen_delay < 0.0:
 		return
 	# Pooled platform nodes can exist off-screen before they enter the viewport.
@@ -494,6 +532,7 @@ func spawn_as(
 	global_position = new_position
 	_base_position = new_position
 	_move_phase = randf_range(0.0, TAU)
+	_randomize_idle_float_motion()
 
 	_is_breaking = false
 	_broken = false

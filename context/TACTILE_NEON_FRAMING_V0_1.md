@@ -168,3 +168,13 @@ The production platform has been reverted to the exact mechanical implementation
 - The sculpted variant source remains in the repository as an inactive experiment; it is no longer referenced by the production platform scene.
 
 The restored source was checked against the historical commit. Godot rendering and gameplay still need to be confirmed in the local editor.
+
+## Standard platform idle motion — working experiment
+
+A first object-liveliness experiment adds a very subtle visual hover to `NORMAL` platforms:
+
+- The platform artwork is grouped under a `VisualMotion` Node2D. The collision shape and `StaticBody2D` remain at the root and do not move.
+- Normal platforms use a slow vertical bob with a 1.2-unit maximum amplitude and a per-instance randomized phase and speed, so a group of platforms does not bob in unison.
+- Moving, breakable and spring platform types do not receive this idle bob in this experiment; their own behavior remains unchanged.
+- The shadow/glow remains outside the visual-motion group to provide a stable reference beneath the hovering body.
+- This is a working-baseline experiment, not a final animation lock. Check the bob at real gameplay scale and confirm the visual/landing alignment feels natural before tuning or extending idle motion to other object families.
