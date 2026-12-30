@@ -131,9 +131,7 @@ func _ensure_shader_uv_texture() -> void:
 		uv_image.fill(Color.WHITE)
 		_shader_uv_texture = ImageTexture.create_from_image(uv_image)
 
-	_depth_lip.texture = _shader_uv_texture
 	_visual.texture = _shader_uv_texture
-	_front_fascia.texture = _shader_uv_texture
 
 
 func _randomize_idle_drift_motion() -> void:
@@ -175,6 +173,14 @@ func _create_resonance_field() -> void:
 	move_child(_resonance_field, 0)
 
 func _apply_geometry() -> void:
+	# The old inset rim, well and fascia remain as dormant geometry, but the
+	# production visual is now one continuous energy surface.
+	_depth_lip.visible = false
+	_front_fascia.visible = false
+	_top_deck_rim.visible = false
+	_top_deck.visible = false
+	_energy_well.visible = false
+
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(width * width_scale, height)
 	_collision_shape.shape = shape
@@ -228,6 +234,10 @@ func _apply_geometry() -> void:
 	_visual.set_instance_shader_parameter(
 		"platform_height",
 		height + BODY_VISUAL_EXTRA_DEPTH
+	)
+	_visual.set_instance_shader_parameter(
+		"charge_signal",
+		_landing_approach.charge()
 	)
 	_visual.color = PLATFORM_BODY_COLOR
 
@@ -298,8 +308,6 @@ func _apply_geometry() -> void:
 	# The lower body, fascia and depth lip share one slowly moving dissolve phase.
 	# Each pooled platform gets a different phase, while its landing surface stays crisp.
 	_visual.set_instance_shader_parameter("dissolve_phase", _dissolve_phase)
-	_depth_lip.set_instance_shader_parameter("dissolve_phase", _dissolve_phase)
-	_front_fascia.set_instance_shader_parameter("dissolve_phase", _dissolve_phase)
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
 	var edge_top: float = well_top + 0.45
@@ -588,6 +596,7 @@ func on_ball_landed(landing_world_x: float) -> float:
 	landing_occurred.emit(landing_world_x)
 
 	_landing_approach.complete()
+	_visual.set_instance_shader_parameter("charge_signal", 1.0)
 	_neon_edge.set_instance_shader_parameter("approach_charge", 1.0)
 	_neon_edge.set_instance_shader_parameter("activated", 1.0)
 
@@ -703,6 +712,7 @@ func set_landing_approach_feedback(
 		global_position.x,
 		visible_world_width
 	)
+	_visual.set_instance_shader_parameter("charge_signal", _landing_approach.charge())
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
@@ -730,6 +740,7 @@ func retract_landing_approach_feedback(delta: float) -> void:
 
 func complete_landing_approach_feedback() -> void:
 	_landing_approach.complete()
+	_visual.set_instance_shader_parameter("charge_signal", 1.0)
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		1.0
@@ -767,6 +778,7 @@ func reset_landing_feedback_visual() -> void:
 	_last_landing_world_x = global_position.x
 	if _resonance_field != null and is_instance_valid(_resonance_field):
 		_resonance_field.call("reset_feedback")
+	_visual.set_instance_shader_parameter("charge_signal", 0.0)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 	_neon_edge.set_instance_shader_parameter("approach_charge", 0.0)
 	_neon_edge.set_instance_shader_parameter("approach_target_x", 0.5)
