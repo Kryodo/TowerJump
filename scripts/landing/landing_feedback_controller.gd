@@ -270,8 +270,7 @@ func _get_committed_target_reachability_prediction(
 ) -> Dictionary:
 	if (
 		_is_platform_feedback_activated(platform)
-		or
-		platform == null
+		or platform == null
 		or not is_instance_valid(platform)
 		or not platform.visible
 		or _ball == null
