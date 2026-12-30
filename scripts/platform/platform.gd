@@ -34,7 +34,7 @@ const PLATFORM_BODY_COLOR := Color("#0B111B")
 
 const BODY_VISUAL_EXTRA_DEPTH := 8.0
 const BODY_CORNER_RADIUS := 9.0
-const DEPTH_LIP_COLOR := Color(0.035, 0.010, 0.085, 0.74)
+const DEPTH_LIP_COLOR := Color("#070512")
 const FRONT_FASCIA_COLOR := Color("#100A20")
 const DECK_RIM_COLOR := Color("#70499A")
 const DECK_SURFACE_COLOR := Color("#382650")
@@ -43,8 +43,8 @@ const TOP_DECK_HEIGHT := 11.0
 const TOP_DECK_RIM_INSET := 5.0
 const TOP_DECK_INSET := 8.0
 const ENERGY_WELL_INSET := 15.0
-const EDGE_HEIGHT := 5.0
-const EDGE_INSET := 15.0
+const EDGE_HEIGHT := 4.2
+const EDGE_INSET := 13.0
 const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a restrained visual-only circular drift. Collision
@@ -63,7 +63,6 @@ const IDLE_SHEEN_DURATION_MAX := 0.50
 
 static var _sheen_spawn_sequence: int = 0
 static var _last_sheen_spawn_sequence: int = -1000
-static var _shader_uv_texture: ImageTexture
 
 const LandingApproachStateScript := preload(
 	"res://scripts/landing/landing_approach_state.gd"
@@ -97,7 +96,6 @@ var _idle_sheen_tween: Tween = null
 var _drift_time: float = 0.0
 var _drift_phase: float = 0.0
 var _drift_speed: float = 1.7
-var _energy_phase: float = 0.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
@@ -114,7 +112,6 @@ var _energy_phase: float = 0.0
 func _ready() -> void:
 	add_to_group("platforms")
 	_collision_shape.one_way_collision = true
-	_ensure_shader_uv_texture()
 	_randomize_idle_drift_motion()
 
 	_create_resonance_field()
@@ -122,24 +119,8 @@ func _ready() -> void:
 	_schedule_idle_sheen()
 
 
-func _ensure_shader_uv_texture() -> void:
-	# Polygon2D only supplies meaningful UVs to canvas_item shaders when a
-	# texture is assigned. A shared 1x1 white texture acts as a UV carrier:
-	# the shader still supplies all visible colour, while UV keeps our
-	# procedural per-polygon gradients and dissolve boundaries spatial.
-	if _shader_uv_texture == null:
-		var uv_image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
-		uv_image.fill(Color.WHITE)
-		_shader_uv_texture = ImageTexture.create_from_image(uv_image)
-
-	_visual.texture = _shader_uv_texture
-	_front_fascia.texture = _shader_uv_texture
-	_top_deck.texture = _shader_uv_texture
-
-
 func _randomize_idle_drift_motion() -> void:
 	_drift_phase = randf_range(0.0, TAU)
-	_energy_phase = randf_range(0.0, TAU)
 	_drift_speed = randf_range(
 		NORMAL_DRIFT_SPEED_MIN,
 		NORMAL_DRIFT_SPEED_MAX
@@ -176,14 +157,6 @@ func _create_resonance_field() -> void:
 	move_child(_resonance_field, 0)
 
 func _apply_geometry() -> void:
-	# Use one coherent, conventional platform stack: rounded body, soft depth
-	# lip, shaded front face, shallow raised top deck, recessed energy channel.
-	_depth_lip.visible = true
-	_front_fascia.visible = true
-	_top_deck_rim.visible = true
-	_top_deck.visible = true
-	_energy_well.visible = true
-
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(width * width_scale, height)
 	_collision_shape.shape = shape
@@ -196,6 +169,8 @@ func _apply_geometry() -> void:
 		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.30)
 	)
 
+	# The original capsule treatment read as a UI pill. Use a softened
+	# rectangular footprint with a shallow tapered front fascia instead.
 	_set_soft_shadow_geometry(
 		_hover_glow,
 		hw * 1.12,
@@ -209,7 +184,6 @@ func _apply_geometry() -> void:
 		visual_bottom + 5.5
 	)
 
-	# A quiet, offset depth lip creates 2.5D separation without a hard outline.
 	_depth_lip.position = Vector2(0.0, 4.5)
 	_set_rounded_rect_geometry(
 		_depth_lip,
@@ -221,7 +195,6 @@ func _apply_geometry() -> void:
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
-	# Main body stays rounded and readable. Its material carries the personality.
 	_set_rounded_rect_geometry(
 		_visual,
 		-hw,
@@ -230,17 +203,18 @@ func _apply_geometry() -> void:
 		visual_bottom,
 		body_radius
 	)
-	_visual.set_instance_shader_parameter("platform_width", width * width_scale)
+	_visual.set_instance_shader_parameter(
+		"platform_width",
+		width * width_scale
+	)
 	_visual.set_instance_shader_parameter(
 		"platform_height",
 		height + BODY_VISUAL_EXTRA_DEPTH
 	)
-	_visual.set_instance_shader_parameter("energy_phase", _energy_phase)
-	_set_surface_charge(_landing_approach.charge())
-	_visual.color = Color.WHITE
+	_visual.color = PLATFORM_BODY_COLOR
 
-	# The front face is shallow, tapered and softly shaded. Its lower edge
-	# fades into the resonance aura, while the top deck provides the readable cap.
+	# A front-facing, slightly tapered fascia creates a visible side wall.
+	# Its angled ends suggest a small 2.5D object rather than a flat capsule.
 	var fascia_top: float = -hh + 7.0
 	var fascia_bottom: float = visual_bottom - 2.0
 	var fascia_top_inset: float = minf(5.0, hw * 0.12)
@@ -251,17 +225,10 @@ func _apply_geometry() -> void:
 		Vector2(hw - fascia_bottom_inset, fascia_bottom),
 		Vector2(-hw + fascia_bottom_inset, fascia_bottom)
 	])
-	var fascia_uv := PackedVector2Array()
-	for fascia_point in _front_fascia.polygon:
-		fascia_uv.append(Vector2(
-			inverse_lerp(-hw, hw, fascia_point.x),
-			inverse_lerp(fascia_top, fascia_bottom, fascia_point.y)
-		))
-	_front_fascia.uv = fascia_uv
-	_front_fascia.color = Color.WHITE
-	_front_fascia.set_instance_shader_parameter("energy_phase", _energy_phase)
+	_front_fascia.color = FRONT_FASCIA_COLOR
 
-	# Shallow raised deck layers restore the original 2.5D landing plane.
+	# A clearly visible upper deck sits above the darker fascia. The outer
+	# purple rim is a material bevel; the inner surface is a separate inset.
 	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.20)
 	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.24)
 	var deck_radius: float = minf(5.5, TOP_DECK_HEIGHT * 0.46)
@@ -276,7 +243,7 @@ func _apply_geometry() -> void:
 		deck_bottom,
 		deck_radius
 	)
-	_top_deck_rim.color = Color("#593487")
+	_top_deck_rim.color = DECK_RIM_COLOR
 
 	_set_rounded_rect_geometry(
 		_top_deck,
@@ -286,9 +253,10 @@ func _apply_geometry() -> void:
 		deck_bottom - 1.0,
 		maxf(deck_radius - 1.0, 1.0)
 	)
-	_top_deck.color = Color.WHITE
+	_top_deck.color = DECK_SURFACE_COLOR
 
-	# The groove remains a subtle recessed shadow around the wider charge vein.
+	# The energy channel is cut into the top deck. The groove remains visible
+	# around the charging strip, including when it changes from violet to cyan.
 	var well_inset: float = minf(ENERGY_WELL_INSET, hw * 0.40)
 	var well_top: float = deck_top + 3.0
 	var well_bottom: float = deck_bottom - 2.0
@@ -300,14 +268,10 @@ func _apply_geometry() -> void:
 		well_bottom,
 		maxf((well_bottom - well_top) * 0.5, 1.0)
 	)
-	_energy_well.color = Color("#10091F")
-
-	_visual.set_instance_shader_parameter("energy_band_y",
-		(well_top + EDGE_HEIGHT * 0.5 + hh) / (height + BODY_VISUAL_EXTRA_DEPTH)
-	)
+	_energy_well.color = ENERGY_WELL_COLOR
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
-	var edge_top: float = well_top + 0.5
+	var edge_top: float = well_top + 0.45
 	_set_rounded_rect_geometry(
 		_neon_edge,
 		-hw + edge_inset,
@@ -316,8 +280,11 @@ func _apply_geometry() -> void:
 		edge_top + EDGE_HEIGHT,
 		EDGE_HEIGHT * 0.5
 	)
-	_neon_edge.color = Color.WHITE
-	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
+	_neon_edge.color = NEON_COLOR
+	_neon_edge.set_instance_shader_parameter(
+		"platform_width",
+		width * width_scale
+	)
 	_neon_edge.set_instance_shader_parameter("platform_height", height)
 	_neon_edge.set_instance_shader_parameter("edge_height", EDGE_HEIGHT)
 	_neon_edge.set_instance_shader_parameter("edge_top", edge_top)
@@ -330,12 +297,6 @@ func _apply_geometry() -> void:
 			width * width_scale,
 			height
 		)
-
-
-func _set_surface_charge(value: float) -> void:
-	_visual.set_instance_shader_parameter("charge_signal", value)
-	_top_deck.set_instance_shader_parameter("charge_signal", value)
-	_front_fascia.set_instance_shader_parameter("charge_signal", value)
 
 
 func _set_rounded_rect_geometry(
@@ -597,7 +558,6 @@ func on_ball_landed(landing_world_x: float) -> float:
 	landing_occurred.emit(landing_world_x)
 
 	_landing_approach.complete()
-	_set_surface_charge(1.0)
 	_neon_edge.set_instance_shader_parameter("approach_charge", 1.0)
 	_neon_edge.set_instance_shader_parameter("activated", 1.0)
 
@@ -715,7 +675,6 @@ func set_landing_approach_feedback(
 		global_position.x,
 		visible_world_width
 	)
-	_set_surface_charge(_landing_approach.charge())
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
@@ -733,7 +692,6 @@ func retract_landing_approach_feedback(delta: float) -> void:
 		delta,
 		width * width_scale
 	)
-	_set_surface_charge(_landing_approach.charge())
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
@@ -747,7 +705,6 @@ func retract_landing_approach_feedback(delta: float) -> void:
 func complete_landing_approach_feedback() -> void:
 	_landing_feedback_activated = true
 	_landing_approach.complete()
-	_set_surface_charge(1.0)
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		1.0
@@ -789,7 +746,6 @@ func reset_landing_feedback_visual() -> void:
 	_last_landing_world_x = global_position.x
 	if _resonance_field != null and is_instance_valid(_resonance_field):
 		_resonance_field.call("reset_feedback")
-	_set_surface_charge(0.0)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 	_neon_edge.set_instance_shader_parameter("approach_charge", 0.0)
 	_neon_edge.set_instance_shader_parameter("approach_target_x", 0.5)
