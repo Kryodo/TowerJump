@@ -46,10 +46,6 @@ var _motion_visual_scale: Vector2 = Vector2.ONE
 var _bounce_deformation: Vector2 = Vector2.ONE
 var _bounce_visual_tween: Tween = null
 
-# Smoothed local-space flow direction for the separate aura layer.
-var _aura_flow_direction: Vector2 = Vector2.UP
-var _aura_flow_strength: float = 0.0
-
 ## Pflegt _touch_sides anhand von Touch-Press/-Release und -Drag-Events, damit
 ## auch ein über die Bildschirmmitte gezogener Finger die Seite aktualisiert.
 func _input(event: InputEvent) -> void:
@@ -199,37 +195,6 @@ func _update_motion_deformation(delta: float) -> void:
 	var horizontal_lean: float = clampf(velocity.x / maxf(max_horizontal_speed, 1.0), -1.0, 1.0) * 0.085
 	_ball_visual.rotation = lerp_angle(_ball_visual.rotation, horizontal_lean, response)
 	_rim_aura.rotation = lerp_angle(_rim_aura.rotation, horizontal_lean * 0.68, response)
-	_update_aura_flow(delta)
-
-
-func _update_aura_flow(delta: float) -> void:
-	# The aura lags slightly behind abrupt direction changes, like light caught in a breeze.
-	var speed: float = velocity.length()
-	var target_direction: Vector2 = _aura_flow_direction
-	if speed > 24.0:
-		target_direction = velocity.rotated(-_rim_aura.rotation).normalized()
-
-	var direction_response: float = 1.0 - exp(-4.8 * delta)
-	var direction_angle: float = lerp_angle(
-		_aura_flow_direction.angle(),
-		target_direction.angle(),
-		direction_response
-	)
-	_aura_flow_direction = Vector2(cos(direction_angle), sin(direction_angle))
-
-	# Keep the pull subtle: speed influences the wake without stretching the orb itself.
-	var target_strength: float = clampf(
-		speed / maxf(absf(jump_velocity), max_horizontal_speed),
-		0.0,
-		0.65
-	)
-	var strength_response: float = 1.0 - exp(-3.2 * delta)
-	_aura_flow_strength = lerpf(_aura_flow_strength, target_strength, strength_response)
-
-	var aura_material: ShaderMaterial = _rim_aura.material as ShaderMaterial
-	if aura_material != null:
-		aura_material.set_shader_parameter("motion_direction", _aura_flow_direction)
-		aura_material.set_shader_parameter("motion_strength", _aura_flow_strength)
 
 
 func _play_bounce_squash() -> void:
