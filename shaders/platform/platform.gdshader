@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-instance uniform float platform_height = 28.0;
+instance uniform float platform_height = 34.0;
 instance uniform float landing_pulse: hint_range(0.0, 1.0) = 0.0;
 instance uniform float dissolve_phase = 0.0;
 instance uniform float charge_signal: hint_range(0.0, 1.0) = 0.0;
@@ -13,14 +13,14 @@ float hash21(vec2 p) {
 }
 
 float noise2(vec2 p) {
-	vec2 cell = floor(p);
-	vec2 local = fract(p);
-	local = local * local * (3.0 - 2.0 * local);
-	float a = hash21(cell);
-	float b = hash21(cell + vec2(1.0, 0.0));
-	float c = hash21(cell + vec2(0.0, 1.0));
-	float d = hash21(cell + vec2(1.0, 1.0));
-	return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
 float fbm2(vec2 p) {
@@ -32,122 +32,122 @@ float fbm2(vec2 p) {
 	return value / 0.875;
 }
 
+// A deliberately authored energy lobe. Each form stays broad and connected
+// near the body, then gently narrows into a soft rounded tip. The slow sway
+// gives the silhouette personality without particle-like randomness.
+float energy_lobe(
+	float x,
+	float y,
+	float center_x,
+	float start_y,
+	float end_y,
+	float base_width,
+	float seed,
+	float time
+) {
+	float span = max(end_y - start_y, 0.001);
+	float t = clamp((y - start_y) / span, 0.0, 1.0);
+	float sway = sin(time * 0.68 + seed + t * 2.0) * 0.010
+		+ sin(time * 0.39 + seed * 1.7) * 0.006;
+	float taper = mix(1.0, 0.34, smoothstep(0.10, 0.94, t));
+	float width = base_width * taper;
+	float side = 1.0 - smoothstep(width * 0.72, width * 1.08,
+		abs(x - center_x - sway));
+	float start = smoothstep(start_y - 0.055, start_y + 0.025, y);
+	float tip = 1.0 - smoothstep(end_y - 0.115, end_y + 0.012, y);
+	return side * start * tip;
+}
+
 void fragment() {
 	vec2 uv = UV;
 	float x = clamp(uv.x, 0.0, 1.0);
 	float y = clamp(uv.y, 0.0, 1.0);
 	float time = TIME;
-	float phase = time * 0.42 + dissolve_phase;
+	float phase = time * 0.38 + dissolve_phase;
 	float charge = clamp(charge_signal, 0.0, 1.0);
 
-	// A soft gel-like energy body: broad clouds and slower currents remain
-	// visible through the material instead of being confined to a neon rim.
-	vec2 body_uv = vec2(x * 5.0, y * 3.2);
+	// Broad interior currents provide the same soft, living material language
+	// as the orb and ribbon. Noise stays inside the body; it does not shred
+	// the outer silhouette into random specks.
+	vec2 body_uv = vec2(x * 4.8, y * 3.0);
 	float warp_a = fbm2(body_uv * 0.68 + vec2(phase * 0.10, -phase * 0.07));
-	float warp_b = fbm2(body_uv * 0.82 + vec2(-phase * 0.08, phase * 0.06));
-	vec2 warped = body_uv + (vec2(warp_a, warp_b) - 0.5) * 0.88;
+	float warp_b = fbm2(body_uv * 0.84 + vec2(-phase * 0.08, phase * 0.06));
+	vec2 warped = body_uv + (vec2(warp_a, warp_b) - 0.5) * 0.72;
 
-	float cloud_a = fbm2(warped * vec2(0.86, 0.92) + vec2(-phase * 0.11, phase * 0.045));
-	float cloud_b = fbm2(warped * vec2(1.72, 1.88) + vec2(phase * 0.16, -phase * 0.12));
-	float cloud_c = fbm2(warped * vec2(3.0, 3.35) + vec2(-phase * 0.25, phase * 0.19));
-	float cloud_volume = smoothstep(0.26, 0.76, cloud_a * 0.50 + cloud_b * 0.34 + cloud_c * 0.16);
+	float cloud_a = fbm2(warped * vec2(0.82, 0.92) + vec2(-phase * 0.11, phase * 0.045));
+	float cloud_b = fbm2(warped * vec2(1.62, 1.78) + vec2(phase * 0.15, -phase * 0.11));
+	float cloud_c = fbm2(warped * vec2(2.7, 3.0) + vec2(-phase * 0.22, phase * 0.17));
+	float cloud_volume = smoothstep(0.25, 0.77,
+		cloud_a * 0.54 + cloud_b * 0.32 + cloud_c * 0.14);
 
-	vec3 idle_deep = vec3(0.010, 0.006, 0.035);
-	vec3 idle_shell = vec3(0.055, 0.020, 0.145);
-	vec3 idle_light = vec3(0.42, 0.16, 0.90);
-	vec3 active_deep = vec3(0.004, 0.025, 0.085);
-	vec3 active_shell = vec3(0.012, 0.105, 0.30);
-	vec3 active_light = vec3(0.10, 0.78, 1.42);
+	vec3 idle_deep = vec3(0.018, 0.006, 0.070);
+	vec3 idle_shell = vec3(0.105, 0.035, 0.255);
+	vec3 idle_light = vec3(0.88, 0.34, 1.62);
+	vec3 active_deep = vec3(0.006, 0.035, 0.105);
+	vec3 active_shell = vec3(0.018, 0.145, 0.36);
+	vec3 active_light = vec3(0.18, 0.98, 1.68);
 
 	vec3 deep_color = mix(idle_deep, active_deep, charge);
 	vec3 shell_color = mix(idle_shell, active_shell, charge);
 	vec3 energy_color = mix(idle_light, active_light, charge);
-	float upper_volume = 1.0 - smoothstep(0.28, 0.58, y);
-	float inner_glow = exp(-pow((y - 0.34) / 0.44, 2.0));
+	float upper_volume = 1.0 - smoothstep(0.30, 0.68, y);
+	float inner_glow = exp(-pow((y - 0.34) / 0.48, 2.0));
 
-	vec3 color = mix(deep_color, shell_color, 0.32 + cloud_volume * 0.30);
-	color += energy_color * cloud_volume * (0.07 + upper_volume * 0.12);
-	color += mix(vec3(0.22, 0.075, 0.54), vec3(0.045, 0.48, 0.92), charge)
-		* inner_glow * (0.10 + cloud_a * 0.08);
+	vec3 color = mix(deep_color, shell_color, 0.48 + cloud_volume * 0.28);
+	color += energy_color * cloud_volume * (0.10 + upper_volume * 0.15);
+	color += mix(vec3(0.32, 0.105, 0.72), vec3(0.07, 0.62, 1.12), charge)
+		* inner_glow * (0.12 + cloud_a * 0.11);
 
-	// Broad reflections add a tactile, glossy surface without a hard bevel
-	// or a continuous neon outline.
-	float gloss_curve = y - (0.105 + 0.025 * sin(x * 6.0 - phase * 0.48));
-	float gloss_arc = exp(-pow(gloss_curve / 0.075, 2.0))
-		* smoothstep(0.04, 0.22, x)
-		* (1.0 - smoothstep(0.72, 0.96, x));
-	float gloss_patch = exp(-pow((x - 0.24) / 0.22, 2.0)
-		- pow((y - 0.14) / 0.10, 2.0));
-	color += mix(vec3(0.72, 0.48, 1.18), vec3(0.46, 1.05, 1.52), charge)
-		* (gloss_arc * 0.12 + gloss_patch * 0.12);
+	// Soft, broad highlights make the top read as a glossy energy surface,
+	// not as a manufactured bevel or a precisely outlined slab.
+	float gloss_curve = y - (0.115 + 0.028 * sin(x * 5.7 - phase * 0.46));
+	float gloss_arc = exp(-pow(gloss_curve / 0.105, 2.0))
+		* smoothstep(0.035, 0.20, x)
+		* (1.0 - smoothstep(0.76, 0.97, x));
+	float gloss_patch = exp(-pow((x - 0.24) / 0.25, 2.0)
+		- pow((y - 0.15) / 0.14, 2.0));
+	color += mix(vec3(0.86, 0.62, 1.34), vec3(0.54, 1.20, 1.70), charge)
+		* (gloss_arc * 0.16 + gloss_patch * 0.15);
 
-	// Soft internal current rolls through the body and subtly brightens the
-	// top landing surface as the platform charges.
+	// Slowly flowing energy ribbons are visible beneath the glossy surface.
 	float current_field = fbm2(vec2(
-		x * 4.1 - phase * 0.30 + cloud_a * 0.45,
-		y * 2.7 + phase * 0.18
+		x * 3.8 - phase * 0.28 + cloud_a * 0.42,
+		y * 2.35 + phase * 0.17
 	));
-	float soft_current = smoothstep(0.52, 0.82, current_field)
-		* (0.28 + cloud_volume * 0.72);
-	color += energy_color * soft_current * (0.10 + upper_volume * 0.10);
-
-	float surface_bloom = exp(-pow((y - 0.035) / 0.16, 2.0))
-		* (0.60 + cloud_volume * 0.40);
-	color += energy_color * surface_bloom * 0.10;
+	float soft_current = smoothstep(0.49, 0.82, current_field)
+		* (0.30 + cloud_volume * 0.70);
+	color += energy_color * soft_current * (0.11 + upper_volume * 0.10);
+	float surface_bloom = exp(-pow((y - 0.035) / 0.17, 2.0))
+		* (0.62 + cloud_volume * 0.38);
+	color += energy_color * surface_bloom * 0.12;
 
 	// Landing ripples travel through the material itself.
-	float landing_wave = exp(-pow((y - landing_pulse) / 0.17, 2.0))
+	float landing_wave = exp(-pow((y - landing_pulse) / 0.18, 2.0))
 		* smoothstep(0.0, 0.08, landing_pulse);
-	color += mix(vec3(0.22, 0.12, 0.62), vec3(0.20, 0.92, 1.38), charge)
-		* landing_wave * 0.22;
+	color += mix(vec3(0.28, 0.14, 0.78), vec3(0.24, 1.05, 1.55), charge)
+		* landing_wave * 0.24;
 
-	// Disintegration is structural, not a transparency gradient: broad
-	// currents carve the boundary into vertical streamers, while a second
-	// noise scale breaks those streamers into disconnected energy remnants.
-	float macro_edge = fbm2(vec2(
-		x * 4.8 + phase * 0.22,
-		y * 1.25 - phase * 0.15
-	));
-	float medium_edge = fbm2(vec2(
-		x * 12.5 - phase * 0.34,
-		y * 3.1 + phase * 0.24
-	));
-	float edge_line = 0.43
-		+ (macro_edge - 0.5) * 0.20
-		+ (medium_edge - 0.5) * 0.12;
+	// Silhouette: keep a substantial, continuous body directly under the
+	// charge strip. Below it, use four readable, stylized lobes rather than
+	// high-frequency noise, shredded edges or a uniform alpha fade.
+	float continuous_body = 1.0 - smoothstep(0.465, 0.535, y);
+	float lobe_a = energy_lobe(x, y, 0.145, 0.475, 0.90, 0.132, 0.7, time);
+	float lobe_b = energy_lobe(x, y, 0.385, 0.485, 0.80, 0.115, 2.1, time);
+	float lobe_c = energy_lobe(x, y, 0.635, 0.475, 0.96, 0.137, 3.8, time);
+	float lobe_d = energy_lobe(x, y, 0.865, 0.49, 0.86, 0.122, 5.2, time);
+	float lower_forms = max(max(lobe_a, lobe_b), max(lobe_c, lobe_d));
+	float alpha = max(continuous_body, lower_forms);
 
-	float breakup_zone = smoothstep(edge_line - 0.035, edge_line + 0.12, y);
-	float depth = clamp((y - edge_line) / max(1.0 - edge_line, 0.001), 0.0, 1.0);
-	float strand_field = noise2(vec2(
-		x * 31.0 + macro_edge * 4.2 - phase * 0.48,
-		y * 2.8 - phase * 0.26
-	));
-	float fragment_field = noise2(vec2(
-		x * 67.0 + medium_edge * 2.4 + phase * 0.38,
-		y * 15.0 - phase * 0.56
-	));
-	float structure = strand_field * 0.72 + fragment_field * 0.28;
-	float survival_threshold = mix(0.18, 0.76, pow(depth, 0.92));
-	float surviving_energy = smoothstep(
-		survival_threshold,
-		survival_threshold + 0.105,
-		structure
-	);
-	float alpha = mix(1.0, surviving_energy, breakup_zone);
+	// Soft light pools inside each lobe, emphasizing rounded forms rather
+	// than adding random particles. Their movement follows the lobe sway.
+	float lobe_glow = max(max(lobe_a, lobe_b), max(lobe_c, lobe_d));
+	vec3 lobe_tint = mix(vec3(0.64, 0.25, 1.42), vec3(0.18, 0.90, 1.54), charge);
+	color += lobe_tint * lobe_glow * (0.16 + cloud_volume * 0.10);
 
-	// Energy catches on the broken edges and streamer tips; isolated glints
-	// continue the transition into the existing soft resonance cloud.
-	float fragment_edge = exp(-pow((structure - survival_threshold) / 0.095, 2.0));
-	float strand_tips = smoothstep(0.62, 0.88, strand_field) * breakup_zone;
-	float fragment_sparkle = smoothstep(0.80, 0.94, fragment_field)
-		* breakup_zone * (1.0 - depth * 0.42);
-	vec3 remnant_tint = mix(vec3(0.42, 0.17, 1.15), vec3(0.12, 0.82, 1.48), charge);
-	color += remnant_tint * fragment_edge * breakup_zone * 0.18;
-	color += remnant_tint * strand_tips * 0.20;
-	color += vec3(0.58, 0.78, 1.32) * fragment_sparkle * 0.24;
-
-	float dissolve_haze = exp(-pow((y - edge_line) / 0.23, 2.0));
-	color += remnant_tint * dissolve_haze * 0.065;
+	// A delicate atmospheric transition softens only the very ends of the
+	// lobes into space. It is not a continuous outline around the platform.
+	float tip_haze = exp(-pow((y - 0.82) / 0.22, 2.0)) * lower_forms;
+	color += lobe_tint * tip_haze * 0.055;
 
 	COLOR = vec4(color, clamp(alpha, 0.0, 1.0));
 }
