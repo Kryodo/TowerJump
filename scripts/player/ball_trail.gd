@@ -11,7 +11,6 @@ extends Node2D
 @export var max_segment_distance: float = 120.0
 @export_range(0.0, 40.0, 1.0) var trail_head_offset: float = 28.0
 
-const UNIFIED_HEAD_ARC_SEGMENTS: int = 20
 const TRAIL_CURVE_SUBDIVISIONS: int = 3
 const ORB_RIM_CENTER_RADIUS_RATIO: float = 0.93
 const SURFACE_BURST_PIECE_COUNT: int = 4
@@ -40,6 +39,7 @@ var _previous_ball_position: Vector2 = Vector2.ZERO
 var _trail_time: float = 0.0
 var _last_emission_direction: Vector2 = Vector2.DOWN
 var _ball_surface_radius: float = 29.9
+var _ball_visual_rest_scale: Vector2 = Vector2.ONE
 var _surface_burst_remaining: int = 0
 var _surface_burst_clock: float = 0.0
 var _shed_sequence: int = 0
@@ -125,6 +125,7 @@ func _ready() -> void:
 	_visual_rng.randomize()
 	_combo_filament_next_spawn = _visual_rng.randf_range(COMBO_FILAMENT_INTERVAL_MIN, COMBO_FILAMENT_INTERVAL_MAX)
 	_ball_surface_radius = _measure_ball_surface_radius()
+	_ball_visual_rest_scale = _ball_visual.scale if _ball_visual != null else Vector2.ONE
 	if _unified_shape != null:
 		_unified_shape.mesh = ArrayMesh.new()
 
@@ -418,6 +419,58 @@ func _update_rim_breath() -> void:
 		_unified_contour.modulate = contour_modulate
 
 
+func _get_ball_head_radius_along(direction: Vector2) -> float:
+	if _ball_visual == null:
+		return _ball_surface_radius
+	var rest_x: float = maxf(absf(_ball_visual_rest_scale.x), 0.001)
+	var rest_y: float = maxf(absf(_ball_visual_rest_scale.y), 0.001)
+	var scale_ratio := Vector2(
+		absf(_ball_visual.scale.x) / rest_x,
+		absf(_ball_visual.scale.y) / rest_y
+	)
+	var scaled_direction := Vector2(
+		direction.x * scale_ratio.x,
+		direction.y * scale_ratio.y
+	)
+	return _ball_surface_radius * scaled_direction.length()
+
+
+func _get_ribbon_attachment_path(source_path: Array[Vector2]) -> Array[Vector2]:
+	var attached_path: Array[Vector2] = []
+	if source_path.size() < 2:
+		return attached_path
+
+	var tangent: Vector2 = source_path[1] - source_path[0]
+	if tangent.length_squared() < 0.001:
+		return attached_path
+	tangent = tangent.normalized()
+
+	# Use the orb's live horizontal/vertical squash-stretch, not a fixed circle.
+	# Starting a little inside the current silhouette lets the orb conceal the
+	# zero-width ribbon root, producing a clean, attached emergence.
+	var clip_distance: float = _get_ball_head_radius_along(tangent) * 0.90
+	var traversed: float = 0.0
+	for point_index in range(1, source_path.size()):
+		var segment_start: Vector2 = source_path[point_index - 1]
+		var segment_end: Vector2 = source_path[point_index]
+		var segment_length: float = segment_start.distance_to(segment_end)
+		if segment_length < 0.001:
+			continue
+		if traversed + segment_length >= clip_distance:
+			var segment_t: float = clampf(
+				(clip_distance - traversed) / segment_length,
+				0.0,
+				1.0
+			)
+			attached_path.append(segment_start.lerp(segment_end, segment_t))
+			for remaining_index in range(point_index + 1, source_path.size()):
+				attached_path.append(source_path[remaining_index])
+			return attached_path
+		traversed += segment_length
+
+	return attached_path
+
+
 func _update_trail_lines(delta: float = 0.0) -> void:
 	if _points.size() < 2:
 		_latest_trail_path.clear()
@@ -446,7 +499,9 @@ func _rebuild_trail_lines() -> void:
 	# Resample the recorded motion into a continuous Catmull-Rom curve before
 	# drawing either ribbon layer. This removes the angular joints between samples.
 	var energy_points: Array[Vector2] = _get_smoothed_trail_points(true)
-	var aura_points: Array[Vector2] = _get_smoothed_trail_points(false)
+	var aura_points: Array[Vector2] = _get_ribbon_attachment_path(
+		_get_smoothed_trail_points(false)
+	)
 	for point in energy_points:
 		_energy_line.add_point(_energy_line.to_local(point))
 	for point in aura_points:
@@ -516,7 +571,20 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	# Keep the live ribbon geometry, but build it as explicit triangles rather
 	# than asking Polygon2D to re-triangulate a moving, potentially self-crossing
 	# concave polygon every frame.
-	var path: Array[Vector2] = _get_smoothed_trail_points(false)
+	var path: Array[Vector2] = _get_ribbon_attachment_path(
+		_get_smoothed_trail_points(false)
+	)
+	if path.size() < 2:
+		_latest_trail_path.clear()
+		_latest_trail_distances.clear()
+		_latest_trail_tangents.clear()
+		_latest_trail_normals.clear()
+		_latest_trail_half_widths.clear()
+		_latest_trail_total_distance = 0.0
+		_clear_unified_comet_mesh()
+		if _unified_contour != null:
+			_unified_contour.clear_points()
+		return
 
 	var cumulative_distances: Array[float] = [0.0]
 	var total_distance: float = 0.0
@@ -555,7 +623,15 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 		var width_factor: float = 1.0
 		if _trail_aura.width_curve != null:
 			width_factor = _trail_aura.width_curve.sample_baked(progress)
-		var line_half_width: float = _trail_aura.width * width_factor * 0.5
+		var attachment_growth_distance: float = maxf(_get_ball_head_radius_along(tangent) * 0.85, 1.0)
+		var attachment_taper: float = smoothstep(
+			0.0,
+			attachment_growth_distance,
+			cumulative_distances[i]
+		)
+		var line_half_width: float = (
+			_trail_aura.width * width_factor * 0.5 * attachment_taper
+		)
 		half_widths.append(line_half_width)
 
 	var upper_edge_points: Array[Vector2] = []
@@ -576,37 +652,11 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 
 	var mesh_vertices: Array[Vector2] = []
 	var mesh_uvs: Array[Vector2] = []
-	var root_direction: Vector2 = tangents[0]
-	var root_normal: Vector2 = normals[0]
-	var head_arc_points: Array[Vector2] = []
-	var head_arc_uvs: Array[Vector2] = []
 
-	# Triangulate the half-disc explicitly. Its curved boundary stays tucked
-	# beneath the orb, and its open diameter feeds into the trail strip below.
-	for arc_index in range(UNIFIED_HEAD_ARC_SEGMENTS + 1):
-		var arc_t: float = float(arc_index) / float(UNIFIED_HEAD_ARC_SEGMENTS)
-		var angle: float = PI * 0.5 + PI * arc_t
-		var world_point: Vector2 = (
-			path[0]
-			+ root_direction * _ball_surface_radius * cos(angle)
-			+ root_normal * _ball_surface_radius * sin(angle)
-		)
-		head_arc_points.append(world_point)
-		head_arc_uvs.append(Vector2(0.0, arc_t))
-
-	var center_uv := Vector2(0.0, 0.5)
-	for arc_index in range(UNIFIED_HEAD_ARC_SEGMENTS):
-		_append_comet_mesh_triangle(
-			mesh_vertices, mesh_uvs,
-			path[0], head_arc_points[arc_index], head_arc_points[arc_index + 1],
-			center_uv, head_arc_uvs[arc_index], head_arc_uvs[arc_index + 1]
-		)
-
-	# Build each ribbon section from two triangles. Unlike one concave polygon,
-	# every primitive has a fixed topology, so moving vertices cannot alter
-	# Polygon2D's triangulation across frames.
-	var previous_left: Vector2 = head_arc_points[0]
-	var previous_right: Vector2 = head_arc_points[head_arc_points.size() - 1]
+	# Begin at a near-zero-width neck on the orb's live surface. The ribbon
+	# gradually expands only after it has cleared the sprite silhouette.
+	var previous_left: Vector2 = path[0] + normals[0] * half_widths[0]
+	var previous_right: Vector2 = path[0] - normals[0] * half_widths[0]
 	var previous_progress: float = 0.0
 	for i in range(1, path.size()):
 		var progress: float = cumulative_distances[i] / total_distance
