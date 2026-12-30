@@ -84,6 +84,7 @@ var _base_position: Vector2 = Vector2.ZERO
 var _move_phase: float = 0.0
 var _is_breaking: bool = false
 var _broken: bool = false
+var _landing_feedback_activated: bool = false
 
 # Platform-local visual state is kept in a dedicated helper. The controller
 # owns targeting/prediction; the platform only exposes a visual adapter.
@@ -586,6 +587,7 @@ func spawn_as(
 	_schedule_idle_sheen()
 
 func on_ball_landed(landing_world_x: float) -> float:
+	_landing_feedback_activated = true
 	# Preserve the physical contact point for the visual response that follows
 	# landing confirmation; this does not alter scoring or jump physics.
 	_last_landing_world_x = landing_world_x
@@ -697,6 +699,8 @@ func set_landing_approach_feedback(
 	edge_factor: float,
 	delta: float
 ) -> void:
+	if _landing_feedback_activated:
+		return
 	var visible_world_width: float = get_viewport_rect().size.x
 	var camera: Camera2D = get_viewport().get_camera_2d()
 	if camera != null:
@@ -723,6 +727,8 @@ func set_landing_approach_feedback(
 	_update_resonance_approach_feedback()
 
 func retract_landing_approach_feedback(delta: float) -> void:
+	if _landing_feedback_activated:
+		return
 	_landing_approach.update_retract(
 		delta,
 		width * width_scale
@@ -739,6 +745,7 @@ func retract_landing_approach_feedback(delta: float) -> void:
 	_update_resonance_approach_feedback()
 
 func complete_landing_approach_feedback() -> void:
+	_landing_feedback_activated = true
 	_landing_approach.complete()
 	_set_surface_charge(1.0)
 	_neon_edge.set_instance_shader_parameter(
@@ -765,7 +772,10 @@ func _update_resonance_approach_feedback() -> void:
 	)
 
 func is_landing_approach_feedback_empty() -> bool:
-	return _landing_approach.progress <= 0.0001
+	return _landing_feedback_activated or _landing_approach.progress <= 0.0001
+
+func is_landing_feedback_activated() -> bool:
+	return _landing_feedback_activated
 
 func get_landing_approach_progress() -> float:
 	return _landing_approach.progress
@@ -774,6 +784,7 @@ func get_landing_approach_target_x() -> float:
 	return _landing_approach.target_x
 
 func reset_landing_feedback_visual() -> void:
+	_landing_feedback_activated = false
 	_landing_approach.reset()
 	_last_landing_world_x = global_position.x
 	if _resonance_field != null and is_instance_valid(_resonance_field):

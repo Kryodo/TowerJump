@@ -77,6 +77,14 @@ func _physics_process(delta: float) -> void:
 	_update_landing_target(delta)
 	_update_retracting_targets(delta)
 
+func _is_platform_feedback_activated(platform: Node2D) -> bool:
+	if platform == null or not is_instance_valid(platform):
+		return true
+	if not platform.has_method("is_landing_feedback_activated"):
+		return false
+	return bool(platform.call("is_landing_feedback_activated"))
+
+
 func _update_landing_target(delta: float) -> void:
 	var prediction := _get_stable_landing_prediction()
 	var predicted_target: Node2D = null
@@ -94,6 +102,7 @@ func _update_landing_target(delta: float) -> void:
 			previous_target != null
 			and is_instance_valid(previous_target)
 			and previous_target != predicted_target
+			and not _is_platform_feedback_activated(previous_target)
 		):
 			if not _retracting_targets.has(previous_target):
 				_retracting_targets.append(previous_target)
@@ -156,6 +165,7 @@ func _update_retracting_targets(delta: float) -> void:
 			platform == null
 			or not is_instance_valid(platform)
 			or platform == _approach_target
+			or _is_platform_feedback_activated(platform)
 		):
 			_retracting_targets.remove_at(i)
 			continue
@@ -259,6 +269,8 @@ func _get_committed_target_reachability_prediction(
 	platform: Node2D
 ) -> Dictionary:
 	if (
+		_is_platform_feedback_activated(platform)
+		or
 		platform == null
 		or not is_instance_valid(platform)
 		or not platform.visible
@@ -460,6 +472,8 @@ func _get_platform_prediction(
 	ball: CharacterBody2D,
 	platform: Node2D
 ) -> Dictionary:
+	if _is_platform_feedback_activated(platform):
+		return {}
 	var screen_width: float = float(get_viewport().get_visible_rect().size.x)
 	var time_to_land := _get_time_to_contact(ball, platform)
 	if not is_finite(time_to_land) or time_to_land <= 0.0:
