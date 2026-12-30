@@ -234,10 +234,7 @@ func _apply_geometry() -> void:
 		"platform_height",
 		height + BODY_VISUAL_EXTRA_DEPTH
 	)
-	_visual.set_instance_shader_parameter(
-		"charge_signal",
-		_landing_approach.charge()
-	)
+	_set_surface_charge(_landing_approach.charge())
 	_visual.color = PLATFORM_BODY_COLOR
 
 	# A front-facing, slightly tapered fascia creates a visible side wall.
@@ -324,6 +321,11 @@ func _apply_geometry() -> void:
 			width * width_scale,
 			height
 		)
+
+
+func _set_surface_charge(value: float) -> void:
+	_visual.set_instance_shader_parameter("charge_signal", value)
+	_top_deck.set_instance_shader_parameter("charge_signal", value)
 
 
 func _set_puffy_geometry(
@@ -643,7 +645,7 @@ func on_ball_landed(landing_world_x: float) -> float:
 	landing_occurred.emit(landing_world_x)
 
 	_landing_approach.complete()
-	_visual.set_instance_shader_parameter("charge_signal", 1.0)
+	_set_surface_charge(1.0)
 	_neon_edge.set_instance_shader_parameter("approach_charge", 1.0)
 	_neon_edge.set_instance_shader_parameter("activated", 1.0)
 
@@ -759,7 +761,7 @@ func set_landing_approach_feedback(
 		global_position.x,
 		visible_world_width
 	)
-	_visual.set_instance_shader_parameter("charge_signal", _landing_approach.charge())
+	_set_surface_charge(_landing_approach.charge())
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
@@ -775,7 +777,7 @@ func retract_landing_approach_feedback(delta: float) -> void:
 		delta,
 		width * width_scale
 	)
-	_visual.set_instance_shader_parameter("charge_signal", _landing_approach.charge())
+	_set_surface_charge(_landing_approach.charge())
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
@@ -788,7 +790,7 @@ func retract_landing_approach_feedback(delta: float) -> void:
 
 func complete_landing_approach_feedback() -> void:
 	_landing_approach.complete()
-	_visual.set_instance_shader_parameter("charge_signal", 1.0)
+	_set_surface_charge(1.0)
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		1.0
@@ -826,7 +828,7 @@ func reset_landing_feedback_visual() -> void:
 	_last_landing_world_x = global_position.x
 	if _resonance_field != null and is_instance_valid(_resonance_field):
 		_resonance_field.call("reset_feedback")
-	_visual.set_instance_shader_parameter("charge_signal", 0.0)
+	_set_surface_charge(0.0)
 	_neon_edge.set_instance_shader_parameter("idle_sheen_progress", -1.0)
 	_neon_edge.set_instance_shader_parameter("approach_charge", 0.0)
 	_neon_edge.set_instance_shader_parameter("approach_target_x", 0.5)
