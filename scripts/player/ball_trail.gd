@@ -623,15 +623,9 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 		var width_factor: float = 1.0
 		if _trail_aura.width_curve != null:
 			width_factor = _trail_aura.width_curve.sample_baked(progress)
-		var attachment_growth_distance: float = maxf(_get_ball_head_radius_along(tangent) * 0.85, 1.0)
-		var attachment_taper: float = smoothstep(
-			0.0,
-			attachment_growth_distance,
-			cumulative_distances[i]
-		)
-		var line_half_width: float = (
-			_trail_aura.width * width_factor * 0.5 * attachment_taper
-		)
+		# The authored width curve already narrows the ribbon at its head.
+		# Do not apply a second taper here: it creates a long triangular neck.
+		var line_half_width: float = _trail_aura.width * width_factor * 0.5
 		half_widths.append(line_half_width)
 
 	var upper_edge_points: Array[Vector2] = []
