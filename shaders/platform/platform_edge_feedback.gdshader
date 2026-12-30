@@ -86,5 +86,13 @@ void fragment() {
 	vec3 sheen_color = vec3(1.55, 2.35, 2.75);
 	result = mix(result, sheen_color, clamp(sheen_mix, 0.0, 0.18));
 
-	COLOR.rgb = result;
+	// Feather the vein across its narrow height and softly blend the ends
+	// into the membrane. The bilateral fill remains readable, but the strip
+	// no longer looks like a separate opaque tube attached to the platform.
+	float vertical_profile = pow(max(sin(sheen_y * PI), 0.0), 0.58);
+	float end_profile = smoothstep(0.0, 0.045, x)
+		* (1.0 - smoothstep(0.955, 1.0, x));
+	float vein_alpha = (0.48 + fill * 0.22 + active * 0.12 + confirm * 0.12)
+		* vertical_profile * mix(0.76, 1.0, end_profile);
+	COLOR = vec4(result, clamp(vein_alpha, 0.0, 0.92));
 }

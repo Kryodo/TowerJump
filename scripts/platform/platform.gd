@@ -32,8 +32,8 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 18.0
-const BODY_CORNER_RADIUS := 15.0
+const BODY_VISUAL_EXTRA_DEPTH := 8.0
+const BODY_CORNER_RADIUS := 12.0
 const DEPTH_LIP_COLOR := Color("#070512")
 const FRONT_FASCIA_COLOR := Color("#100A20")
 const DECK_RIM_COLOR := Color("#70499A")
@@ -43,8 +43,8 @@ const TOP_DECK_HEIGHT := 11.0
 const TOP_DECK_RIM_INSET := 5.0
 const TOP_DECK_INSET := 8.0
 const ENERGY_WELL_INSET := 15.0
-const EDGE_HEIGHT := 4.2
-const EDGE_INSET := 13.0
+const EDGE_HEIGHT := 3.2
+const EDGE_INSET := 12.0
 const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a restrained visual-only circular drift. Collision
@@ -190,7 +190,7 @@ func _apply_geometry() -> void:
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 	var body_radius: float = minf(
 		BODY_CORNER_RADIUS,
-		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.43)
+		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.40)
 	)
 
 	# The original capsule treatment read as a UI pill. Use a softened
@@ -219,13 +219,12 @@ func _apply_geometry() -> void:
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
-	_set_rounded_rect_geometry(
+	_set_membrane_geometry(
 		_visual,
-		-hw,
-		-hh,
 		hw,
+		-hh,
 		visual_bottom,
-		body_radius
+		_energy_phase
 	)
 	_visual.set_instance_shader_parameter(
 		"platform_width",
@@ -310,7 +309,7 @@ func _apply_geometry() -> void:
 	_visual.set_instance_shader_parameter("energy_phase", _energy_phase)
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
-	var edge_top: float = well_top + 0.45
+	var edge_top: float = -hh + 2.2
 	var energy_band_center: float = edge_top + EDGE_HEIGHT * 0.5
 	_visual.set_instance_shader_parameter(
 		"energy_band_y",
@@ -341,6 +340,64 @@ func _apply_geometry() -> void:
 			width * width_scale,
 			height
 		)
+
+
+func _set_membrane_geometry(
+	node: Polygon2D,
+	half_width: float,
+	top: float,
+	bottom: float,
+	phase: float
+) -> void:
+	var points := PackedVector2Array()
+	var half_cap: float = 11.0
+	var top_span: float = half_width - half_cap
+
+	# The upper landing edge is deliberately almost straight. Rounded ends
+	# soften the transition into the sides without changing collision geometry.
+	for index in range(25):
+		var t: float = float(index) / 24.0
+		points.append(Vector2(lerpf(-top_span, top_span, t), top))
+
+	var center_y: float = (top + bottom) * 0.5
+	var half_height: float = (bottom - top) * 0.5
+
+	# Right end: a single smooth, inflated cap.
+	for index in range(1, 13):
+		var angle: float = lerpf(-PI * 0.5, PI * 0.5, float(index) / 12.0)
+		points.append(Vector2(
+			top_span + half_cap * cos(angle),
+			center_y + half_height * sin(angle)
+		))
+
+	# Bottom edge: one broad, gentle wave. No lobes, teeth or fragmented
+	# silhouettes; the small contour change simply keeps the membrane organic.
+	for index in range(1, 33):
+		var t: float = 1.0 - float(index) / 32.0
+		var x: float = lerpf(-top_span, top_span, t)
+		var envelope: float = pow(maxf(sin(PI * t), 0.0), 1.25)
+		var wave: float = (
+			sin(t * TAU * 1.35 + phase * 0.55) * 1.15
+			+ sin(t * TAU * 2.1 - phase * 0.35) * 0.42
+		) * envelope
+		points.append(Vector2(x, bottom + wave))
+
+	# Left end closes the same soft capsule contour.
+	for index in range(1, 12):
+		var angle: float = lerpf(PI * 0.5, PI * 1.5, float(index) / 12.0)
+		points.append(Vector2(
+			-top_span + half_cap * cos(angle),
+			center_y + half_height * sin(angle)
+		))
+
+	node.polygon = points
+	var uv_points := PackedVector2Array()
+	for point in points:
+		uv_points.append(Vector2(
+			inverse_lerp(-half_width, half_width, point.x),
+			inverse_lerp(top, bottom + 1.7, point.y)
+		))
+	node.uv = uv_points
 
 
 func _set_rounded_rect_geometry(
@@ -733,6 +790,7 @@ func retract_landing_approach_feedback(delta: float) -> void:
 		delta,
 		width * width_scale
 	)
+	_visual.set_instance_shader_parameter("charge_signal", _landing_approach.charge())
 	_neon_edge.set_instance_shader_parameter(
 		"approach_charge",
 		_landing_approach.charge()
