@@ -503,7 +503,7 @@ func _get_smoothed_trail_points(apply_head_offset: bool) -> Array[Vector2]:
 		var envelope: float = smoothstep(0.015, 0.30, progress)
 		var wave: float = sin(_trail_time * 2.0 - progress * 7.2)
 		var secondary_wave: float = sin(_trail_time * 1.18 + progress * 5.1 + 0.8)
-		var drift: float = (wave * 0.68 + secondary_wave * 0.32) * (0.55 + 1.65 * progress) * envelope
+		var drift: float = (wave * 0.68 + secondary_wave * 0.32) * (0.7 + 2.6 * progress) * envelope
 		var head_offset: float = trail_head_offset if index == 0 and apply_head_offset else 0.0
 		animated.append(point - tangent * head_offset + perpendicular * drift)
 	return animated
@@ -848,7 +848,13 @@ func _update_landing_response(delta: float) -> void:
 			rim_aura_material.set_shader_parameter("landing_anticipation", _landing_anticipation)
 			rim_aura_material.set_shader_parameter("landing_confirmation", _landing_rim_strength)
 
-	# The landing-specific front only affects the inner energy channel.
+	# Drive the landing current through the continuous ribbon itself, not a narrow
+	# separate streak. The old EnergyLine stays hidden as a retained compatibility layer.
+	var comet_material := _unified_shape.material as ShaderMaterial
+	if comet_material != null:
+		comet_material.set_shader_parameter("landing_kick_strength", _landing_trail_kick_strength)
+		comet_material.set_shader_parameter("landing_kick_progress", _landing_trail_kick_progress)
+
 	var energy_material := _energy_line.material as ShaderMaterial
 	if energy_material != null:
 		energy_material.set_shader_parameter("landing_kick_strength", _landing_trail_kick_strength)

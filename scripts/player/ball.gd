@@ -170,14 +170,14 @@ func _update_motion_deformation(delta: float) -> void:
 	var vertical_ratio: float = clampf(velocity.y / speed_reference, -1.0, 1.0)
 	var vertical_stretch: float
 	if vertical_ratio < 0.0:
-		vertical_stretch = -vertical_ratio * 0.085
+		vertical_stretch = -vertical_ratio * 0.17
 	else:
-		vertical_stretch = vertical_ratio * 0.045
+		vertical_stretch = vertical_ratio * 0.105
 	var target_scale := Vector2(
-		1.0 - vertical_stretch * 0.68,
+		1.0 - vertical_stretch * 0.54,
 		1.0 + vertical_stretch
 	)
-	var response: float = 1.0 - exp(-14.0 * delta)
+	var response: float = 1.0 - exp(-16.0 * delta)
 	_motion_visual_scale = _motion_visual_scale.lerp(target_scale, response)
 
 	_ball_visual.scale = (
@@ -192,6 +192,9 @@ func _update_motion_deformation(delta: float) -> void:
 		lerpf(1.0, _bounce_deformation.y, 0.58)
 	)
 	_rim_aura.scale = _rim_aura_rest_scale * aura_motion * aura_bounce
+	var horizontal_lean: float = clampf(velocity.x / maxf(max_horizontal_speed, 1.0), -1.0, 1.0) * 0.085
+	_ball_visual.rotation = lerp_angle(_ball_visual.rotation, horizontal_lean, response)
+	_rim_aura.rotation = lerp_angle(_rim_aura.rotation, horizontal_lean * 0.68, response)
 
 
 func _play_bounce_squash() -> void:
@@ -205,13 +208,13 @@ func _play_bounce_squash() -> void:
 	_bounce_visual_tween.tween_property(
 		self,
 		"_bounce_deformation",
-		Vector2(1.18, 0.79),
+		Vector2(1.22, 0.75),
 		0.055
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_bounce_visual_tween.tween_property(
 		self,
 		"_bounce_deformation",
-		Vector2(0.91, 1.15),
+		Vector2(0.88, 1.19),
 		0.13
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_bounce_visual_tween.tween_property(
