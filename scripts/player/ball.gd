@@ -42,6 +42,8 @@ var _combo_jump_boost_cooldown_remaining: float = 0.0
 
 var _ball_visual_rest_scale: Vector2 = Vector2.ONE
 var _rim_aura_rest_scale: Vector2 = Vector2.ONE
+var _motion_visual_scale: Vector2 = Vector2.ONE
+var _bounce_deformation: Vector2 = Vector2.ONE
 var _bounce_visual_tween: Tween = null
 
 ## Pflegt _touch_sides anhand von Touch-Press/-Release und -Drag-Events, damit
@@ -158,56 +160,66 @@ func _physics_process(delta: float) -> void:
 		_play_bounce_squash()
 
 	_screen_wrap()
+	_update_motion_deformation(delta)
+
+
+func _update_motion_deformation(delta: float) -> void:
+	# The orb stretches subtly with vertical momentum. The deformation is
+	# purely visual: CharacterBody2D and its circle collision never scale.
+	var speed_reference: float = maxf(absf(jump_velocity), 1.0)
+	var vertical_ratio: float = clampf(velocity.y / speed_reference, -1.0, 1.0)
+	var vertical_stretch: float
+	if vertical_ratio < 0.0:
+		vertical_stretch = -vertical_ratio * 0.085
+	else:
+		vertical_stretch = vertical_ratio * 0.045
+	var target_scale := Vector2(
+		1.0 - vertical_stretch * 0.68,
+		1.0 + vertical_stretch
+	)
+	var response: float = 1.0 - exp(-14.0 * delta)
+	_motion_visual_scale = _motion_visual_scale.lerp(target_scale, response)
+
+	_ball_visual.scale = (
+		_ball_visual_rest_scale * _motion_visual_scale * _bounce_deformation
+	)
+	var aura_motion := Vector2(
+		lerpf(1.0, _motion_visual_scale.x, 0.62),
+		lerpf(1.0, _motion_visual_scale.y, 0.62)
+	)
+	var aura_bounce := Vector2(
+		lerpf(1.0, _bounce_deformation.x, 0.58),
+		lerpf(1.0, _bounce_deformation.y, 0.58)
+	)
+	_rim_aura.scale = _rim_aura_rest_scale * aura_motion * aura_bounce
+
 
 func _play_bounce_squash() -> void:
 	if _bounce_visual_tween != null and _bounce_visual_tween.is_valid():
 		_bounce_visual_tween.kill()
 
-	# Three visible phases: compress on impact, stretch into the jump, then settle.
-	# Only the rendered sprites deform; the CharacterBody2D and collision stay unchanged.
-	_ball_visual.scale = _ball_visual_rest_scale
-	_rim_aura.scale = _rim_aura_rest_scale
-
+	# A soft impact compression rebounds into a vertical launch stretch, then
+	# settles. This impulse layers on top of velocity deformation.
+	_bounce_deformation = Vector2.ONE
 	_bounce_visual_tween = create_tween()
-	_bounce_visual_tween.set_parallel(true)
 	_bounce_visual_tween.tween_property(
-		_ball_visual,
-		"scale",
-		_ball_visual_rest_scale * Vector2(1.16, 0.80),
-		0.06
+		self,
+		"_bounce_deformation",
+		Vector2(1.18, 0.79),
+		0.055
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_bounce_visual_tween.parallel().tween_property(
-		_rim_aura,
-		"scale",
-		_rim_aura_rest_scale * Vector2(1.10, 0.88),
-		0.06
-	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-
-	_bounce_visual_tween.chain().tween_property(
-		_ball_visual,
-		"scale",
-		_ball_visual_rest_scale * Vector2(0.90, 1.16),
-		0.11
+	_bounce_visual_tween.tween_property(
+		self,
+		"_bounce_deformation",
+		Vector2(0.91, 1.15),
+		0.13
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_bounce_visual_tween.parallel().tween_property(
-		_rim_aura,
-		"scale",
-		_rim_aura_rest_scale * Vector2(0.95, 1.10),
-		0.11
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-	_bounce_visual_tween.chain().tween_property(
-		_ball_visual,
-		"scale",
-		_ball_visual_rest_scale,
-		0.16
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_bounce_visual_tween.parallel().tween_property(
-		_rim_aura,
-		"scale",
-		_rim_aura_rest_scale,
-		0.16
-	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_bounce_visual_tween.tween_property(
+		self,
+		"_bounce_deformation",
+		Vector2.ONE,
+		0.22
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 ## Ermittelt beim Aufkommen die Plattform unter dem Ball und liefert deren

@@ -150,7 +150,7 @@ void fragment() {
 		* (0.38 + landing_charge * 0.24 + landing_flash * 0.32 + combo_hit * 0.72 + streak_hit * 0.30)
 		* aura_breath;
 
-	float core = 1.0 - smoothstep(core_radius * 0.70, core_radius, d);
+	float core = 1.0 - smoothstep(core_radius * 0.54, core_radius * 1.18, d);
 	float core_brightness = mix(0.79, 0.96, core_pulse)
 		* (1.0 + landing_charge * 0.18 + landing_flash * 0.70 + combo_hit * 0.15 + streak_hit * 0.16);
 	vec3 live_core_color = mix(core_color, combo_core_color, chain_tint_strength);
@@ -162,7 +162,7 @@ void fragment() {
 	live_core_color = mix(live_core_color, streak_amber_color, streak_hit * 0.72);
 	color = mix(color, live_core_color * core_brightness, core);
 	float core_aura =
-		1.0 - smoothstep(core_radius * 0.62, core_radius * 1.8, d);
+		1.0 - smoothstep(core_radius * 0.58, core_radius * 2.05, d);
 	float active_core_aura_suppression = 1.0 - core * chain_tint_strength * (combo_core_quality == 1 ? 0.96 : 0.72);
 	color += aura_color * core_aura * (0.28 + landing_charge * 0.20) * aura_breath * active_core_aura_suppression;
 	color += confirmation_core_color * core_aura * landing_flash * mix(0.24, 0.035, combo_active_signal);
@@ -178,17 +178,39 @@ void fragment() {
 	color += confirmation_ring_color * confirmation_ring * landing_flash * 1.05;
 	color += outer_core_color * confirmation_bloom * landing_flash * 0.30;
 
-	// Broad upper-left reflection and a small specular glint add orb-like depth.
-	vec2 highlight_pos = vec2(-0.28, -0.30);
+	// A soft translucent shell sits over the plasma core. Broad reflections
+	// follow the sphere's curvature, with two softer highlights for a glossy,
+	// tactile finish rather than a hard glass-marble look.
+	float shell_band = smoothstep(0.48, 0.78, d)
+		* (1.0 - smoothstep(0.91, 0.995, d));
+	color += highlight_color * shell_band * (0.035 + 0.025 * breathing);
+
+	vec2 highlight_pos = vec2(-0.29, -0.31);
 	vec2 highlight_delta = p - highlight_pos;
-	float highlight_dist = length(vec2(highlight_delta.x * 0.78, highlight_delta.y * 1.35));
-	float highlight = 1.0 - smoothstep(0.015, 0.29, highlight_dist);
-	color += highlight_color * highlight * 0.19;
+	float highlight_dist = length(vec2(highlight_delta.x * 0.72, highlight_delta.y * 1.42));
+	float highlight = exp(-pow(highlight_dist / 0.245, 2.0));
+	color += highlight_color * highlight * 0.23;
+
+	// A curved reflection arcs across the upper shell and fades naturally at
+	// both ends; a small glint remains embedded inside the broader highlight.
+	float reflection_curve = p.y + 0.48 + p.x * 0.22 + 0.08 * p.x * p.x;
+	float reflection_arc = exp(-pow(reflection_curve / 0.050, 2.0))
+		* smoothstep(-0.72, -0.34, p.x)
+		* (1.0 - smoothstep(0.02, 0.30, p.x));
+	color += highlight_color * reflection_arc * 0.13;
 
 	vec2 glint_pos = vec2(-0.20, -0.43);
 	float glint_dist = distance(p, glint_pos);
-	float glint = 1.0 - smoothstep(0.015, 0.095, glint_dist);
-	color += glint_color * glint * 0.22;
+	float glint = exp(-pow(glint_dist / 0.078, 2.0));
+	color += glint_color * glint * 0.20;
+
+	vec2 secondary_glint_pos = vec2(0.50, 0.38);
+	float secondary_glint_dist = length(vec2(
+		(p.x - secondary_glint_pos.x) * 1.0,
+		(p.y - secondary_glint_pos.y) * 1.35
+	));
+	float secondary_glint = exp(-pow(secondary_glint_dist / 0.13, 2.0));
+	color += highlight_color * secondary_glint * shell_band * 0.085;
 
 	COLOR = vec4(color, mask);
 }

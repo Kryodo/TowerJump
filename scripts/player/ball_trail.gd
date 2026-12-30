@@ -12,6 +12,7 @@ extends Node2D
 @export_range(0.0, 40.0, 1.0) var trail_head_offset: float = 28.0
 
 const UNIFIED_HEAD_ARC_SEGMENTS: int = 20
+const TRAIL_CURVE_SUBDIVISIONS: int = 3
 const ORB_RIM_CENTER_RADIUS_RATIO: float = 0.93
 const SURFACE_BURST_PIECE_COUNT: int = 4
 const SURFACE_BURST_SPACING: float = 0.055
@@ -127,12 +128,7 @@ func _ready() -> void:
 	if _unified_shape != null:
 		_unified_shape.mesh = ArrayMesh.new()
 
-	for node_name in [
-		"TrailParticles",
-		"TrailDiamonds",
-		"TrailSquares",
-		"TrailShards"
-	]:
+	for node_name in ["TrailParticles"]
 		var emitter := get_node_or_null(node_name) as GPUParticles2D
 		if emitter != null:
 			_particle_emitters.append(emitter)
@@ -447,12 +443,14 @@ func _rebuild_trail_lines() -> void:
 	if _points.size() < 2:
 		return
 
-	# Each ribbon stays whole and keeps its original gradient and width profile.
-	for point_index in range(_points.size()):
-		var energy_point: Vector2 = _get_animated_trail_point(point_index, true)
-		var aura_point: Vector2 = _get_animated_trail_point(point_index, false)
-		_energy_line.add_point(_energy_line.to_local(energy_point))
-		_trail_aura.add_point(_trail_aura.to_local(aura_point))
+	# Resample the recorded motion into a continuous Catmull-Rom curve before
+	# drawing either ribbon layer. This removes the angular joints between samples.
+	var energy_points: Array[Vector2] = _get_smoothed_trail_points(true)
+	var aura_points: Array[Vector2] = _get_smoothed_trail_points(false)
+	for point in energy_points:
+		_energy_line.add_point(_energy_line.to_local(point))
+	for point in aura_points:
+		_trail_aura.add_point(_trail_aura.to_local(point))
 
 	var energy_material := _energy_line.material as ShaderMaterial
 	if energy_material != null:
@@ -460,33 +458,55 @@ func _rebuild_trail_lines() -> void:
 		energy_material.set_shader_parameter("trail_progress_scale", 1.0)
 
 
-func _get_animated_trail_point(index: int, apply_head_offset: bool = true) -> Vector2:
-	var point: Vector2 = _points[index]
+func _get_smoothed_trail_points(apply_head_offset: bool) -> Array[Vector2]:
+	var smoothed: Array[Vector2] = []
 	if _points.size() < 2:
-		return point
+		return smoothed
 
-	var tangent: Vector2
-	if index < _points.size() - 1:
-		tangent = point - _points[index + 1]
+	if _points.size() == 2:
+		smoothed = _points.duplicate()
 	else:
-		tangent = _points[index - 1] - point
+		for segment_index in range(_points.size() - 1):
+			var p0: Vector2 = _points[maxi(segment_index - 1, 0)]
+			var p1: Vector2 = _points[segment_index]
+			var p2: Vector2 = _points[segment_index + 1]
+			var p3: Vector2 = _points[mini(segment_index + 2, _points.size() - 1)]
+			for step_index in range(TRAIL_CURVE_SUBDIVISIONS):
+				var t: float = float(step_index) / float(TRAIL_CURVE_SUBDIVISIONS)
+				var t2: float = t * t
+				var t3: float = t2 * t
+				var point: Vector2 = 0.5 * (
+					2.0 * p1
+					+ (-p0 + p2) * t
+					+ (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2
+					+ (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3
+				)
+				smoothed.append(point)
+		smoothed.append(_points[_points.size() - 1])
 
-	if tangent.length_squared() < 0.001:
-		return point
-
-	tangent = tangent.normalized()
-	var perpendicular := Vector2(-tangent.y, tangent.x)
-	var t: float = float(index) / float(_points.size() - 1)
-	var envelope: float = smoothstep(0.02, 0.32, t)
-	var wave: float = sin(_trail_time * 2.1 - t * 8.0)
-	var secondary_wave: float = sin(_trail_time * 1.25 + t * 5.5 + 0.8)
-	var drift: float = (wave * 0.7 + secondary_wave * 0.3) * (0.5 + 1.8 * t) * envelope
-
-	# The newest sample is the ball centre. Move just this head point backward
-	# along the travel direction so the visible V begins at the orb's trailing
-	# surface instead of emerging from its luminous core.
-	var head_offset: float = trail_head_offset if index == 0 and apply_head_offset else 0.0
-	return point - tangent * head_offset + perpendicular * drift
+	# A low-amplitude lateral current gives the tail a little elastic life;
+	# it is sampled on the smooth curve, not on the coarse history points.
+	var animated: Array[Vector2] = []
+	for index in range(smoothed.size()):
+		var point: Vector2 = smoothed[index]
+		var tangent: Vector2
+		if index < smoothed.size() - 1:
+			tangent = point - smoothed[index + 1]
+		else:
+			tangent = smoothed[index - 1] - point
+		if tangent.length_squared() < 0.001:
+			animated.append(point)
+			continue
+		tangent = tangent.normalized()
+		var perpendicular := Vector2(-tangent.y, tangent.x)
+		var progress: float = float(index) / float(smoothed.size() - 1)
+		var envelope: float = smoothstep(0.015, 0.30, progress)
+		var wave: float = sin(_trail_time * 2.0 - progress * 7.2)
+		var secondary_wave: float = sin(_trail_time * 1.18 + progress * 5.1 + 0.8)
+		var drift: float = (wave * 0.68 + secondary_wave * 0.32) * (0.55 + 1.65 * progress) * envelope
+		var head_offset: float = trail_head_offset if index == 0 and apply_head_offset else 0.0
+		animated.append(point - tangent * head_offset + perpendicular * drift)
+	return animated
 
 
 func _update_unified_comet_shape(delta: float = 0.0) -> void:
@@ -496,9 +516,7 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	# Keep the live ribbon geometry, but build it as explicit triangles rather
 	# than asking Polygon2D to re-triangulate a moving, potentially self-crossing
 	# concave polygon every frame.
-	var path: Array[Vector2] = []
-	for i in range(_points.size()):
-		path.append(_get_animated_trail_point(i, false))
+	var path: Array[Vector2] = _get_smoothed_trail_points(false)
 
 	var cumulative_distances: Array[float] = [0.0]
 	var total_distance: float = 0.0
@@ -1074,14 +1092,6 @@ func _spawn_landing_impact(event: LandingEvent) -> void:
 	):
 		return
 
-	var world_root: Node2D = get_tree().current_scene as Node2D
-	if world_root == null:
-		world_root = get_parent() as Node2D
-	if world_root == null:
-		return
-
-	# The event supplies the actual horizontal contact coordinate. Use the
-	# platform's top edge for the contact seam instead of the ball's centre.
 	var height_value: Variant = event.platform.get("height")
 	var platform_height: float = float(height_value) if height_value != null else 20.0
 	var contact_position := Vector2(
@@ -1089,176 +1099,51 @@ func _spawn_landing_impact(event: LandingEvent) -> void:
 		event.platform.global_position.y - platform_height * 0.5
 	)
 
-	_spawn_landing_contact_snap(contact_position, world_root)
+	_spawn_landing_contact_snap(contact_position, get_tree().current_scene as Node2D)
 	_spawn_landing_surface_streaks(event, contact_position)
 
-	# Leave capacity for the existing larger surface-fragment burst if many
-	# detached fragments are still alive.
-	if _detached_shed_fragments.size() >= 32:
+
+func _spawn_landing_contact_snap(
+	contact_position: Vector2,
+	world_root: Node2D
+) -> void:
+	if world_root == null or _detached_shed_fragments.size() >= 36:
 		return
 
-	var momentum_scale: float = 1.0
-	var speed_limit_value: Variant = event.ball.get("max_horizontal_speed")
-	if speed_limit_value != null:
-		momentum_scale = maxf(float(speed_limit_value), 1.0)
-	var horizontal_bias: float = clampf(
-		event.horizontal_velocity / momentum_scale,
-		-1.0,
-		1.0
-	)
-	var vertical_kick: float = clampf(absf(event.vertical_velocity) * 0.025, 0.0, 28.0)
-	# Rotate the color sequence each time, but guarantee a mix of three related
-	# hues across the burst instead of leaving all pieces the same color.
-	var color_offset: int = _visual_rng.randi_range(0, 2)
-	var shard_count: int = _visual_rng.randi_range(5, 6)
-
-	for shard_index in range(shard_count):
-		var side: float = -1.0 if shard_index % 2 == 0 else 1.0
-		var is_lingerer: bool = shard_index >= 4
-		var shard_size: float = (
-			_visual_rng.randf_range(8.2, 11.2)
-			if is_lingerer
-			else _visual_rng.randf_range(6.6, 9.4)
-		)
-		var is_square: bool = _visual_rng.randf() < 0.22
-		var shard := Polygon2D.new()
-		shard.name = "LandingImpactSquare" if is_square else "LandingImpactShard"
-		shard.z_as_relative = false
-		shard.z_index = 1
-		shard.material = _landing_impact_material
-		shard.scale = Vector2.ONE * (0.74 if is_lingerer else 0.82)
-
-		var polygon := PackedVector2Array()
-		if is_square:
-			polygon.append(Vector2(-shard_size * 0.78, -shard_size * 0.72))
-			polygon.append(Vector2(shard_size * 0.78, -shard_size * 0.72))
-			polygon.append(Vector2(shard_size * 0.78, shard_size * 0.72))
-			polygon.append(Vector2(-shard_size * 0.78, shard_size * 0.72))
-		else:
-			polygon.append(Vector2(-shard_size * 1.35, -shard_size * 0.24))
-			polygon.append(Vector2(shard_size * 0.42, -shard_size * 0.60))
-			polygon.append(Vector2(shard_size * 1.55, -shard_size * 0.02))
-			polygon.append(Vector2(-shard_size * 0.10, shard_size * 0.46))
-		shard.polygon = polygon
-		shard.color = _landing_impact_shard_color(
-			(shard_index + color_offset) % 3
-		).lightened(0.14 if is_square else 0.0)
-
-		var velocity: Vector2
-		var lifetime: float
-		var angular_velocity: float
-		var fade_start_fraction: float
-		var scale_from: float
-		var scale_to: float
-		var scale_in_fraction: float
-		if is_lingerer:
-			# These larger pieces drift up slowly and hang in the air after the
-			# sharp impact shards are already gone.
-			velocity = Vector2(
-				side * _visual_rng.randf_range(18.0, 42.0) + horizontal_bias * 24.0,
-				-_visual_rng.randf_range(22.0, 42.0) - vertical_kick * 0.55
-			)
-			lifetime = _visual_rng.randf_range(0.62, 0.82)
-			angular_velocity = _visual_rng.randf_range(-3.2, 3.2)
-			fade_start_fraction = _visual_rng.randf_range(0.46, 0.56)
-			scale_from = 0.74
-			scale_to = 1.10
-			scale_in_fraction = 0.48
-		else:
-			velocity = Vector2(
-				side * _visual_rng.randf_range(96.0, 145.0) + horizontal_bias * 56.0,
-				-_visual_rng.randf_range(72.0, 112.0) - vertical_kick
-			)
-			lifetime = _visual_rng.randf_range(0.30, 0.40)
-			angular_velocity = _visual_rng.randf_range(-10.0, 10.0)
-			fade_start_fraction = 0.18
-			scale_from = 0.82
-			scale_to = 1.12
-			scale_in_fraction = 0.52
-
-		var heading: float = atan2(velocity.y, velocity.x)
-		world_root.add_child(shard)
-		shard.global_position = contact_position
-		shard.global_rotation = heading + _visual_rng.randf_range(-0.48, 0.48)
-		_detached_shed_fragments.append({
-			"node": shard,
-			"velocity": velocity,
-			"age": 0.0,
-			"lifetime": lifetime,
-			"angular_velocity": angular_velocity,
-			"base_alpha": _visual_rng.randf_range(0.92, 1.0),
-			"fade_start_fraction": fade_start_fraction,
-			"scale_from": scale_from,
-			"scale_to": scale_to,
-			"scale_in_fraction": scale_in_fraction
-		})
-
-
-func _spawn_landing_contact_snap(contact_position: Vector2, world_root: Node2D) -> void:
-	if _detached_shed_fragments.size() >= 36:
-		return
-
-	var snap := Polygon2D.new()
-	snap.name = "LandingContactSnap"
-	snap.z_as_relative = false
-	snap.z_index = 1
-	snap.material = _landing_impact_material
-	snap.color = _landing_contact_snap_color()
-	snap.scale = Vector2.ONE * 0.62
-	# A long, sharp contact cut with a taller centre gives the landing a
-	# readable hit point; it expands a little before fading instead of blinking.
-	snap.polygon = PackedVector2Array([
-		Vector2(-29.0, 0.0),
-		Vector2(-14.0, -1.2),
-		Vector2(-5.0, -3.0),
-		Vector2(-1.7, -6.2),
-		Vector2(1.8, -3.2),
-		Vector2(14.0, -1.2),
-		Vector2(29.0, 0.0),
-		Vector2(14.0, 1.2),
-		Vector2(4.6, 2.9),
-		Vector2(1.2, 5.0),
-		Vector2(-2.0, 3.0),
-		Vector2(-14.0, 1.2)
-	])
-	world_root.add_child(snap)
-	snap.global_position = contact_position
+	# A smooth, flattened energy ripple replaces the old star-shaped impact cut.
+	var ripple := Line2D.new()
+	ripple.name = "LandingEnergyRipple"
+	ripple.z_as_relative = false
+	ripple.z_index = 1
+	ripple.width = 3.6
+	ripple.closed = true
+	ripple.joint_mode = Line2D.LINE_JOINT_ROUND
+	ripple.begin_cap_mode = Line2D.LINE_CAP_ROUND
+	ripple.end_cap_mode = Line2D.LINE_CAP_ROUND
+	ripple.antialiased = true
+	ripple.material = _landing_impact_material
+	var gradient := Gradient.new()
+	gradient.set_color(0, Color(0.54, 1.22, 1.72, 0.76))
+	gradient.add_point(0.5, Color(1.05, 1.72, 1.98, 0.96))
+	gradient.set_color(1, Color(0.54, 1.22, 1.72, 0.76))
+	ripple.gradient = gradient
+	for point_index in range(32):
+		var angle: float = TAU * float(point_index) / 32.0
+		ripple.add_point(Vector2(cos(angle) * 28.0, sin(angle) * 7.0))
+	world_root.add_child(ripple)
+	ripple.global_position = contact_position
 	_detached_shed_fragments.append({
-		"node": snap,
+		"node": ripple,
 		"velocity": Vector2.ZERO,
 		"age": 0.0,
-		"lifetime": 0.17,
+		"lifetime": 0.34,
 		"angular_velocity": 0.0,
-		"base_alpha": 1.0,
-		"fade_start_fraction": 0.24,
-		"scale_from": 0.62,
-		"scale_to": 1.15,
-		"scale_in_fraction": 0.68
+		"base_alpha": 0.82,
+		"fade_start_fraction": 0.12,
+		"scale_from": 0.58,
+		"scale_to": 1.42,
+		"scale_in_fraction": 0.56
 	})
-
-
-func _landing_contact_snap_color() -> Color:
-	# The impact point is the brightest neutral-cyan highlight, visually tying
-	# ball energy to the platform's activated cyan edge.
-	return Color(1.05, 1.68, 1.98, 1.0)
-
-
-func _landing_impact_shard_color(color_role: int) -> Color:
-	if visual_palette == 1:
-		match color_role:
-			0:
-				return Color(1.02, 0.38, 1.48, 1.0) # comet violet
-			1:
-				return Color(0.16, 1.02, 1.56, 1.0) # platform cyan
-			_:
-				return Color(1.24, 0.98, 1.82, 1.0) # pale violet-white
-	match color_role:
-		0:
-			return Color(0.34, 0.72, 1.62, 1.0) # electric blue
-		1:
-			return Color(0.16, 1.02, 1.56, 1.0) # platform cyan
-		_:
-			return Color(0.82, 1.45, 1.88, 1.0) # pale cyan-white
 
 
 func _spawn_landing_surface_streaks(
@@ -1439,7 +1324,7 @@ func _update_landing_surface_streaks(delta: float) -> void:
 func _update_detached_shed_fragments(delta: float) -> void:
 	for fragment_index in range(_detached_shed_fragments.size() - 1, -1, -1):
 		var fragment: Dictionary = _detached_shed_fragments[fragment_index]
-		var shard := fragment.get("node") as Polygon2D
+		var shard := fragment.get("node") as Node2D
 		if not is_instance_valid(shard):
 			_detached_shed_fragments.remove_at(fragment_index)
 			continue
@@ -1466,9 +1351,11 @@ func _update_detached_shed_fragments(delta: float) -> void:
 
 		var fade_start: float = lifetime * float(fragment.get("fade_start_fraction", 0.18))
 		var fade: float = 1.0 - smoothstep(fade_start, lifetime, age)
-		var tint: Color = shard.modulate
-		tint.a = float(fragment["base_alpha"]) * fade
-		shard.modulate = tint
+		var fragment_canvas := shard as CanvasItem
+		if fragment_canvas != null:
+			var tint: Color = fragment_canvas.modulate
+			tint.a = float(fragment["base_alpha"]) * fade
+			fragment_canvas.modulate = tint
 
 		fragment["age"] = age
 		fragment["velocity"] = velocity

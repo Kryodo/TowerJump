@@ -227,6 +227,7 @@ script = ExtResource("1_ball")
 z_index = -1
 script = ExtResource("2_4dx81")
 visual_palette = 1
+shedding_enabled = false
 full_release_every_landings = 10
 
 [node name="UnifiedCometShape" type="MeshInstance2D" parent="TrailVisual" unique_id=1770062203]
@@ -279,6 +280,7 @@ amount = 12
 texture = SubResource("AtlasTexture_ball_diamond")
 randomness = 0.55
 process_material = SubResource("ParticleProcessMaterial_comet_fragments")
+emitting = false
 
 [node name="TrailSquares" type="GPUParticles2D" parent="TrailVisual" unique_id=1841021004]
 z_index = 1
@@ -287,6 +289,7 @@ texture = SubResource("AtlasTexture_ball_square")
 lifetime = 0.95
 randomness = 0.65
 process_material = SubResource("ParticleProcessMaterial_comet_fragments")
+emitting = false
 
 [node name="TrailShards" type="GPUParticles2D" parent="TrailVisual" unique_id=1841021005]
 z_index = 1
@@ -295,6 +298,7 @@ texture = SubResource("AtlasTexture_ball_shard")
 lifetime = 0.85
 randomness = 0.65
 process_material = SubResource("ParticleProcessMaterial_comet_fragments")
+emitting = false
 
 [node name="RimAura" type="Sprite2D" parent="." unique_id=1697793800]
 z_index = -1
