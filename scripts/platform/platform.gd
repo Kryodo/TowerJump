@@ -32,7 +32,7 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 18.0
+const BODY_VISUAL_EXTRA_DEPTH := 14.0
 const BODY_CORNER_RADIUS := 9.0
 const DEPTH_LIP_COLOR := Color("#070512")
 const FRONT_FASCIA_COLOR := Color("#100A20")
@@ -43,8 +43,8 @@ const TOP_DECK_HEIGHT := 11.0
 const TOP_DECK_RIM_INSET := 5.0
 const TOP_DECK_INSET := 8.0
 const ENERGY_WELL_INSET := 15.0
-const EDGE_HEIGHT := 3.5
-const EDGE_INSET := 19.0
+const EDGE_HEIGHT := 4.2
+const EDGE_INSET := 13.0
 const CORNER_SEGMENTS := 5
 
 const IDLE_SHEEN_CHANCE := 0.38
