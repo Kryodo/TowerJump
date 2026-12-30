@@ -47,11 +47,11 @@ const EDGE_HEIGHT := 4.2
 const EDGE_INSET := 13.0
 const CORNER_SEGMENTS := 5
 
-# NORMAL platforms receive a restrained visual-only idle rock. Collision
+# NORMAL platforms receive a restrained visual-only circular drift. Collision
 # and the StaticBody2D transform remain fixed, so this is not a MOVING platform.
-const NORMAL_ROCK_ANGLE := deg_to_rad(2.0)
-const NORMAL_ROCK_SPEED_MIN := 1.57
-const NORMAL_ROCK_SPEED_MAX := 2.09
+const NORMAL_DRIFT_RADIUS := 2.5
+const NORMAL_DRIFT_SPEED_MIN := 1.57
+const NORMAL_DRIFT_SPEED_MAX := 1.88
 
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
@@ -92,9 +92,9 @@ var _resonance_field: Node2D = null
 var _last_landing_world_x: float = 0.0
 var _idle_sheen_delay: float = -1.0
 var _idle_sheen_tween: Tween = null
-var _rock_time: float = 0.0
-var _rock_phase: float = 0.0
-var _rock_speed: float = 1.8
+var _drift_time: float = 0.0
+var _drift_phase: float = 0.0
+var _drift_speed: float = 1.7
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
@@ -111,31 +111,36 @@ var _rock_speed: float = 1.8
 func _ready() -> void:
 	add_to_group("platforms")
 	_collision_shape.one_way_collision = true
-	_randomize_idle_rock_motion()
+	_randomize_idle_drift_motion()
 
 	_create_resonance_field()
 	_apply_geometry()
 	_schedule_idle_sheen()
 
 
-func _randomize_idle_rock_motion() -> void:
-	_rock_phase = randf_range(0.0, TAU)
-	_rock_speed = randf_range(
-		NORMAL_ROCK_SPEED_MIN,
-		NORMAL_ROCK_SPEED_MAX
+func _randomize_idle_drift_motion() -> void:
+	_drift_phase = randf_range(0.0, TAU)
+	_drift_speed = randf_range(
+		NORMAL_DRIFT_SPEED_MIN,
+		NORMAL_DRIFT_SPEED_MAX
 	)
-	_rock_time = randf_range(0.0, TAU / maxf(_rock_speed, 0.001))
+	_drift_time = 0.0
+	_visual_motion.position = Vector2.ZERO
 	_visual_motion.rotation = 0.0
 
 
-func _update_idle_rock(delta: float) -> void:
+func _update_idle_drift(delta: float) -> void:
 	if platform_type != PlatformType.NORMAL or _broken or _is_breaking:
+		_visual_motion.position = Vector2.ZERO
 		_visual_motion.rotation = 0.0
 		return
 
-	_rock_time += delta
-	var phase: float = _rock_time * _rock_speed + _rock_phase
-	_visual_motion.rotation = sin(phase) * NORMAL_ROCK_ANGLE
+	_drift_time += delta
+	var phase: float = _drift_time * _drift_speed + _drift_phase
+	_visual_motion.position = (
+		Vector2(cos(phase), sin(phase)) * NORMAL_DRIFT_RADIUS
+	)
+	_visual_motion.rotation = 0.0
 
 
 func _create_resonance_field() -> void:
@@ -380,7 +385,7 @@ func _rounded_rect_polygon(
 	return points
 
 func _process(delta: float) -> void:
-	_update_idle_rock(delta)
+	_update_idle_drift(delta)
 	if _idle_sheen_delay < 0.0:
 		return
 	# Pooled platform nodes can exist off-screen before they enter the viewport.
@@ -526,7 +531,7 @@ func spawn_as(
 	global_position = new_position
 	_base_position = new_position
 	_move_phase = randf_range(0.0, TAU)
-	_randomize_idle_rock_motion()
+	_randomize_idle_drift_motion()
 
 	_is_breaking = false
 	_broken = false
