@@ -245,6 +245,7 @@ end_cap_mode = 2
 antialiased = true
 
 [node name="TrailAura" type="Line2D" parent="TrailVisual" unique_id=333510001]
+z_index = -2
 material = SubResource("ShaderMaterial_trail_aura_pulse")
 width = 56.0
 width_curve = SubResource("Curve_iijjg")
