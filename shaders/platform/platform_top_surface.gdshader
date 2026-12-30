@@ -24,24 +24,29 @@ void fragment() {
 	vec2 uv = UV;
 	float x = clamp(uv.x, 0.0, 1.0);
 	float y = clamp(uv.y, 0.0, 1.0);
-	float charge = clamp(charge_signal, 0.0, 1.0);
 	float time = TIME;
+	float charge = clamp(charge_signal, 0.0, 1.0);
 
-	vec3 idle_base = vec3(0.17, 0.055, 0.36);
-	vec3 active_base = vec3(0.025, 0.19, 0.43);
+	vec3 idle_base = vec3(0.13, 0.038, 0.30);
+	vec3 active_base = vec3(0.018, 0.16, 0.38);
 	vec3 base = mix(idle_base, active_base, charge);
-	float edge_shade = 1.0 - smoothstep(0.0, 0.20, min(x, 1.0 - x));
-	float depth = smoothstep(0.05, 1.0, y);
-	vec3 color = base * (1.12 - depth * 0.38 - edge_shade * 0.20);
+	float edge_shade = 1.0 - smoothstep(0.0, 0.18, min(x, 1.0 - x));
+	float face_depth = smoothstep(0.06, 1.0, y);
+	vec3 color = base * (1.18 - face_depth * 0.32 - edge_shade * 0.16);
 
-	float reflection_center = 0.24 + 0.04 * sin(x * 5.0 - time * 0.35);
-	float reflection = exp(-pow((y - reflection_center) / 0.20, 2.0))
-		* smoothstep(0.03, 0.20, x)
-		* (1.0 - smoothstep(0.76, 0.97, x));
-	float soft_glint = exp(-pow((x - 0.24) / 0.21, 2.0)
-		- pow((y - 0.25) / 0.24, 2.0));
-	float flowing_light = 0.92 + 0.08 * noise2(vec2(x * 7.0 - time * 0.18, y * 3.0));
-	vec3 light = mix(vec3(0.72, 0.39, 1.30), vec3(0.28, 1.10, 1.70), charge);
-	color += light * (reflection * 0.30 + soft_glint * 0.12) * flowing_light;
+	// A curved reflection creates a readable top plane and a soft bevel-like
+	// light transition. It echoes the orb's glossy shell rather than machinery.
+	float reflection_center = 0.22 + 0.035 * sin(x * 4.6 - time * 0.32);
+	float reflection = exp(-pow((y - reflection_center) / 0.15, 2.0))
+		* smoothstep(0.035, 0.20, x)
+		* (1.0 - smoothstep(0.80, 0.97, x));
+	float crest = exp(-pow((y - 0.085) / 0.055, 2.0))
+		* smoothstep(0.02, 0.13, x)
+		* (1.0 - smoothstep(0.88, 0.99, x));
+	float soft_glint = exp(-pow((x - 0.22) / 0.18, 2.0)
+		- pow((y - 0.24) / 0.17, 2.0));
+	float flowing_light = 0.94 + 0.06 * noise2(vec2(x * 6.0 - time * 0.16, y * 3.2));
+	vec3 light = mix(vec3(0.80, 0.48, 1.42), vec3(0.34, 1.18, 1.80), charge);
+	color += light * (reflection * 0.22 + crest * 0.30 + soft_glint * 0.11) * flowing_light;
 	COLOR = vec4(color, 1.0);
 }

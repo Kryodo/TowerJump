@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://bqmyxoc1efg7n" path="res://scripts/platform/platform.gd" id="1_platform"]
 [ext_resource type="Shader" uid="uid://2nd00bmk0t0w" path="res://shaders/platform/platform.gdshader" id="2_body"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_top_surface.gdshader" id="6_top"]
+[ext_resource type="Shader" path="res://shaders/platform/platform_front_fascia.gdshader" id="7_fascia"]
 [ext_resource type="Shader" uid="uid://ctef0ytfupc5w" path="res://shaders/platform/platform_edge_feedback.gdshader" id="4_edge"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_hover_shadow.gdshader" id="5_hover_shadow"]
 
@@ -22,6 +23,9 @@ shader = ExtResource("2_body")
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_top"]
 shader = ExtResource("6_top")
 
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_fascia"]
+shader = ExtResource("7_fascia")
+
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
 shader = ExtResource("4_edge")
 
@@ -39,7 +43,6 @@ material = SubResource("ShaderMaterial_hover_shadow")
 [node name="VisualMotion" type="Node2D" parent="."]
 
 [node name="DepthLip" type="Polygon2D" parent="VisualMotion"]
-visible = false
 position = Vector2(0, 4)
 color = Color(0.141176, 0.078431, 0.243137, 1)
 
@@ -47,17 +50,14 @@ color = Color(0.141176, 0.078431, 0.243137, 1)
 material = SubResource("ShaderMaterial_body")
 
 [node name="FrontFascia" type="Polygon2D" parent="VisualMotion"]
-visible = false
+material = SubResource("ShaderMaterial_fascia")
 
 [node name="TopDeckRim" type="Polygon2D" parent="VisualMotion"]
-visible = false
 
 [node name="TopDeck" type="Polygon2D" parent="VisualMotion"]
 material = SubResource("ShaderMaterial_top")
-visible = false
 
 [node name="EnergyWell" type="Polygon2D" parent="VisualMotion"]
-visible = false
 
 [node name="NeonEdge" type="Polygon2D" parent="VisualMotion" unique_id=697089681]
 material = SubResource("ShaderMaterial_edge")

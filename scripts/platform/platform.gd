@@ -33,8 +33,8 @@ const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
 const BODY_VISUAL_EXTRA_DEPTH := 8.0
-const BODY_CORNER_RADIUS := 12.0
-const DEPTH_LIP_COLOR := Color("#070512")
+const BODY_CORNER_RADIUS := 9.0
+const DEPTH_LIP_COLOR := Color(0.035, 0.010, 0.085, 0.74)
 const FRONT_FASCIA_COLOR := Color("#100A20")
 const DECK_RIM_COLOR := Color("#70499A")
 const DECK_SURFACE_COLOR := Color("#382650")
@@ -44,7 +44,7 @@ const TOP_DECK_RIM_INSET := 5.0
 const TOP_DECK_INSET := 8.0
 const ENERGY_WELL_INSET := 15.0
 const EDGE_HEIGHT := 5.0
-const EDGE_INSET := 9.0
+const EDGE_INSET := 15.0
 const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a restrained visual-only circular drift. Collision
@@ -132,6 +132,8 @@ func _ensure_shader_uv_texture() -> void:
 		_shader_uv_texture = ImageTexture.create_from_image(uv_image)
 
 	_visual.texture = _shader_uv_texture
+	_front_fascia.texture = _shader_uv_texture
+	_top_deck.texture = _shader_uv_texture
 
 
 func _randomize_idle_drift_motion() -> void:
@@ -173,13 +175,13 @@ func _create_resonance_field() -> void:
 	move_child(_resonance_field, 0)
 
 func _apply_geometry() -> void:
-	# The old inset rim, well and fascia remain as dormant geometry, but the
-	# production visual is now one continuous energy surface.
-	_depth_lip.visible = false
-	_front_fascia.visible = false
+	# Use one coherent, conventional platform stack: rounded body, soft depth
+	# lip, shaded front face, shallow raised top deck, recessed energy channel.
+	_depth_lip.visible = true
+	_front_fascia.visible = true
 	_top_deck_rim.visible = true
 	_top_deck.visible = true
-	_energy_well.visible = false
+	_energy_well.visible = true
 
 	var shape := RectangleShape2D.new()
 	shape.size = Vector2(width * width_scale, height)
@@ -190,11 +192,9 @@ func _apply_geometry() -> void:
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 	var body_radius: float = minf(
 		BODY_CORNER_RADIUS,
-		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.40)
+		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.30)
 	)
 
-	# The original capsule treatment read as a UI pill. Use a softened
-	# rectangular footprint with a shallow tapered front fascia instead.
 	_set_soft_shadow_geometry(
 		_hover_glow,
 		hw * 1.12,
@@ -208,6 +208,7 @@ func _apply_geometry() -> void:
 		visual_bottom + 5.5
 	)
 
+	# A quiet, offset depth lip creates 2.5D separation without a hard outline.
 	_depth_lip.position = Vector2(0.0, 4.5)
 	_set_rounded_rect_geometry(
 		_depth_lip,
@@ -219,26 +220,26 @@ func _apply_geometry() -> void:
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
-	_set_puffy_geometry(
+	# Main body stays rounded and readable. Its material carries the personality.
+	_set_rounded_rect_geometry(
 		_visual,
-		hw,
+		-hw,
 		-hh,
+		hw,
 		visual_bottom,
-		_energy_phase
+		body_radius
 	)
-	_visual.set_instance_shader_parameter(
-		"platform_width",
-		width * width_scale
-	)
+	_visual.set_instance_shader_parameter("platform_width", width * width_scale)
 	_visual.set_instance_shader_parameter(
 		"platform_height",
 		height + BODY_VISUAL_EXTRA_DEPTH
 	)
+	_visual.set_instance_shader_parameter("energy_phase", _energy_phase)
 	_set_surface_charge(_landing_approach.charge())
-	_visual.color = PLATFORM_BODY_COLOR
+	_visual.color = Color.WHITE
 
-	# A front-facing, slightly tapered fascia creates a visible side wall.
-	# Its angled ends suggest a small 2.5D object rather than a flat capsule.
+	# The front face is shallow, tapered and softly shaded. Its lower edge
+	# fades into the resonance aura, while the top deck provides the readable cap.
 	var fascia_top: float = -hh + 7.0
 	var fascia_bottom: float = visual_bottom - 2.0
 	var fascia_top_inset: float = minf(5.0, hw * 0.12)
@@ -256,46 +257,56 @@ func _apply_geometry() -> void:
 			inverse_lerp(fascia_top, fascia_bottom, fascia_point.y)
 		))
 	_front_fascia.uv = fascia_uv
-	_front_fascia.color = FRONT_FASCIA_COLOR
+	_front_fascia.color = Color.WHITE
+	_front_fascia.set_instance_shader_parameter("energy_phase", _energy_phase)
 
-	# A shallow top crown brings back a little 2.5D depth without rebuilding
-	# the full mechanical casing. The upper boundary stays aligned to collision.
-	var cap_top: float = -hh
-	var cap_bottom: float = -hh + 6.0
-	var cap_outer_inset: float = minf(3.0, hw * 0.12)
-	var cap_inner_inset: float = minf(7.0, hw * 0.18)
-	var cap_radius: float = 5.4
+	# Shallow raised deck layers restore the original 2.5D landing plane.
+	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.20)
+	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.24)
+	var deck_radius: float = minf(5.5, TOP_DECK_HEIGHT * 0.46)
+	var deck_top: float = -hh + 0.5
+	var deck_bottom: float = deck_top + TOP_DECK_HEIGHT
 
 	_set_rounded_rect_geometry(
 		_top_deck_rim,
-		-hw + cap_outer_inset,
-		cap_top,
-		hw - cap_outer_inset,
-		cap_bottom,
-		cap_radius
+		-hw + rim_inset,
+		deck_top,
+		hw - rim_inset,
+		deck_bottom,
+		deck_radius
 	)
-	_top_deck_rim.color = Color("#7041A6")
+	_top_deck_rim.color = Color("#593487")
 
 	_set_rounded_rect_geometry(
 		_top_deck,
-		-hw + cap_inner_inset,
-		cap_top + 0.8,
-		hw - cap_inner_inset,
-		cap_bottom - 0.8,
-		cap_radius - 1.2
+		-hw + deck_inset,
+		deck_top + 1.0,
+		hw - deck_inset,
+		deck_bottom - 1.0,
+		maxf(deck_radius - 1.0, 1.0)
 	)
+	_top_deck.color = Color.WHITE
 
-	# The lower body, fascia and depth lip share one slowly moving dissolve phase.
-	# Each pooled platform gets a different phase, while its landing surface stays crisp.
-	_visual.set_instance_shader_parameter("energy_phase", _energy_phase)
+	# The groove remains a subtle recessed shadow around the wider charge vein.
+	var well_inset: float = minf(ENERGY_WELL_INSET, hw * 0.40)
+	var well_top: float = deck_top + 3.0
+	var well_bottom: float = deck_bottom - 2.0
+	_set_rounded_rect_geometry(
+		_energy_well,
+		-hw + well_inset,
+		well_top,
+		hw - well_inset,
+		well_bottom,
+		maxf((well_bottom - well_top) * 0.5, 1.0)
+	)
+	_energy_well.color = Color("#10091F")
+
+	_visual.set_instance_shader_parameter("energy_band_y",
+		(well_top + EDGE_HEIGHT * 0.5 + hh) / (height + BODY_VISUAL_EXTRA_DEPTH)
+	)
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
-	var edge_top: float = -hh + 0.45
-	var energy_band_center: float = edge_top + EDGE_HEIGHT * 0.5
-	_visual.set_instance_shader_parameter(
-		"energy_band_y",
-		(energy_band_center + hh) / (height + BODY_VISUAL_EXTRA_DEPTH)
-	)
+	var edge_top: float = well_top + 0.5
 	_set_rounded_rect_geometry(
 		_neon_edge,
 		-hw + edge_inset,
@@ -304,11 +315,8 @@ func _apply_geometry() -> void:
 		edge_top + EDGE_HEIGHT,
 		EDGE_HEIGHT * 0.5
 	)
-	_neon_edge.color = NEON_COLOR
-	_neon_edge.set_instance_shader_parameter(
-		"platform_width",
-		width * width_scale
-	)
+	_neon_edge.color = Color.WHITE
+	_neon_edge.set_instance_shader_parameter("platform_width", width * width_scale)
 	_neon_edge.set_instance_shader_parameter("platform_height", height)
 	_neon_edge.set_instance_shader_parameter("edge_height", EDGE_HEIGHT)
 	_neon_edge.set_instance_shader_parameter("edge_top", edge_top)
@@ -326,65 +334,7 @@ func _apply_geometry() -> void:
 func _set_surface_charge(value: float) -> void:
 	_visual.set_instance_shader_parameter("charge_signal", value)
 	_top_deck.set_instance_shader_parameter("charge_signal", value)
-
-
-func _set_puffy_geometry(
-	node: Polygon2D,
-	half_width: float,
-	top: float,
-	bottom: float,
-	phase: float
-) -> void:
-	var points := PackedVector2Array()
-	var cap_width: float = minf(18.0, (bottom - top) * 0.58)
-	var top_span: float = half_width - cap_width
-	var center_y: float = (top + bottom) * 0.5
-	var half_height: float = (bottom - top) * 0.5
-
-	# A broad, nearly level landing crown with gently rising shoulders.
-	for index in range(33):
-		var t: float = float(index) / 32.0
-		var x: float = lerpf(-top_span, top_span, t)
-		var crown: float = 0.55 * pow(abs(t * 2.0 - 1.0), 2.2)
-		points.append(Vector2(x, top + crown))
-
-	# Soft inflated right end. The side is rounded rather than cut into a corner.
-	for index in range(1, 17):
-		var angle: float = lerpf(-PI * 0.5, PI * 0.5, float(index) / 16.0)
-		points.append(Vector2(
-			top_span + cap_width * cos(angle),
-			center_y + half_height * sin(angle)
-		))
-
-	# One broad, softly sagging underside. Tiny asymmetry prevents a perfect
-	# pill silhouette, but the contour stays calm and readable.
-	for index in range(1, 49):
-		var t: float = 1.0 - float(index) / 48.0
-		var x: float = lerpf(-top_span, top_span, t)
-		var envelope: float = pow(maxf(sin(PI * t), 0.0), 1.15)
-		var sag: float = 2.3 * envelope
-		var organic_wave: float = (
-			1.05 * sin(t * TAU * 1.15 + phase * 0.34)
-			+ 0.38 * sin(t * TAU * 2.0 - phase * 0.22)
-		) * envelope
-		points.append(Vector2(x, bottom + sag + organic_wave))
-
-	# Soft inflated left end closes the same continuous shape.
-	for index in range(1, 16):
-		var angle: float = lerpf(PI * 0.5, PI * 1.5, float(index) / 16.0)
-		points.append(Vector2(
-			-top_span + cap_width * cos(angle),
-			center_y + half_height * sin(angle)
-		))
-
-	node.polygon = points
-	var uv_points := PackedVector2Array()
-	for point in points:
-		uv_points.append(Vector2(
-			inverse_lerp(-half_width, half_width, point.x),
-			inverse_lerp(top, bottom + 3.5, point.y)
-		))
-	node.uv = uv_points
+	_front_fascia.set_instance_shader_parameter("charge_signal", value)
 
 
 func _set_rounded_rect_geometry(
