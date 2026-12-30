@@ -32,7 +32,7 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 8.0
+const BODY_VISUAL_EXTRA_DEPTH := 12.0
 const BODY_CORNER_RADIUS := 12.0
 const DEPTH_LIP_COLOR := Color("#070512")
 const FRONT_FASCIA_COLOR := Color("#100A20")
@@ -219,7 +219,7 @@ func _apply_geometry() -> void:
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
-	_set_membrane_geometry(
+	_set_puffy_geometry(
 		_visual,
 		hw,
 		-hh,
@@ -342,7 +342,7 @@ func _apply_geometry() -> void:
 		)
 
 
-func _set_membrane_geometry(
+func _set_puffy_geometry(
 	node: Polygon2D,
 	half_width: float,
 	top: float,
@@ -350,43 +350,44 @@ func _set_membrane_geometry(
 	phase: float
 ) -> void:
 	var points := PackedVector2Array()
-	var half_cap: float = 11.0
-	var top_span: float = half_width - half_cap
-
-	# The upper landing edge is deliberately almost straight. Rounded ends
-	# soften the transition into the sides without changing collision geometry.
-	for index in range(25):
-		var t: float = float(index) / 24.0
-		points.append(Vector2(lerpf(-top_span, top_span, t), top))
-
+	var cap_width: float = minf(18.0, (bottom - top) * 0.58)
+	var top_span: float = half_width - cap_width
 	var center_y: float = (top + bottom) * 0.5
 	var half_height: float = (bottom - top) * 0.5
 
-	# Right end: a single smooth, inflated cap.
-	for index in range(1, 13):
-		var angle: float = lerpf(-PI * 0.5, PI * 0.5, float(index) / 12.0)
+	# A broad, nearly level landing crown with gently rising shoulders.
+	for index in range(33):
+		var t: float = float(index) / 32.0
+		var x: float = lerpf(-top_span, top_span, t)
+		var crown: float = 0.55 * pow(abs(t * 2.0 - 1.0), 2.2)
+		points.append(Vector2(x, top + crown))
+
+	# Soft inflated right end. The side is rounded rather than cut into a corner.
+	for index in range(1, 17):
+		var angle: float = lerpf(-PI * 0.5, PI * 0.5, float(index) / 16.0)
 		points.append(Vector2(
-			top_span + half_cap * cos(angle),
+			top_span + cap_width * cos(angle),
 			center_y + half_height * sin(angle)
 		))
 
-	# Bottom edge: one broad, gentle wave. No lobes, teeth or fragmented
-	# silhouettes; the small contour change simply keeps the membrane organic.
-	for index in range(1, 33):
-		var t: float = 1.0 - float(index) / 32.0
+	# One broad, softly sagging underside. Tiny asymmetry prevents a perfect
+	# pill silhouette, but the contour stays calm and readable.
+	for index in range(1, 49):
+		var t: float = 1.0 - float(index) / 48.0
 		var x: float = lerpf(-top_span, top_span, t)
-		var envelope: float = pow(maxf(sin(PI * t), 0.0), 1.25)
-		var wave: float = (
-			sin(t * TAU * 1.35 + phase * 0.55) * 1.15
-			+ sin(t * TAU * 2.1 - phase * 0.35) * 0.42
+		var envelope: float = pow(maxf(sin(PI * t), 0.0), 1.15)
+		var sag: float = 2.3 * envelope
+		var organic_wave: float = (
+			1.05 * sin(t * TAU * 1.15 + phase * 0.34)
+			+ 0.38 * sin(t * TAU * 2.0 - phase * 0.22)
 		) * envelope
-		points.append(Vector2(x, bottom + wave))
+		points.append(Vector2(x, bottom + sag + organic_wave))
 
-	# Left end closes the same soft capsule contour.
-	for index in range(1, 12):
-		var angle: float = lerpf(PI * 0.5, PI * 1.5, float(index) / 12.0)
+	# Soft inflated left end closes the same continuous shape.
+	for index in range(1, 16):
+		var angle: float = lerpf(PI * 0.5, PI * 1.5, float(index) / 16.0)
 		points.append(Vector2(
-			-top_span + half_cap * cos(angle),
+			-top_span + cap_width * cos(angle),
 			center_y + half_height * sin(angle)
 		))
 
@@ -395,7 +396,7 @@ func _set_membrane_geometry(
 	for point in points:
 		uv_points.append(Vector2(
 			inverse_lerp(-half_width, half_width, point.x),
-			inverse_lerp(top, bottom + 1.7, point.y)
+			inverse_lerp(top, bottom + 3.5, point.y)
 		))
 	node.uv = uv_points
 

@@ -1,7 +1,7 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-instance uniform float platform_height = 28.0;
+instance uniform float platform_height = 32.0;
 instance uniform float landing_pulse: hint_range(0.0, 1.0) = 0.0;
 instance uniform float energy_phase = 0.0;
 instance uniform float charge_signal: hint_range(0.0, 1.0) = 0.0;
@@ -26,9 +26,9 @@ float noise2(vec2 p) {
 
 float fbm2(vec2 p) {
 	float value = noise2(p) * 0.5;
-	p *= 2.02;
+	p *= 2.0;
 	value += noise2(p) * 0.25;
-	p *= 2.01;
+	p *= 2.0;
 	value += noise2(p) * 0.125;
 	return value / 0.875;
 }
@@ -38,87 +38,85 @@ void fragment() {
 	float x = clamp(uv.x, 0.0, 1.0);
 	float y = clamp(uv.y, 0.0, 1.0);
 	float time = TIME;
-	float phase = time * 0.34 + energy_phase;
+	float phase = time * 0.38 + energy_phase;
 	float charge = clamp(charge_signal, 0.0, 1.0);
 
-	// A translucent energy membrane: less solid mass, more light suspended
-	// inside a soft continuous surface. Broad noise is intentionally restrained
-	// so it reads as flowing material rather than cloudy marble or ice.
-	vec2 p = vec2(x * 4.0, y * 2.4);
-	float warp = fbm2(p * 0.62 + vec2(-phase * 0.10, phase * 0.055));
-	vec2 warped = p + vec2((warp - 0.5) * 0.58, (warp - 0.5) * 0.24);
-	float broad = fbm2(warped * vec2(0.72, 0.86) + vec2(-phase * 0.12, phase * 0.05));
-	float middle = fbm2(warped * vec2(1.28, 1.45) + vec2(phase * 0.16, -phase * 0.12));
-	float fine = fbm2(warped * vec2(2.0, 2.35) + vec2(-phase * 0.22, phase * 0.17));
-	float volume = smoothstep(0.28, 0.73, broad * 0.60 + middle * 0.30 + fine * 0.10);
+	// A rounded arcade-energy body: rich, mostly opaque and softly inflated.
+	// The shading is intentionally broad and simple, not marbled or icy.
+	vec2 p = vec2(x * 3.8, y * 2.7);
+	float warp = fbm2(p * 0.52 + vec2(-phase * 0.075, phase * 0.045));
+	vec2 warped = p + vec2((warp - 0.5) * 0.42, (warp - 0.5) * 0.18);
+	float broad_cloud = fbm2(warped * vec2(0.68, 0.82)
+		+ vec2(-phase * 0.10, phase * 0.045));
+	float soft_cloud = fbm2(warped * vec2(1.12, 1.34)
+		+ vec2(phase * 0.12, -phase * 0.09));
+	float volume = smoothstep(0.26, 0.74, broad_cloud * 0.72 + soft_cloud * 0.28);
 
-	vec3 idle_deep = vec3(0.008, 0.003, 0.038);
-	vec3 idle_mid = vec3(0.050, 0.012, 0.145);
-	vec3 idle_glow = vec3(0.46, 0.14, 1.10);
-	vec3 active_deep = vec3(0.003, 0.025, 0.080);
-	vec3 active_mid = vec3(0.010, 0.095, 0.25);
-	vec3 active_glow = vec3(0.10, 0.72, 1.38);
-	vec3 deep_color = mix(idle_deep, active_deep, charge);
-	vec3 mid_color = mix(idle_mid, active_mid, charge);
-	vec3 glow_color = mix(idle_glow, active_glow, charge);
+	vec3 idle_shadow = vec3(0.035, 0.008, 0.12);
+	vec3 idle_body = vec3(0.19, 0.045, 0.43);
+	vec3 idle_light = vec3(0.78, 0.28, 1.48);
+	vec3 active_shadow = vec3(0.008, 0.035, 0.13);
+	vec3 active_body = vec3(0.025, 0.18, 0.44);
+	vec3 active_light = vec3(0.20, 1.02, 1.72);
 
-	vec3 color = mix(deep_color, mid_color, 0.38 + volume * 0.20);
-	color += glow_color * volume * 0.13;
-	color += mix(vec3(0.24, 0.07, 0.62), vec3(0.04, 0.42, 0.92), charge)
-		* broad * 0.12;
+	vec3 shadow_color = mix(idle_shadow, active_shadow, charge);
+	vec3 body_color = mix(idle_body, active_body, charge);
+	vec3 energy_color = mix(idle_light, active_light, charge);
 
-	// Three wide, translucent currents flow diagonally through the membrane.
-	// Their soft edges and slow advection echo the ribbon without making
-	// narrow technical filaments or a noisy marbled surface.
-	float flow_a_center = 0.35 + 0.085 * sin(x * 4.6 - phase * 0.65);
-	float flow_b_center = 0.60 + 0.075 * sin(x * 3.7 + phase * 0.48 + 1.7);
-	float flow_c_center = 0.80 + 0.045 * sin(x * 5.2 - phase * 0.38 + 2.2);
-	float flow_a = exp(-pow((y - flow_a_center) / 0.105, 2.0));
-	float flow_b = exp(-pow((y - flow_b_center) / 0.12, 2.0));
-	float flow_c = exp(-pow((y - flow_c_center) / 0.08, 2.0));
-	float current_noise = 0.72 + 0.28 * middle;
-	color += glow_color * (flow_a * 0.12 + flow_b * 0.09 + flow_c * 0.055)
-		* current_noise;
+	// A gentle top-to-bottom gradient gives the form volume while keeping
+	// the entire body legible against the dark playfield.
+	float lower_depth = smoothstep(0.10, 1.0, y);
+	vec3 color = mix(body_color * 1.20, shadow_color, lower_depth * 0.48);
+	color += energy_color * (0.10 + volume * 0.16);
+	color += mix(vec3(0.30, 0.085, 0.72), vec3(0.055, 0.56, 1.08), charge)
+		* broad_cloud * 0.11;
 
-	// A broad glossy reflection makes the upper surface feel tactile and
-	// slightly cartoon-like, without a hard outline or a metallic bevel.
-	float gloss_center = 0.13 + 0.025 * sin(x * 4.7 - phase * 0.42);
-	float gloss = exp(-pow((y - gloss_center) / 0.085, 2.0))
-		* smoothstep(0.04, 0.19, x)
-		* (1.0 - smoothstep(0.78, 0.97, x));
-	float gloss_patch = exp(-pow((x - 0.24) / 0.23, 2.0)
-		- pow((y - 0.17) / 0.12, 2.0));
-	color += mix(vec3(0.78, 0.55, 1.26), vec3(0.52, 1.05, 1.48), charge)
-		* (gloss * 0.16 + gloss_patch * 0.14);
+	// One broad glossy highlight and a smaller soft glint create a friendly,
+	// tactile surface like the orb rather than a hard plastic block.
+	float highlight_center = 0.13 + 0.018 * sin(x * 4.4 - phase * 0.42);
+	float broad_highlight = exp(-pow((y - highlight_center) / 0.105, 2.0))
+		* smoothstep(0.02, 0.18, x)
+		* (1.0 - smoothstep(0.80, 0.98, x));
+	float highlight_patch = exp(-pow((x - 0.25) / 0.24, 2.0)
+		- pow((y - 0.17) / 0.15, 2.0));
+	vec3 highlight_color = mix(vec3(1.05, 0.72, 1.60), vec3(0.62, 1.25, 1.72), charge);
+	color += highlight_color * (broad_highlight * 0.28 + highlight_patch * 0.15);
 
-	// The charge vein is part of the same membrane. Its glow bleeds inward
-	// instead of appearing as an independent raised tube.
-	float band_delta = y - (energy_band_y + 0.006 * sin(x * 5.2 - phase * 0.45));
-	float band_bloom = exp(-pow(band_delta / 0.105, 2.0));
-	float band_core = exp(-pow(band_delta / 0.045, 2.0));
-	vec3 vein_color = mix(vec3(0.70, 0.22, 1.30), vec3(0.08, 0.90, 1.55), charge);
-	color += vein_color * (band_bloom * 0.20 + band_core * 0.13);
+	// Two broad, slow energy currents move through the body. They are soft
+	// luminous volumes, not thin veins or noisy texture streaks.
+	float current_a = 0.42 + 0.075 * sin(x * 4.2 - phase * 0.52);
+	float current_b = 0.70 + 0.055 * sin(x * 3.1 + phase * 0.43 + 1.4);
+	float flow_a = exp(-pow((y - current_a) / 0.15, 2.0));
+	float flow_b = exp(-pow((y - current_b) / 0.18, 2.0));
+	float current_strength = 0.74 + 0.26 * broad_cloud;
+	color += energy_color * (flow_a * 0.10 + flow_b * 0.07) * current_strength;
 
-	// Landing ripples travel through the membrane body as a soft wave.
-	float landing_wave = exp(-pow((y - landing_pulse) / 0.16, 2.0))
+	// The bilateral charge strip is embedded in the body by a wider field of
+	// matching light, which blends softly into the top surface.
+	float band_y = energy_band_y + 0.004 * sin(x * 5.0 - phase * 0.45);
+	float band_bloom = exp(-pow((y - band_y) / 0.105, 2.0));
+	float band_core = exp(-pow((y - band_y) / 0.035, 2.0));
+	vec3 vein_color = mix(vec3(0.76, 0.26, 1.52), vec3(0.12, 1.08, 1.75), charge);
+	color += vein_color * (band_bloom * 0.24 + band_core * 0.18);
+
+	// Landing light ripples through the whole surface.
+	float landing_wave = exp(-pow((y - landing_pulse) / 0.19, 2.0))
 		* smoothstep(0.0, 0.08, landing_pulse);
-	color += mix(vec3(0.30, 0.15, 0.78), vec3(0.18, 0.90, 1.48), charge)
-		* landing_wave * 0.20;
+	color += mix(vec3(0.42, 0.18, 0.92), vec3(0.18, 1.10, 1.72), charge)
+		* landing_wave * 0.25;
 
-	// The silhouette remains continuous and readable. The underside gently
-	// dissolves at its final edge, while the top stays stable for landing.
-	float lower_softness = 1.0 - smoothstep(0.83, 1.0, y);
-	float side_distance = min(x, 1.0 - x);
-	float side_softness = smoothstep(0.0, 0.055, side_distance);
-	float top_softness = smoothstep(0.0, 0.012, y);
-	float base_alpha = mix(0.72, 0.43, smoothstep(0.20, 0.95, y));
-	float alpha = base_alpha * lower_softness * side_softness * top_softness;
+	// Mostly opaque center with just a little feathering at the perimeter.
+	// The outer silhouette comes from the inflated mesh, not a transparency mask.
+	float edge_x = min(x, 1.0 - x);
+	float edge_y = min(y, 1.0 - y);
+	float side_feather = mix(0.86, 1.0, smoothstep(0.0, 0.055, edge_x));
+	float vertical_feather = mix(0.88, 1.0, smoothstep(0.0, 0.055, edge_y));
+	float alpha = side_feather * vertical_feather * (0.94 + volume * 0.045);
 
-	// The lower current softens into the surrounding atmosphere rather than
-	// ending in a hard drawn line.
-	float underside_haze = exp(-pow((y - 0.91) / 0.12, 2.0));
-	color += mix(vec3(0.24, 0.07, 0.65), vec3(0.06, 0.43, 0.96), charge)
-		* underside_haze * 0.055;
+	// Gentle breathing changes illumination rather than making the collision
+	// or landing surface drift. This keeps the pad lively but easy to read.
+	float breathe = 0.5 + 0.5 * sin(time * 1.05 + energy_phase);
+	color += energy_color * (0.018 + breathe * 0.025);
 
 	COLOR = vec4(color, clamp(alpha, 0.0, 1.0));
 }
