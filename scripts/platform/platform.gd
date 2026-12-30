@@ -34,11 +34,11 @@ const PLATFORM_BODY_COLOR := Color("#0B111B")
 
 const BODY_VISUAL_EXTRA_DEPTH := 8.0
 const BODY_CORNER_RADIUS := 9.0
-const DEPTH_LIP_COLOR := Color("#070512")
-const FRONT_FASCIA_COLOR := Color("#100A20")
-const DECK_RIM_COLOR := Color("#70499A")
-const DECK_SURFACE_COLOR := Color("#382650")
-const ENERGY_WELL_COLOR := Color("#0B081B")
+const DEPTH_LIP_COLOR := Color("#10091F")
+const FRONT_FASCIA_COLOR := Color("#24152F")
+const DECK_RIM_COLOR := Color("#956CC2")
+const DECK_SURFACE_COLOR := Color("#513B72")
+const ENERGY_WELL_COLOR := Color("#190F2D")
 const TOP_DECK_HEIGHT := 11.0
 const TOP_DECK_RIM_INSET := 5.0
 const TOP_DECK_INSET := 8.0

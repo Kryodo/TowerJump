@@ -4,10 +4,11 @@
 [ext_resource type="Shader" uid="uid://2nd00bmk0t0w" path="res://shaders/platform/platform.gdshader" id="2_body"]
 [ext_resource type="Shader" uid="uid://ctef0ytfupc5w" path="res://shaders/platform/platform_edge_feedback.gdshader" id="4_edge"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_hover_shadow.gdshader" id="5_hover_shadow"]
+[ext_resource type="Shader" path="res://shaders/platform/platform_top_deck.gdshader" id="6_top_deck"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_glow"]
 shader = ExtResource("5_hover_shadow")
-shader_parameter/shadow_color = Color(0.22, 0.08, 0.52, 0.22)
+shader_parameter/shadow_color = Color(0.28, 0.105, 0.58, 0.23)
 shader_parameter/softness = 1.5
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_shadow"]
@@ -21,6 +22,9 @@ shader_parameter/reflection_height = 5.0
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_edge"]
 shader = ExtResource("4_edge")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_top_deck"]
+shader = ExtResource("6_top_deck")
 
 [node name="Platform" type="StaticBody2D" unique_id=1162546100]
 script = ExtResource("1_platform")
@@ -47,6 +51,7 @@ material = SubResource("ShaderMaterial_body")
 [node name="TopDeckRim" type="Polygon2D" parent="VisualMotion"]
 
 [node name="TopDeck" type="Polygon2D" parent="VisualMotion"]
+material = SubResource("ShaderMaterial_top_deck")
 
 [node name="EnergyWell" type="Polygon2D" parent="VisualMotion"]
 
