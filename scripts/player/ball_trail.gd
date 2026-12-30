@@ -647,8 +647,8 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	var mesh_vertices: Array[Vector2] = []
 	var mesh_uvs: Array[Vector2] = []
 
-	# Begin at a near-zero-width neck on the orb's live surface. The ribbon
-	# gradually expands only after it has cleared the sprite silhouette.
+	# Preserve the authored narrow-neck to broad-shoulder profile. The orb
+	# conceals the clipped root; the shoulders emerge beyond its silhouette.
 	var previous_left: Vector2 = path[0] + normals[0] * half_widths[0]
 	var previous_right: Vector2 = path[0] - normals[0] * half_widths[0]
 	var previous_progress: float = 0.0
@@ -692,11 +692,18 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	# Keep the existing trail contour and its precise orb intersections intact.
 	if _unified_contour != null:
 		var contour_radius: float = _ball_surface_radius * ORB_RIM_CENTER_RADIUS_RATIO
+		# The trail path is already clipped forward from the orb centre. Keep
+		# contour intersection tests centred on the actual orb, not that offset root.
+		var ball_center: Vector2 = (
+			_ball_visual.global_position
+			if _ball_visual != null
+			else get_parent().global_position
+		)
 		var exposed_upper: Array[Vector2] = _get_exposed_flank_points(
-			upper_edge_points, path[0], contour_radius
+			upper_edge_points, ball_center, contour_radius
 		)
 		var exposed_lower: Array[Vector2] = _get_exposed_flank_points(
-			lower_edge_points, path[0], contour_radius
+			lower_edge_points, ball_center, contour_radius
 		)
 		var contour_points := PackedVector2Array()
 		if exposed_upper.size() >= 2 and exposed_lower.size() >= 2:
