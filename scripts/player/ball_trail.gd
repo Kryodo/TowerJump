@@ -12,6 +12,7 @@ extends Node2D
 @export_range(0.0, 40.0, 1.0) var trail_head_offset: float = 28.0
 
 const TRAIL_CURVE_SUBDIVISIONS: int = 3
+const ATTACHMENT_WIDTH_CURVE_RESAMPLES: int = 48
 const ORB_RIM_CENTER_RADIUS_RATIO: float = 0.93
 const SURFACE_BURST_PIECE_COUNT: int = 4
 const SURFACE_BURST_SPACING: float = 0.055
@@ -40,6 +41,8 @@ var _trail_time: float = 0.0
 var _last_emission_direction: Vector2 = Vector2.DOWN
 var _ball_surface_radius: float = 29.9
 var _ball_visual_rest_scale: Vector2 = Vector2.ONE
+var _trail_aura_authored_width_curve: Curve
+var _trail_aura_attachment_width_curve: Curve
 var _surface_burst_remaining: int = 0
 var _surface_burst_clock: float = 0.0
 var _shed_sequence: int = 0
@@ -126,6 +129,7 @@ func _ready() -> void:
 	_combo_filament_next_spawn = _visual_rng.randf_range(COMBO_FILAMENT_INTERVAL_MIN, COMBO_FILAMENT_INTERVAL_MAX)
 	_ball_surface_radius = _measure_ball_surface_radius()
 	_ball_visual_rest_scale = _ball_visual.scale if _ball_visual != null else Vector2.ONE
+	_initialize_attachment_width_curve()
 	if _unified_shape != null:
 		_unified_shape.mesh = ArrayMesh.new()
 
@@ -140,6 +144,52 @@ func _ready() -> void:
 	call_deferred("_connect_landing_feedback")
 	_update_trail_lines()
 	_update_rim_breath()
+
+
+func _initialize_attachment_width_curve() -> void:
+	if _trail_aura == null or _trail_aura.width_curve == null:
+		return
+
+	# Keep the authored profile untouched. The clipped Line2D path begins partway
+	# along the original trail, so its display curve must begin at that same
+	# original progress instead of restarting at the narrowest neck value.
+	_trail_aura_authored_width_curve = _trail_aura.width_curve.duplicate() as Curve
+	_trail_aura_attachment_width_curve = Curve.new()
+	_trail_aura_attachment_width_curve.bake_resolution = 256
+	for index in range(ATTACHMENT_WIDTH_CURVE_RESAMPLES + 1):
+		var progress: float = float(index) / float(ATTACHMENT_WIDTH_CURVE_RESAMPLES)
+		var width_factor: float = _trail_aura_authored_width_curve.sample_baked(progress)
+		_trail_aura_attachment_width_curve.add_point(
+			Vector2(progress, width_factor),
+			0.0,
+			0.0,
+			Curve.TANGENT_LINEAR,
+			Curve.TANGENT_LINEAR
+		)
+
+
+func _update_attachment_width_curve(start_progress: float) -> void:
+	if (
+		_trail_aura_authored_width_curve == null
+		or _trail_aura_attachment_width_curve == null
+		or _trail_aura == null
+	):
+		return
+
+	if start_progress <= 0.0001:
+		if _trail_aura.width_curve != _trail_aura_authored_width_curve:
+			_trail_aura.width_curve = _trail_aura_authored_width_curve
+		return
+
+	for index in range(ATTACHMENT_WIDTH_CURVE_RESAMPLES + 1):
+		var curve_progress: float = float(index) / float(ATTACHMENT_WIDTH_CURVE_RESAMPLES)
+		var source_progress: float = lerpf(start_progress, 1.0, curve_progress)
+		_trail_aura_attachment_width_curve.set_point_value(
+			index,
+			_trail_aura_authored_width_curve.sample_baked(source_progress)
+		)
+	if _trail_aura.width_curve != _trail_aura_attachment_width_curve:
+		_trail_aura.width_curve = _trail_aura_attachment_width_curve
 
 
 func _initialize_surface_fragment_material() -> void:
@@ -471,6 +521,25 @@ func _get_ribbon_attachment_path(source_path: Array[Vector2]) -> Array[Vector2]:
 	return attached_path
 
 
+func _get_ribbon_attachment_start_progress(source_path: Array[Vector2]) -> float:
+	if source_path.size() < 2:
+		return 0.0
+
+	var tangent: Vector2 = source_path[1] - source_path[0]
+	if tangent.length_squared() < 0.001:
+		return 0.0
+	tangent = tangent.normalized()
+
+	var total_distance: float = 0.0
+	for point_index in range(1, source_path.size()):
+		total_distance += source_path[point_index - 1].distance_to(source_path[point_index])
+	if total_distance < 0.001:
+		return 0.0
+
+	var clip_distance: float = _get_ball_head_radius_along(tangent) * 0.90
+	return clampf(clip_distance / total_distance, 0.0, 1.0)
+
+
 func _update_trail_lines(delta: float = 0.0) -> void:
 	if _points.size() < 2:
 		_latest_trail_path.clear()
@@ -499,9 +568,10 @@ func _rebuild_trail_lines() -> void:
 	# Resample the recorded motion into a continuous Catmull-Rom curve before
 	# drawing either ribbon layer. This removes the angular joints between samples.
 	var energy_points: Array[Vector2] = _get_smoothed_trail_points(true)
-	var aura_points: Array[Vector2] = _get_ribbon_attachment_path(
-		_get_smoothed_trail_points(false)
-	)
+	var source_aura_points: Array[Vector2] = _get_smoothed_trail_points(false)
+	var attachment_start_progress: float = _get_ribbon_attachment_start_progress(source_aura_points)
+	var aura_points: Array[Vector2] = _get_ribbon_attachment_path(source_aura_points)
+	_update_attachment_width_curve(attachment_start_progress)
 	for point in energy_points:
 		_energy_line.add_point(_energy_line.to_local(point))
 	for point in aura_points:
@@ -571,9 +641,9 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	# Keep the live ribbon geometry, but build it as explicit triangles rather
 	# than asking Polygon2D to re-triangulate a moving, potentially self-crossing
 	# concave polygon every frame.
-	var path: Array[Vector2] = _get_ribbon_attachment_path(
-		_get_smoothed_trail_points(false)
-	)
+	var source_path: Array[Vector2] = _get_smoothed_trail_points(false)
+	var attachment_start_progress: float = _get_ribbon_attachment_start_progress(source_path)
+	var path: Array[Vector2] = _get_ribbon_attachment_path(source_path)
 	if path.size() < 2:
 		_latest_trail_path.clear()
 		_latest_trail_distances.clear()
@@ -620,8 +690,13 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 		normals.append(normal)
 
 		var progress: float = cumulative_distances[i] / total_distance
+		# Width follows the original, unclipped trail distance. Only the geometry
+		# is clipped; restarting this profile at zero creates an undersized neck.
+		var width_progress: float = lerpf(attachment_start_progress, 1.0, progress)
 		var width_factor: float = 1.0
-		if _trail_aura.width_curve != null:
+		if _trail_aura_authored_width_curve != null:
+			width_factor = _trail_aura_authored_width_curve.sample_baked(width_progress)
+		elif _trail_aura.width_curve != null:
 			width_factor = _trail_aura.width_curve.sample_baked(progress)
 		# The authored width curve already narrows the ribbon at its head.
 		# Do not apply a second taper here: it creates a long triangular neck.
