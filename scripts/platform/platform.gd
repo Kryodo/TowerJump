@@ -32,19 +32,19 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 8.0
-const BODY_CORNER_RADIUS := 9.0
-const DEPTH_LIP_COLOR := Color("#10091F")
-const FRONT_FASCIA_COLOR := Color("#24152F")
-const DECK_RIM_COLOR := Color("#956CC2")
-const DECK_SURFACE_COLOR := Color("#513B72")
-const ENERGY_WELL_COLOR := Color("#190F2D")
-const TOP_DECK_HEIGHT := 11.0
-const TOP_DECK_RIM_INSET := 5.0
-const TOP_DECK_INSET := 8.0
-const ENERGY_WELL_INSET := 15.0
-const EDGE_HEIGHT := 4.2
-const EDGE_INSET := 13.0
+const BODY_VISUAL_EXTRA_DEPTH := 11.0
+const BODY_CORNER_RADIUS := 11.0
+const DEPTH_LIP_COLOR := Color("#211039")
+const FRONT_FASCIA_COLOR := Color("#71365F")
+const DECK_RIM_COLOR := Color("#E987C5")
+const DECK_SURFACE_COLOR := Color("#8B6CC4")
+const ENERGY_WELL_COLOR := Color("#28173E")
+const TOP_DECK_HEIGHT := 15.0
+const TOP_DECK_RIM_INSET := 3.0
+const TOP_DECK_INSET := 6.5
+const ENERGY_WELL_INSET := 20.0
+const EDGE_HEIGHT := 5.0
+const EDGE_INSET := 22.0
 const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a restrained visual-only circular drift. Collision
