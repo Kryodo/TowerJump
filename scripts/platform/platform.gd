@@ -63,6 +63,7 @@ const IDLE_SHEEN_DURATION_MAX := 0.50
 
 static var _sheen_spawn_sequence: int = 0
 static var _last_sheen_spawn_sequence: int = -1000
+static var _shader_uv_texture: ImageTexture
 
 const LandingApproachStateScript := preload(
 	"res://scripts/landing/landing_approach_state.gd"
@@ -112,11 +113,27 @@ var _dissolve_phase: float = 0.0
 func _ready() -> void:
 	add_to_group("platforms")
 	_collision_shape.one_way_collision = true
+	_ensure_shader_uv_texture()
 	_randomize_idle_drift_motion()
 
 	_create_resonance_field()
 	_apply_geometry()
 	_schedule_idle_sheen()
+
+
+func _ensure_shader_uv_texture() -> void:
+	# Polygon2D only supplies meaningful UVs to canvas_item shaders when a
+	# texture is assigned. A shared 1x1 white texture acts as a UV carrier:
+	# the shader still supplies all visible colour, while UV keeps our
+	# procedural per-polygon gradients and dissolve boundaries spatial.
+	if _shader_uv_texture == null:
+		var uv_image := Image.create(1, 1, false, Image.FORMAT_RGBA8)
+		uv_image.fill(Color.WHITE)
+		_shader_uv_texture = ImageTexture.create_from_image(uv_image)
+
+	_depth_lip.texture = _shader_uv_texture
+	_visual.texture = _shader_uv_texture
+	_front_fascia.texture = _shader_uv_texture
 
 
 func _randomize_idle_drift_motion() -> void:
