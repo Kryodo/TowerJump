@@ -642,7 +642,6 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	# than asking Polygon2D to re-triangulate a moving, potentially self-crossing
 	# concave polygon every frame.
 	var source_path: Array[Vector2] = _get_smoothed_trail_points(false)
-	var attachment_start_progress: float = _get_ribbon_attachment_start_progress(source_path)
 	var path: Array[Vector2] = _get_ribbon_attachment_path(source_path)
 	if path.size() < 2:
 		_latest_trail_path.clear()
