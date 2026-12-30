@@ -91,14 +91,16 @@ void fragment() {
 		+ outside_distance * 0.075
 		- wind_fan * 0.055
 	);
-	float palette_segment = palette_phase * 3.0;
+	float palette_segment = palette_phase * 4.0;
 	vec3 circulating_color;
 	if (palette_segment < 1.0) {
 		circulating_color = mix(cyan_color, blue_color, palette_segment);
 	} else if (palette_segment < 2.0) {
 		circulating_color = mix(blue_color, violet_color, palette_segment - 1.0);
-	} else {
+	} else if (palette_segment < 3.0) {
 		circulating_color = mix(violet_color, magenta_color, palette_segment - 2.0);
+	} else {
+		circulating_color = mix(magenta_color, cyan_color, palette_segment - 3.0);
 	}
 
 	vec3 base_color = palette_mode == 1
