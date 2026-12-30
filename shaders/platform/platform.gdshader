@@ -3,6 +3,24 @@ shader_type canvas_item;
 instance uniform float platform_height = 38.0;
 uniform float reflection_height = 7.0;
 instance uniform float landing_pulse: hint_range(0.0, 1.0) = 0.0;
+instance uniform float dissolve_phase = 0.0;
+
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float value_noise(vec2 p) {
+	vec2 cell = floor(p);
+	vec2 local = fract(p);
+	local = local * local * (3.0 - 2.0 * local);
+	float a = hash21(cell);
+	float b = hash21(cell + vec2(1.0, 0.0));
+	float c = hash21(cell + vec2(0.0, 1.0));
+	float d = hash21(cell + vec2(1.0, 1.0));
+	return mix(mix(a, b, local.x), mix(c, d, local.x), local.y);
+}
 
 void fragment() {
 	vec2 uv = UV;
@@ -40,5 +58,33 @@ void fragment() {
 	wave *= smoothstep(0.0, 0.08, landing_pulse);
 	body += vec3(0.045, 0.10, 0.27) * wave;
 
-	COLOR = vec4(body, 1.0);
+	// The platform stays solid across its landing surface. Its underside
+	// gradually loses opacity through an irregular, slowly drifting edge.
+	float phase = TIME * 0.13 + dissolve_phase;
+	float broad_flow = value_noise(vec2(
+		uv.x * 3.2 + phase * 0.08,
+		phase * 0.17 + uv.y * 0.65
+	));
+	float fine_flow = value_noise(vec2(
+		uv.x * 10.5 - phase * 0.12,
+		uv.y * 3.8 + phase * 0.10
+	));
+	float dissolve_edge = 0.70
+		+ (broad_flow - 0.5) * 0.15
+		+ (fine_flow - 0.5) * 0.075;
+	float dissolve_end = min(dissolve_edge + 0.30, 0.975);
+	float underside_fade = 1.0 - smoothstep(
+		dissolve_edge,
+		max(dissolve_end, dissolve_edge + 0.12),
+		vertical
+	);
+	float wisps = value_noise(vec2(
+		uv.x * 21.0 + phase * 0.11,
+		uv.y * 7.0 - phase * 0.14
+	));
+	float opacity = underside_fade * mix(0.76, 1.0, wisps);
+	float dissolve_halo = exp(-pow((vertical - dissolve_edge) / 0.16, 2.0));
+	body += vec3(0.075, 0.028, 0.15) * dissolve_halo * 0.34;
+
+	COLOR = vec4(body, clamp(opacity, 0.0, 1.0));
 }

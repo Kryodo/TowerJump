@@ -95,6 +95,7 @@ var _idle_sheen_tween: Tween = null
 var _drift_time: float = 0.0
 var _drift_phase: float = 0.0
 var _drift_speed: float = 1.7
+var _dissolve_phase: float = 0.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
@@ -120,6 +121,7 @@ func _ready() -> void:
 
 func _randomize_idle_drift_motion() -> void:
 	_drift_phase = randf_range(0.0, TAU)
+	_dissolve_phase = randf_range(0.0, TAU)
 	_drift_speed = randf_range(
 		NORMAL_DRIFT_SPEED_MIN,
 		NORMAL_DRIFT_SPEED_MAX
@@ -224,6 +226,13 @@ func _apply_geometry() -> void:
 		Vector2(hw - fascia_bottom_inset, fascia_bottom),
 		Vector2(-hw + fascia_bottom_inset, fascia_bottom)
 	])
+	var fascia_uv := PackedVector2Array()
+	for fascia_point in _front_fascia.polygon:
+		fascia_uv.append(Vector2(
+			inverse_lerp(-hw, hw, fascia_point.x),
+			inverse_lerp(fascia_top, fascia_bottom, fascia_point.y)
+		))
+	_front_fascia.uv = fascia_uv
 	_front_fascia.color = FRONT_FASCIA_COLOR
 
 	# A clearly visible upper deck sits above the darker fascia. The outer
@@ -268,6 +277,12 @@ func _apply_geometry() -> void:
 		maxf((well_bottom - well_top) * 0.5, 1.0)
 	)
 	_energy_well.color = ENERGY_WELL_COLOR
+
+	# The lower body, fascia and depth lip share one slowly moving dissolve phase.
+	# Each pooled platform gets a different phase, while its landing surface stays crisp.
+	_visual.set_instance_shader_parameter("dissolve_phase", _dissolve_phase)
+	_depth_lip.set_instance_shader_parameter("dissolve_phase", _dissolve_phase)
+	_front_fascia.set_instance_shader_parameter("dissolve_phase", _dissolve_phase)
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
 	var edge_top: float = well_top + 0.45
