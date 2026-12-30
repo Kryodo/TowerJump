@@ -163,10 +163,10 @@ void fragment() {
 		* (1.0 - smoothstep(58.0, 86.0, distance_from_edge));
 
 	float breathe = 0.91 + 0.09 * sin(time * 1.05 + phase_offset);
-	float base_density = (0.075 + cloud_volume * 0.28)
-		+ soft_wisps * 0.075
-		+ current_threads * 0.055
-		+ cloud_pockets * 0.035;
+	float base_density = (0.055 + cloud_volume * 0.26)
+		+ soft_wisps * 0.10
+		+ current_threads * 0.075
+		+ cloud_pockets * 0.042;
 	float cloud_alpha = base_density * spatial_falloff * outside_edge * breathe;
 	cloud_alpha += haze_mass * haze_falloff * outside_edge * 0.018 * fan_profile;
 
@@ -175,7 +175,7 @@ void fragment() {
 	float edge_light = exp(-distance_from_edge / 9.0)
 		* (0.35 + 0.65 * broad_volume)
 		* smoothstep(-5.0, 3.0, signed_edge_distance);
-	cloud_alpha += edge_light * 0.055 * (0.82 + breathe * 0.18) * fan_profile;
+	cloud_alpha += edge_light * 0.095 * (0.82 + breathe * 0.18) * fan_profile;
 
 	// During approach, the field gently gathers around the predicted contact
 	// area. The influence is broad and blended into the noise, never a badge.
@@ -230,6 +230,6 @@ void fragment() {
 		local_px.y
 	);
 	cloud_alpha *= underside_presence;
-	float alpha = clamp(cloud_alpha * 1.28, 0.0, 0.30);
+	float alpha = clamp(cloud_alpha * 1.22, 0.0, 0.34);
 	COLOR = vec4(cloud_color, alpha);
 }
