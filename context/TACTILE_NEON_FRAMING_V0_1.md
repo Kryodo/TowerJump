@@ -155,3 +155,16 @@ The existing production resource `scenes/gameplay/platform.tscn` uses `scripts/p
 - Collision remains `Vector2(width * width_scale, height)`. The production scene UID, spawner reference and mobile camera framing are unchanged.
 
 No preview or test scenes were added for this revision. Source-level checks passed; Godot shader compilation, visual rendering, Android export and gameplay acceptance still require a local Godot 4.7.x run.
+
+## Production platform restored — 2026-12-30
+
+The production platform has been reverted to the exact mechanical implementation from commit `2799e5a06a3c1b39d24b8c33bdf95c98d6056173`. This is the current active production platform and supersedes the sculpted-enamel production notes above.
+
+- `scenes/gameplay/platform.tscn` is restored byte-for-byte to the mechanical scene.
+- It uses `scripts/platform/platform.gd`, the existing rounded body, depth lip, tapered fascia, top-deck rim, inset deck, recessed energy well and neon strip.
+- The body, edge-feedback and hover-shadow shaders match the historical mechanical versions exactly.
+- The same main-scene platform UID and spawner resource path are preserved.
+- The newer camera framing, player bounce work, spawner and other non-platform experiments remain untouched.
+- The sculpted variant source remains in the repository as an inactive experiment; it is no longer referenced by the production platform scene.
+
+The restored source was checked against the historical commit. Godot rendering and gameplay still need to be confirmed in the local editor.
