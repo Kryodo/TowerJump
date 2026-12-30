@@ -39,12 +39,12 @@ const FRONT_FASCIA_COLOR := Color("#71365F")
 const DECK_RIM_COLOR := Color("#E987C5")
 const DECK_SURFACE_COLOR := Color("#8B6CC4")
 const ENERGY_WELL_COLOR := Color("#28173E")
-const TOP_DECK_HEIGHT := 15.0
+const TOP_DECK_HEIGHT := 17.0
 const TOP_DECK_RIM_INSET := 3.0
 const TOP_DECK_INSET := 6.5
-const ENERGY_WELL_INSET := 20.0
-const EDGE_HEIGHT := 5.0
-const EDGE_INSET := 22.0
+const ENERGY_WELL_INSET := 12.0
+const EDGE_HEIGHT := 8.0
+const EDGE_INSET := 15.0
 const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a restrained visual-only circular drift. Collision
@@ -270,7 +270,12 @@ func _apply_geometry() -> void:
 	_energy_well.color = ENERGY_WELL_COLOR
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
-	var edge_top: float = well_top + 0.45
+	# Center the wider charge strip inside the recessed channel so the well
+	# remains visible as a small physical reveal on every side.
+	var edge_top: float = well_top + maxf(
+		(well_bottom - well_top - EDGE_HEIGHT) * 0.5,
+		0.0
+	)
 	_set_rounded_rect_geometry(
 		_neon_edge,
 		-hw + edge_inset,
