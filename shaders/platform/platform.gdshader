@@ -60,32 +60,39 @@ void fragment() {
 
 	// The platform stays solid across its landing surface. Its underside
 	// gradually loses opacity through an irregular, slowly drifting edge.
-	float phase = TIME * 0.13 + dissolve_phase;
+	float phase = TIME * 0.72 + dissolve_phase;
 	float broad_flow = value_noise(vec2(
-		uv.x * 3.2 + phase * 0.08,
-		phase * 0.17 + uv.y * 0.65
+		uv.x * 2.7 + phase * 0.22,
+		phase * 0.13 + uv.y * 0.55
 	));
 	float fine_flow = value_noise(vec2(
-		uv.x * 10.5 - phase * 0.12,
-		uv.y * 3.8 + phase * 0.10
+		uv.x * 8.0 - phase * 0.34,
+		uv.y * 3.2 + phase * 0.22
 	));
-	float dissolve_edge = 0.70
-		+ (broad_flow - 0.5) * 0.15
-		+ (fine_flow - 0.5) * 0.075;
-	float dissolve_end = min(dissolve_edge + 0.30, 0.975);
+	// Let the dissolve climb into the lower half, not just the final few pixels.
+	// Layered noise gives the boundary a soft, uneven, energy-eroded silhouette.
+	float dissolve_edge = 0.54
+		+ (broad_flow - 0.5) * 0.24
+		+ (fine_flow - 0.5) * 0.12;
+	float dissolve_end = min(dissolve_edge + 0.48, 0.99);
 	float underside_fade = 1.0 - smoothstep(
 		dissolve_edge,
-		max(dissolve_end, dissolve_edge + 0.12),
+		max(dissolve_end, dissolve_edge + 0.16),
 		vertical
 	);
 	float wisps = value_noise(vec2(
-		uv.x * 21.0 + phase * 0.11,
-		uv.y * 7.0 - phase * 0.14
+		uv.x * 18.0 + phase * 0.38,
+		uv.y * 6.0 - phase * 0.31
 	));
-	float dissolve_zone = smoothstep(dissolve_edge - 0.05, dissolve_edge + 0.13, vertical);
-	float opacity = underside_fade * mix(1.0, mix(0.72, 1.0, wisps), dissolve_zone);
-	float dissolve_halo = exp(-pow((vertical - dissolve_edge) / 0.16, 2.0));
-	body += vec3(0.075, 0.028, 0.15) * dissolve_halo * 0.34;
+	float dissolve_zone = smoothstep(
+		dissolve_edge - 0.025,
+		dissolve_edge + 0.12,
+		vertical
+	);
+	float opacity = underside_fade
+		* mix(1.0, mix(0.38, 1.0, wisps), dissolve_zone);
+	float dissolve_halo = exp(-pow((vertical - dissolve_edge) / 0.21, 2.0));
+	body += vec3(0.12, 0.045, 0.27) * dissolve_halo * 0.48;
 
 	COLOR = vec4(body, clamp(opacity, 0.0, 1.0));
 }
