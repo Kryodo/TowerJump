@@ -195,6 +195,28 @@ func _update_motion_deformation(delta: float) -> void:
 	var horizontal_lean: float = clampf(velocity.x / maxf(max_horizontal_speed, 1.0), -1.0, 1.0) * 0.085
 	_ball_visual.rotation = lerp_angle(_ball_visual.rotation, horizontal_lean, response)
 	_rim_aura.rotation = lerp_angle(_rim_aura.rotation, horizontal_lean * 0.68, response)
+	_update_energy_surface_motion()
+
+
+func _update_energy_surface_motion() -> void:
+	# Let the orb shell and its separate halo gently follow the ball's actual motion.
+	# This only steers shader flow; it does not affect the sprite or collision shape.
+	var speed: float = velocity.length()
+	var motion_direction: Vector2 = Vector2.UP
+	if speed > 12.0:
+		motion_direction = velocity / speed
+	var motion_strength: float = clampf(
+		speed / maxf(absf(jump_velocity), max_horizontal_speed),
+		0.0,
+		1.0
+	)
+
+	for sprite in [_ball_visual, _rim_aura]:
+		var shader_material: ShaderMaterial = sprite.material as ShaderMaterial
+		if shader_material == null:
+			continue
+		shader_material.set_shader_parameter("motion_direction", motion_direction)
+		shader_material.set_shader_parameter("motion_strength", motion_strength)
 
 
 func _play_bounce_squash() -> void:
