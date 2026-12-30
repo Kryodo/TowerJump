@@ -25,7 +25,7 @@ void fragment() {
 	float charge = clamp(approach_charge, 0.0, 1.0);
 	float active = clamp(activated, 0.0, 1.0);
 
-	vec3 neutral_color = vec3(0.50, 0.19, 0.98);
+	vec3 neutral_color = vec3(1.05, 0.30, 1.55);
 	vec3 active_color = vec3(0.10, 2.15, 3.20);
 	vec3 active_core = vec3(0.45, 3.15, 4.20);
 	vec3 confirm_color = vec3(4.20, 4.20, 4.20);

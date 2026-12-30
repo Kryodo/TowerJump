@@ -7,7 +7,7 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_glow"]
 shader = ExtResource("5_hover_shadow")
-shader_parameter/shadow_color = Color(0.22, 0.08, 0.52, 0.22)
+shader_parameter/shadow_color = Color(0.43, 0.16, 0.76, 0.24)
 shader_parameter/softness = 1.5
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_shadow"]

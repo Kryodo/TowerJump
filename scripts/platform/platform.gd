@@ -29,16 +29,16 @@ var width_scale: float = 1.0
 @export_group("Spring")
 @export var spring_multiplier: float = 1.75
 
-const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
-const PLATFORM_BODY_COLOR := Color("#0B111B")
+const NEON_COLOR := Color("#54E8FF")
+const PLATFORM_BODY_COLOR := Color("#251A42")
 
 const BODY_VISUAL_EXTRA_DEPTH := 8.0
 const BODY_CORNER_RADIUS := 9.0
-const DEPTH_LIP_COLOR := Color("#070512")
-const FRONT_FASCIA_COLOR := Color("#100A20")
-const DECK_RIM_COLOR := Color("#70499A")
-const DECK_SURFACE_COLOR := Color("#382650")
-const ENERGY_WELL_COLOR := Color("#0B081B")
+const DEPTH_LIP_COLOR := Color("#39224F")
+const FRONT_FASCIA_COLOR := Color("#30234F")
+const DECK_RIM_COLOR := Color("#D66DBB")
+const DECK_SURFACE_COLOR := Color("#F0A45D")
+const ENERGY_WELL_COLOR := Color("#3E2855")
 const TOP_DECK_HEIGHT := 11.0
 const TOP_DECK_RIM_INSET := 5.0
 const TOP_DECK_INSET := 8.0
