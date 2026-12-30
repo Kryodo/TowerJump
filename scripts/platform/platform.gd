@@ -43,8 +43,8 @@ const TOP_DECK_HEIGHT := 11.0
 const TOP_DECK_RIM_INSET := 5.0
 const TOP_DECK_INSET := 8.0
 const ENERGY_WELL_INSET := 15.0
-const EDGE_HEIGHT := 3.2
-const EDGE_INSET := 12.0
+const EDGE_HEIGHT := 5.0
+const EDGE_INSET := 9.0
 const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a restrained visual-only circular drift. Collision
@@ -177,8 +177,8 @@ func _apply_geometry() -> void:
 	# production visual is now one continuous energy surface.
 	_depth_lip.visible = false
 	_front_fascia.visible = false
-	_top_deck_rim.visible = false
-	_top_deck.visible = false
+	_top_deck_rim.visible = true
+	_top_deck.visible = true
 	_energy_well.visible = false
 
 	var shape := RectangleShape2D.new()
@@ -261,55 +261,39 @@ func _apply_geometry() -> void:
 	_front_fascia.uv = fascia_uv
 	_front_fascia.color = FRONT_FASCIA_COLOR
 
-	# A clearly visible upper deck sits above the darker fascia. The outer
-	# purple rim is a material bevel; the inner surface is a separate inset.
-	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.20)
-	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.24)
-	var deck_radius: float = minf(5.5, TOP_DECK_HEIGHT * 0.46)
-	var deck_top: float = -hh + 0.5
-	var deck_bottom: float = deck_top + TOP_DECK_HEIGHT
+	# A shallow top crown brings back a little 2.5D depth without rebuilding
+	# the full mechanical casing. The upper boundary stays aligned to collision.
+	var cap_top: float = -hh
+	var cap_bottom: float = -hh + 6.0
+	var cap_outer_inset: float = minf(3.0, hw * 0.12)
+	var cap_inner_inset: float = minf(7.0, hw * 0.18)
+	var cap_radius: float = 5.4
 
 	_set_rounded_rect_geometry(
 		_top_deck_rim,
-		-hw + rim_inset,
-		deck_top,
-		hw - rim_inset,
-		deck_bottom,
-		deck_radius
+		-hw + cap_outer_inset,
+		cap_top,
+		hw - cap_outer_inset,
+		cap_bottom,
+		cap_radius
 	)
-	_top_deck_rim.color = DECK_RIM_COLOR
+	_top_deck_rim.color = Color("#7041A6")
 
 	_set_rounded_rect_geometry(
 		_top_deck,
-		-hw + deck_inset,
-		deck_top + 1.0,
-		hw - deck_inset,
-		deck_bottom - 1.0,
-		maxf(deck_radius - 1.0, 1.0)
+		-hw + cap_inner_inset,
+		cap_top + 0.8,
+		hw - cap_inner_inset,
+		cap_bottom - 0.8,
+		cap_radius - 1.2
 	)
-	_top_deck.color = DECK_SURFACE_COLOR
-
-	# The energy channel is cut into the top deck. The groove remains visible
-	# around the charging strip, including when it changes from violet to cyan.
-	var well_inset: float = minf(ENERGY_WELL_INSET, hw * 0.40)
-	var well_top: float = deck_top + 3.0
-	var well_bottom: float = deck_bottom - 2.0
-	_set_rounded_rect_geometry(
-		_energy_well,
-		-hw + well_inset,
-		well_top,
-		hw - well_inset,
-		well_bottom,
-		maxf((well_bottom - well_top) * 0.5, 1.0)
-	)
-	_energy_well.color = ENERGY_WELL_COLOR
 
 	# The lower body, fascia and depth lip share one slowly moving dissolve phase.
 	# Each pooled platform gets a different phase, while its landing surface stays crisp.
 	_visual.set_instance_shader_parameter("energy_phase", _energy_phase)
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
-	var edge_top: float = -hh + 2.2
+	var edge_top: float = -hh + 0.45
 	var energy_band_center: float = edge_top + EDGE_HEIGHT * 0.5
 	_visual.set_instance_shader_parameter(
 		"energy_band_y",

@@ -38,104 +38,109 @@ void fragment() {
 	float x = clamp(uv.x, 0.0, 1.0);
 	float y = clamp(uv.y, 0.0, 1.0);
 	float time = TIME;
-	float phase = time * 0.34 + energy_phase;
+	float phase = time * 0.31 + energy_phase;
 	float charge = clamp(charge_signal, 0.0, 1.0);
 
-	// Broad low-frequency clouds keep the material alive without the icy,
-	// marbled texture of the previous pass.
-	vec2 p = vec2(x * 3.5, y * 2.35);
-	float warp = fbm2(p * 0.52 + vec2(-phase * 0.075, phase * 0.045));
-	vec2 warped = p + vec2((warp - 0.5) * 0.38, (warp - 0.5) * 0.16);
-	float broad_cloud = fbm2(warped * vec2(0.66, 0.80)
-		+ vec2(-phase * 0.095, phase * 0.04));
-	float soft_cloud = fbm2(warped * vec2(1.08, 1.28)
-		+ vec2(phase * 0.11, -phase * 0.08));
-	float volume = smoothstep(0.28, 0.72, broad_cloud * 0.76 + soft_cloud * 0.24);
+	// Broad low-frequency movement gives the body organic life without
+	// turning it into marble or noisy texture.
+	vec2 p = vec2(x * 3.4, y * 2.25);
+	float warp = fbm2(p * 0.50 + vec2(-phase * 0.07, phase * 0.045));
+	vec2 warped = p + vec2((warp - 0.5) * 0.34, (warp - 0.5) * 0.15);
+	float broad_cloud = fbm2(warped * vec2(0.64, 0.78)
+		+ vec2(-phase * 0.09, phase * 0.04));
+	float soft_cloud = fbm2(warped * vec2(1.05, 1.22)
+		+ vec2(phase * 0.10, -phase * 0.075));
+	float volume = smoothstep(0.27, 0.73, broad_cloud * 0.76 + soft_cloud * 0.24);
 
-	// Darker body colors leave room for highlights to read as separate light.
-	vec3 idle_shadow = vec3(0.018, 0.004, 0.065);
-	vec3 idle_body = vec3(0.105, 0.024, 0.27);
-	vec3 idle_energy = vec3(0.56, 0.18, 1.10);
-	vec3 active_shadow = vec3(0.006, 0.022, 0.085);
-	vec3 active_body = vec3(0.015, 0.115, 0.30);
-	vec3 active_energy = vec3(0.13, 0.76, 1.34);
+	// Rich violet body with a distinct shadow base. The overall level stays
+	// controlled; highlights are brighter because the underlying body is darker.
+	vec3 idle_shadow = vec3(0.020, 0.005, 0.075);
+	vec3 idle_body = vec3(0.145, 0.032, 0.36);
+	vec3 idle_energy = vec3(0.72, 0.24, 1.38);
+	vec3 active_shadow = vec3(0.006, 0.025, 0.095);
+	vec3 active_body = vec3(0.020, 0.145, 0.36);
+	vec3 active_energy = vec3(0.16, 0.88, 1.55);
 	vec3 shadow_color = mix(idle_shadow, active_shadow, charge);
 	vec3 body_color = mix(idle_body, active_body, charge);
 	vec3 energy_color = mix(idle_energy, active_energy, charge);
 
-	// A clear upper-to-lower light gradient gives the form depth and weight.
-	float lower_depth = smoothstep(0.08, 0.98, y);
-	vec3 color = mix(body_color * 1.05, shadow_color * 0.72, lower_depth * 0.78);
+	// Rounded body volume: brighter upper shoulder, deep lower half and
+	// gently shaded sides. The shading is deliberately broad and readable.
+	float lower_depth = smoothstep(0.12, 0.98, y);
+	float side_distance = min(x, 1.0 - x);
+	float side_shadow = 1.0 - smoothstep(0.0, 0.16, side_distance);
+	vec3 color = mix(body_color * 1.22, shadow_color * 0.64, lower_depth * 0.78);
+	color *= 1.0 - side_shadow * 0.30;
 	color += energy_color * (0.045 + volume * 0.105);
-	color += mix(vec3(0.24, 0.065, 0.58), vec3(0.045, 0.42, 0.88), charge)
-		* broad_cloud * 0.055;
+	color += mix(vec3(0.26, 0.07, 0.66), vec3(0.045, 0.44, 0.96), charge)
+		* broad_cloud * 0.060;
 
-	// Separate glossy reflection: narrower and brighter than the underlying
-	// body, with a second broad patch that gives it a playful gel finish.
-	float highlight_center = 0.125 + 0.014 * sin(x * 4.2 - phase * 0.38);
-	float broad_highlight = exp(-pow((y - highlight_center) / 0.068, 2.0))
-		* smoothstep(0.025, 0.18, x)
-		* (1.0 - smoothstep(0.80, 0.98, x));
-	float highlight_patch = exp(-pow((x - 0.24) / 0.21, 2.0)
-		- pow((y - 0.165) / 0.105, 2.0));
-	vec3 highlight_color = mix(vec3(0.88, 0.62, 1.42), vec3(0.52, 1.05, 1.55), charge);
-	color += highlight_color * (broad_highlight * 0.34 + highlight_patch * 0.18);
+	// Definite top bevel reflection: narrow bright crest, broad reflected
+	// patch, and a tiny secondary glint for a more playful, polished surface.
+	float highlight_center = 0.105 + 0.018 * sin(x * 4.0 - phase * 0.38);
+	float crest = exp(-pow((y - highlight_center) / 0.052, 2.0))
+		* smoothstep(0.025, 0.15, x)
+		* (1.0 - smoothstep(0.82, 0.985, x));
+	float broad_gloss = exp(-pow((y - (0.19 + 0.025 * sin(x * 3.7 - phase * 0.3))) / 0.13, 2.0))
+		* smoothstep(0.04, 0.23, x)
+		* (1.0 - smoothstep(0.70, 0.95, x));
+	float gloss_patch = exp(-pow((x - 0.23) / 0.19, 2.0)
+		- pow((y - 0.20) / 0.12, 2.0));
+	float secondary_glint = exp(-pow((x - 0.79) / 0.10, 2.0)
+		- pow((y - 0.30) / 0.075, 2.0));
+	vec3 highlight_color = mix(vec3(1.05, 0.74, 1.62), vec3(0.60, 1.24, 1.78), charge);
+	color += highlight_color * (crest * 0.38 + broad_gloss * 0.13
+		+ gloss_patch * 0.18 + secondary_glint * 0.10);
 
-	// Two broad currents travel through the interior. Their shading is more
-	// restrained than the highlight, so the body keeps distinct light layers.
-	float current_a = 0.39 + 0.060 * sin(x * 3.9 - phase * 0.48);
-	float current_b = 0.68 + 0.045 * sin(x * 2.8 + phase * 0.40 + 1.4);
-	float flow_a = exp(-pow((y - current_a) / 0.16, 2.0));
+	// A soft inner energy core and two slow currents make the body feel less
+	// like a blank capsule. Their shapes remain broad and gently animated.
+	float inner_core = exp(-pow((x - 0.48) / 0.43, 2.0)
+		- pow((y - 0.46) / 0.43, 2.0));
+	color += energy_color * inner_core * (0.045 + volume * 0.045);
+	float current_a = 0.42 + 0.060 * sin(x * 3.7 - phase * 0.46);
+	float current_b = 0.68 + 0.045 * sin(x * 2.6 + phase * 0.36 + 1.3);
+	float flow_a = exp(-pow((y - current_a) / 0.15, 2.0));
 	float flow_b = exp(-pow((y - current_b) / 0.19, 2.0));
-	float current_strength = 0.72 + 0.28 * broad_cloud;
-	color += energy_color * (flow_a * 0.065 + flow_b * 0.045) * current_strength;
+	color += energy_color * (flow_a * 0.075 + flow_b * 0.045)
+		* (0.78 + 0.22 * broad_cloud);
 
-	// The charge vein stays embedded, with a soft bloom that bleeds into the top.
+	// The charge vein is embedded in the body and spreads a controlled bloom
+	// into its top surface; the separate edge layer still carries the bilateral front.
 	float band_y = energy_band_y + 0.003 * sin(x * 4.8 - phase * 0.40);
-	float band_bloom = exp(-pow((y - band_y) / 0.095, 2.0));
-	float band_core = exp(-pow((y - band_y) / 0.032, 2.0));
-	vec3 vein_color = mix(vec3(0.62, 0.19, 1.28), vec3(0.08, 0.86, 1.48), charge);
-	color += vein_color * (band_bloom * 0.18 + band_core * 0.14);
+	float band_bloom = exp(-pow((y - band_y) / 0.11, 2.0));
+	float band_core = exp(-pow((y - band_y) / 0.040, 2.0));
+	vec3 vein_color = mix(vec3(0.66, 0.20, 1.34), vec3(0.08, 0.92, 1.60), charge);
+	color += vein_color * (band_bloom * 0.20 + band_core * 0.16);
 
-	// Landing light ripples through the body as a soft, short-lived wave.
+	// Landing light ripples through the material.
 	float landing_wave = exp(-pow((y - landing_pulse) / 0.17, 2.0))
 		* smoothstep(0.0, 0.08, landing_pulse);
-	color += mix(vec3(0.30, 0.13, 0.72), vec3(0.16, 0.94, 1.42), charge)
-		* landing_wave * 0.20;
+	color += mix(vec3(0.32, 0.14, 0.80), vec3(0.18, 1.02, 1.58), charge)
+		* landing_wave * 0.21;
 
-	// The upper and middle body stay solid. The final third dissolves through
-	// a broad noisy cloud boundary, so no hard lower edge remains visible.
+	// Let the lower body lose definition into the existing resonance aura.
+	// The field itself is drawn separately and is intentionally untouched.
 	float edge_cloud = fbm2(vec2(
-		x * 3.4 + phase * 0.16,
-		0.42 + phase * 0.07
+		x * 3.0 + phase * 0.13,
+		0.40 + phase * 0.06
 	));
-	float fade_start = 0.69 + (edge_cloud - 0.5) * 0.12
-		+ 0.012 * sin(x * 5.2 + phase * 0.24);
-	float fade_end = 0.99 + (edge_cloud - 0.5) * 0.018;
+	float fade_start = 0.73 + (edge_cloud - 0.5) * 0.10
+		+ 0.010 * sin(x * 5.0 + phase * 0.22);
+	float fade_end = 0.995 + (edge_cloud - 0.5) * 0.012;
 	float bottom_presence = 1.0 - smoothstep(fade_start, fade_end, y);
-
-	// The last trace breaks into wide, soft density pockets, never sharp shards.
 	float lower_cloud = fbm2(vec2(
-		x * 5.2 - phase * 0.18,
-		y * 3.2 + phase * 0.14
+		x * 4.5 - phase * 0.16,
+		y * 2.7 + phase * 0.12
 	));
-	float cloud_density = mix(0.68, 1.0, smoothstep(0.24, 0.78, lower_cloud));
-	float side_distance = min(x, 1.0 - x);
-	float side_softness = mix(0.88, 1.0, smoothstep(0.0, 0.045, side_distance));
-	float top_softness = smoothstep(0.0, 0.012, y);
+	float cloud_density = mix(0.80, 1.0, smoothstep(0.26, 0.76, lower_cloud));
+	float side_softness = mix(0.86, 1.0, smoothstep(0.0, 0.045, side_distance));
+	float top_softness = smoothstep(0.0, 0.010, y);
 	float alpha = bottom_presence * cloud_density * side_softness * top_softness * 0.98;
 
-	// Faint color continues through the dissolving lower volume into the soft
-	// resonance atmosphere underneath.
-	float lower_glow = smoothstep(0.61, 0.94, y)
-		* (1.0 - smoothstep(0.82, 1.0, lower_cloud));
-	color += mix(vec3(0.22, 0.055, 0.60), vec3(0.055, 0.38, 0.82), charge)
-		* lower_glow * 0.075;
-
-	// A little breathing in the surface illumination adds life without
-	// deforming the landing plane or changing the collision shape.
-	float breathe = 0.5 + 0.5 * sin(time * 1.05 + energy_phase);
-	color += energy_color * (0.010 + breathe * 0.018);
+	float bottom_glow = smoothstep(0.64, 0.94, y)
+		* (1.0 - smoothstep(0.83, 1.0, lower_cloud));
+	color += mix(vec3(0.24, 0.065, 0.68), vec3(0.06, 0.44, 0.98), charge)
+		* bottom_glow * 0.065;
 
 	COLOR = vec4(color, clamp(alpha, 0.0, 1.0));
 }
