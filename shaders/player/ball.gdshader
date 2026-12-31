@@ -162,12 +162,13 @@ void fragment() {
 		opal_b * 0.62 + opal_c * 0.38
 	);
 	float opal_current = clamp(
-		0.34 + opal_cloud * 0.24 + opal_secondary * 0.12,
+		0.52 + opal_cloud * 0.24 + opal_secondary * 0.14,
 		0.0,
-		0.70
+		0.90
 	);
-	float opal_mask = body_light
-		* (1.0 - smoothstep(0.92, 1.02, d));
+	// Carry the living spectrum across the whole orb. Only the final narrow
+	// membrane near the silhouette fades back to the original purple material.
+	float opal_mask = 1.0 - smoothstep(0.91, 0.985, d);
 	float opal_breath = 0.94 + 0.06 * sin(time * 0.52 + opal_c * 2.2);
 
 	// Blend saturated pearlescent hues into the body's existing purple fill.
@@ -178,9 +179,9 @@ void fragment() {
 
 	// A secondary cool reflection gives the currents a layered, pearly surface.
 	float opal_sheen = smoothstep(0.44, 0.72, opal_a * 0.58 + opal_c * 0.42)
-		* (1.0 - smoothstep(0.84, 0.98, d));
+		* (1.0 - smoothstep(0.88, 0.985, d));
 	vec3 opal_sheen_color = mix(opal_cyan, opal_pink, opal_axis);
-	color += opal_sheen_color * opal_sheen * body_light * 0.12;
+	color += opal_sheen_color * opal_sheen * 0.12;
 
 	// The perimeter is a wide, feathered color bloom, not a precise ring.
 	float soft_rim = exp(-pow((d - 0.835) / 0.145, 2.0));
