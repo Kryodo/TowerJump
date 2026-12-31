@@ -41,13 +41,10 @@ float fbm2(vec2 p) {
 void fragment() {
 	float time = TIME;
 	vec2 p = UV * 2.0 - 1.0;
-	float angle = atan(p.y, p.x);
-
-	// A tiny living wobble softens the perfect-circle silhouette without
-	// changing the gameplay collision or making the orb look misshapen.
-	float edge_wobble = sin(angle * 3.0 + time * 0.72) * 0.014
-		+ sin(angle * 5.0 - time * 0.51 + 1.2) * 0.008;
-	vec2 organic_p = p / (1.0 + edge_wobble);
+	// Keep the resting orb silhouette perfectly circular. Character comes
+	// from the material currents and highlights; only the player script adds
+	// restrained whole-orb deformation during movement and landing.
+	vec2 organic_p = p;
 	float d = length(organic_p);
 	vec2 sample_uv = clamp(organic_p * 0.5 + 0.5, vec2(0.0), vec2(1.0));
 	float mask = texture(TEXTURE, sample_uv).a;
