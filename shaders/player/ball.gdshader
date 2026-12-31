@@ -177,9 +177,9 @@ void fragment() {
 
 	// A broad luminous nucleus and soft surrounding aura blend into the body.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.8);
-	float core_radius = mix(0.255, 0.292, core_pulse)
-		* (1.0 + combo_blend * 0.10 + landing_charge * 0.24
-		+ combo_hit * 0.18 + streak_hit * 0.08);
+	float core_radius = mix(0.230, 0.263, core_pulse)
+		* (1.0 + combo_blend * 0.08 + landing_charge * 0.18
+		+ combo_hit * 0.13 + streak_hit * 0.06);
 	float core_glow = exp(-pow(d / (core_radius * 1.92), 2.0));
 	float core_fill = exp(-pow(d / (core_radius * 1.12), 2.0));
 	float core_hot = exp(-pow(d / (core_radius * 0.52), 2.0));
@@ -199,9 +199,9 @@ void fragment() {
 
 	color += outer_core_color * core_glow * (0.24 + landing_charge * 0.16
 		+ combo_hit * 0.36 + streak_hit * 0.18);
-	color = mix(color, live_core_color * (0.82 + core_pulse * 0.13),
-		core_fill * 0.68);
-	color += live_core_color * core_hot * 0.22;
+	color = mix(color, live_core_color * (0.80 + core_pulse * 0.11),
+		core_fill * 0.64);
+	color += live_core_color * core_hot * 0.18;
 	color += confirmation_color * core_glow * landing_flash * 0.18;
 	color += outer_core_color * exp(-pow((d - core_radius * 1.42) / 0.24, 2.0))
 		* landing_flash * 0.18;

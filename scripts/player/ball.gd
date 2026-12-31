@@ -170,11 +170,11 @@ func _update_motion_deformation(delta: float) -> void:
 	var vertical_ratio: float = clampf(velocity.y / speed_reference, -1.0, 1.0)
 	var vertical_stretch: float
 	if vertical_ratio < 0.0:
-		vertical_stretch = -vertical_ratio * 0.17
+		vertical_stretch = -vertical_ratio * 0.080
 	else:
-		vertical_stretch = vertical_ratio * 0.105
+		vertical_stretch = vertical_ratio * 0.055
 	var target_scale := Vector2(
-		1.0 - vertical_stretch * 0.54,
+		1.0 - vertical_stretch * 0.34,
 		1.0 + vertical_stretch
 	)
 	var response: float = 1.0 - exp(-16.0 * delta)
@@ -201,20 +201,20 @@ func _play_bounce_squash() -> void:
 	if _bounce_visual_tween != null and _bounce_visual_tween.is_valid():
 		_bounce_visual_tween.kill()
 
-	# A soft impact compression rebounds into a vertical launch stretch, then
-	# settles. This impulse layers on top of velocity deformation.
+	# A restrained impact compression rebounds into a small launch stretch,
+	# then settles. This impulse layers on top of velocity deformation.
 	_bounce_deformation = Vector2.ONE
 	_bounce_visual_tween = create_tween()
 	_bounce_visual_tween.tween_property(
 		self,
 		"_bounce_deformation",
-		Vector2(1.22, 0.75),
+		Vector2(1.10, 0.88),
 		0.055
 	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_bounce_visual_tween.tween_property(
 		self,
 		"_bounce_deformation",
-		Vector2(0.88, 1.19),
+		Vector2(0.94, 1.08),
 		0.13
 	).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_bounce_visual_tween.tween_property(
