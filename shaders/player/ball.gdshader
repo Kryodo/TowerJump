@@ -110,65 +110,65 @@ void fragment() {
 	color += living_accent * exp(-pow((organic_p.x - 0.34) / 0.48, 2.0)
 		- pow((organic_p.y + 0.02) / 0.62, 2.0)) * 0.15;
 
-	// Art-directed surface currents inspired by the indigo / magenta / cyan
-	// reference. These are broad curved sweeps, not a global noise gradient.
-	// A restrained low-frequency distortion makes their edges feel fluid.
+	// Broad, softly blended surface colour regions inspired by the indigo,
+	// magenta and cyan reference. These are material fields, not thin strokes.
+	// Slow, low-frequency distortion gently moves their boundaries.
 	float surface_flow = fbm2(
-		organic_p * 2.0 + vec2(time * 0.045, -time * 0.032)
+		organic_p * 1.65 + vec2(time * 0.034, -time * 0.026)
 	);
-	float surface_warp = (surface_flow - 0.48) * 0.060
-		+ 0.022 * sin(organic_p.x * 2.8 - time * 0.20);
+	float surface_warp = (surface_flow - 0.48) * 0.105
+		+ 0.035 * sin(organic_p.x * 2.2 - time * 0.13)
+		+ 0.018 * sin(organic_p.y * 2.0 + time * 0.10);
+	float surface_edge = 1.0 - smoothstep(0.82, 1.06, d);
 
-	float surface_edge = 1.0 - smoothstep(0.78, 1.045, d);
-
-	// Cyan upper arc: a curved reflection that follows the upper silhouette.
-	float cyan_curve = organic_p.y + 0.62
-		+ organic_p.x * 0.12
-		+ organic_p.x * organic_p.x * 0.11
+	// A wide cyan/teal reflection washes across the upper hemisphere. Its
+	// curved edge follows the orb surface, but the colour occupies a broad area.
+	float cyan_boundary = organic_p.y + 0.43
+		+ organic_p.x * 0.10
+		+ organic_p.x * organic_p.x * 0.09
 		+ surface_warp;
-	float cyan_extent = smoothstep(-0.98, -0.76, organic_p.x)
-		* (1.0 - smoothstep(0.58, 0.91, organic_p.x));
-	float cyan_sweep = exp(-pow(cyan_curve / 0.115, 2.0))
-		* cyan_extent * surface_edge;
-	float cyan_sweep_highlight = exp(-pow(cyan_curve / 0.033, 2.0))
-		* cyan_extent * surface_edge;
+	float cyan_extent = smoothstep(-1.02, -0.84, organic_p.x)
+		* (1.0 - smoothstep(0.52, 0.88, organic_p.x));
+	float cyan_region = (
+		1.0 - smoothstep(-0.22, 0.34, cyan_boundary)
+	) * cyan_extent * surface_edge;
+	float cyan_bloom = exp(
+		-pow((organic_p.x + 0.24) / 0.72, 2.0)
+		-pow((organic_p.y + 0.48 + surface_warp) / 0.48, 2.0)
+	) * surface_edge;
+	float cyan_presence = clamp(cyan_region * 0.26 + cyan_bloom * 0.18, 0.0, 0.38);
+	color = mix(color, vec3(0.12, 0.76, 1.42), cyan_presence);
 
-	vec3 cyan_current_color = vec3(0.12, 0.78, 1.55);
-	vec3 cyan_glint_color = vec3(0.46, 1.32, 1.82);
-	color = mix(color, cyan_current_color, cyan_sweep * 0.58);
-	color += cyan_glint_color * cyan_sweep_highlight * 0.24;
-
-	// Magenta lower current: a broad diagonal sweep that bends around the
-	// lower hemisphere, with a brighter pink edge on its upper side.
-	float magenta_curve = organic_p.y - (
-		0.29 + organic_p.x * 0.18
-		+ 0.105 * sin(organic_p.x * 2.15 + time * 0.17)
-		+ surface_warp * 0.62
+	// Magenta and rose form a broad flowing lower hemisphere. A soft curved
+	// transition lets the indigo body show through instead of drawing a stripe.
+	float magenta_boundary = -0.10
+		+ organic_p.x * 0.15
+		+ 0.105 * sin(organic_p.x * 2.0 + time * 0.14)
+		+ surface_warp * 0.62;
+	float magenta_region = smoothstep(
+		magenta_boundary - 0.24,
+		magenta_boundary + 0.48,
+		organic_p.y
+	) * surface_edge;
+	float pink_bloom = exp(
+		-pow((organic_p.x + 0.44) / 0.52, 2.0)
+		-pow((organic_p.y - 0.12 - surface_warp) / 0.52, 2.0)
+	) * surface_edge;
+	float magenta_presence = clamp(
+		magenta_region * 0.42 + pink_bloom * 0.14,
+		0.0,
+		0.50
 	);
-	float magenta_extent = smoothstep(-0.98, -0.76, organic_p.x)
-		* (1.0 - smoothstep(0.77, 0.98, organic_p.x));
-	float magenta_sweep = exp(-pow(magenta_curve / 0.175, 2.0))
-		* magenta_extent * surface_edge;
-	float pink_sweep_highlight = exp(-pow((magenta_curve + 0.075) / 0.040, 2.0))
-		* magenta_extent * surface_edge;
+	color = mix(color, vec3(1.02, 0.20, 0.78), magenta_presence);
 
-	vec3 magenta_current_color = vec3(1.12, 0.20, 0.88);
-	vec3 pink_highlight_color = vec3(1.55, 0.52, 1.24);
-	color = mix(color, magenta_current_color, magenta_sweep * 0.58);
-	color += pink_highlight_color * pink_sweep_highlight * 0.22;
-
-	// A soft lavender bridge connects the two main currents without filling
-	// the dark indigo center or turning the orb into a striped candy.
-	float lavender_curve = organic_p.y - (
-		-0.045 + organic_p.x * 0.13
-		+ 0.060 * sin(organic_p.x * 2.5 - time * 0.13)
-		+ surface_warp * 0.36
-	);
-	float lavender_extent = smoothstep(-0.22, 0.10, organic_p.x)
-		* (1.0 - smoothstep(0.72, 0.96, organic_p.x));
-	float lavender_sheen = exp(-pow(lavender_curve / 0.105, 2.0))
-		* lavender_extent * surface_edge;
-	color = mix(color, vec3(0.72, 0.40, 1.26), lavender_sheen * 0.25);
+	// A diffuse lavender transition softens the meeting point of the two
+	// colour regions. No narrow highlights are added; the original gloss
+	// patches below remain the only specular highlights on the orb.
+	float lavender_wash = exp(
+		-pow((organic_p.x - 0.12) / 0.88, 2.0)
+		-pow((organic_p.y + 0.02 + surface_warp * 0.45) / 0.72, 2.0)
+	) * surface_edge;
+	color = mix(color, vec3(0.70, 0.42, 1.20), lavender_wash * 0.16);
 
 	// The perimeter is a wide, feathered color bloom, not a precise ring.
 	float soft_rim = exp(-pow((d - 0.835) / 0.145, 2.0));
