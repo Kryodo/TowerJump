@@ -76,19 +76,19 @@ void fragment() {
 		shell_mid = vec3(0.32, 0.075, 0.78);
 		shell_light = vec3(0.78, 0.29, 1.28);
 		living_accent = vec3(0.25, 0.82, 1.58);
-		core_color = vec3(3.9, 3.15, 5.7);
-		outer_core_color = vec3(0.72, 0.52, 1.72);
+		core_color = vec3(3.15, 2.75, 4.65);
+		outer_core_color = vec3(0.52, 0.82, 1.78);
 		gloss_color = vec3(1.22, 0.84, 1.72);
 		glint_color = vec3(2.35, 1.92, 3.0);
 		confirmation_color = vec3(5.0, 4.65, 6.2);
-		rim_color = vec3(0.96, 0.52, 1.72);
+		rim_color = vec3(0.62, 0.62, 1.62);
 	} else {
 		shell_shadow = vec3(0.008, 0.045, 0.20);
 		shell_mid = vec3(0.025, 0.28, 0.78);
 		shell_light = vec3(0.08, 0.72, 1.28);
 		living_accent = vec3(0.16, 0.95, 1.52);
-		core_color = vec3(3.0, 4.8, 6.2);
-		outer_core_color = vec3(0.04, 1.1, 2.65);
+		core_color = vec3(2.65, 4.15, 5.65);
+		outer_core_color = vec3(0.18, 1.02, 2.45);
 		gloss_color = vec3(0.72, 1.42, 2.2);
 		glint_color = vec3(1.6, 2.5, 3.3);
 		confirmation_color = vec3(4.7, 5.9, 6.5);
@@ -108,69 +108,93 @@ void fragment() {
 	color += living_accent * exp(-pow((organic_p.x - 0.34) / 0.48, 2.0)
 		- pow((organic_p.y + 0.02) / 0.62, 2.0)) * 0.15;
 
-	// Subtle opalescent reflections move across the existing filled gel body.
-	// Broad, warped color fields preserve the original purple foundation rather
-	// than replacing it with a hollow glass shell or a full rainbow gradient.
+	// Pronounced opalescent currents give the filled gel body a readable,
+	// multi-colour identity at gameplay scale. The broad fields overlap and
+	// flow together; no hard bands or transparent empty areas are introduced.
 	float opal_a = fbm2(
-		organic_p * 2.15 + vec2(time * 0.060, -time * 0.044)
+		organic_p * 2.05 + vec2(time * 0.070, -time * 0.052)
 	);
 	float opal_b = fbm2(
-		organic_p * 3.55 + vec2(-time * 0.052, time * 0.061)
+		organic_p * 3.25 + vec2(-time * 0.060, time * 0.074)
 	);
-	float opal_detail = fbm2(
-		organic_p * 1.45 + vec2(time * 0.034, time * 0.029)
+	float opal_c = fbm2(
+		organic_p * 1.55 + vec2(time * 0.042, time * 0.035)
 	);
+	float opal_warp = opal_a * 0.54 + opal_b * 0.29 + opal_c * 0.17;
 	float opal_axis = clamp(
-		0.50 + organic_p.x * 0.27 - organic_p.y * 0.16
-		+ (opal_a - 0.5) * 0.62 + (opal_b - 0.5) * 0.20,
+		0.48 + organic_p.x * 0.24 - organic_p.y * 0.20
+		+ (opal_a - 0.5) * 0.84 + (opal_b - 0.5) * 0.28,
 		0.0,
 		1.0
 	);
 
-	vec3 opal_cyan = vec3(0.18, 0.76, 1.12);
-	vec3 opal_blue = vec3(0.24, 0.48, 1.02);
-	vec3 opal_lavender = vec3(0.78, 0.48, 1.16);
-	vec3 opal_pink = vec3(1.02, 0.40, 0.88);
+	vec3 opal_cyan = vec3(0.10, 0.82, 1.38);
+	vec3 opal_blue = vec3(0.18, 0.46, 1.18);
+	vec3 opal_lavender = vec3(0.82, 0.52, 1.42);
+	vec3 opal_pink = vec3(1.18, 0.42, 1.04);
+	if (palette_mode != 1) {
+		opal_cyan = vec3(0.12, 0.88, 1.42);
+		opal_blue = vec3(0.22, 0.54, 1.24);
+		opal_lavender = vec3(0.70, 0.58, 1.42);
+		opal_pink = vec3(1.08, 0.48, 1.16);
+	}
+
 	vec3 opal_color = mix(
 		opal_cyan,
 		opal_blue,
-		smoothstep(0.08, 0.48, opal_axis)
+		smoothstep(0.06, 0.48, opal_axis)
 	);
 	opal_color = mix(
 		opal_color,
 		opal_lavender,
-		smoothstep(0.34, 0.78, opal_axis)
+		smoothstep(0.30, 0.76, opal_axis)
 	);
 	opal_color = mix(
 		opal_color,
 		opal_pink,
-		smoothstep(0.68, 0.98, opal_axis)
+		smoothstep(0.66, 0.98, opal_axis)
 	);
 
-	float opal_cloud = smoothstep(
-		0.30,
-		0.74,
-		opal_a * 0.52 + opal_b * 0.30 + opal_detail * 0.18
+	float opal_cloud = smoothstep(0.30, 0.70, opal_warp);
+	float opal_secondary = smoothstep(
+		0.34,
+		0.72,
+		opal_b * 0.62 + opal_c * 0.38
 	);
-	float opal_strength = body_light
-		* (0.12 + opal_cloud * 0.18)
-		* (0.84 + 0.16 * sin(time * 0.42 + opal_detail * 3.0));
-	color = mix(color, opal_color, opal_strength * 0.52);
-	color += opal_color * opal_strength * 0.075;
+	float opal_current = clamp(
+		0.34 + opal_cloud * 0.24 + opal_secondary * 0.12,
+		0.0,
+		0.70
+	);
+	float opal_mask = body_light
+		* (1.0 - smoothstep(0.92, 1.02, d));
+	float opal_breath = 0.94 + 0.06 * sin(time * 0.52 + opal_c * 2.2);
+
+	// Blend saturated pearlescent hues into the body's existing purple fill.
+	// This is intentionally stronger than the previous pass so the color
+	// structure survives the orb's small on-screen size.
+	color = mix(color, opal_color, opal_mask * opal_current * opal_breath);
+	color += opal_color * opal_mask * opal_cloud * 0.13;
+
+	// A secondary cool reflection gives the currents a layered, pearly surface.
+	float opal_sheen = smoothstep(0.44, 0.72, opal_a * 0.58 + opal_c * 0.42)
+		* (1.0 - smoothstep(0.84, 0.98, d));
+	vec3 opal_sheen_color = mix(opal_cyan, opal_pink, opal_axis);
+	color += opal_sheen_color * opal_sheen * body_light * 0.12;
 
 	// The perimeter is a wide, feathered color bloom, not a precise ring.
 	float soft_rim = exp(-pow((d - 0.835) / 0.145, 2.0));
-	color += rim_color * soft_rim * (0.085 + 0.028 * rim_breath);
+	color += rim_color * soft_rim * (0.10 + 0.035 * rim_breath);
 	color += combo_tint * soft_rim * combo_energy * 0.055;
 
 	// A broad luminous nucleus and soft surrounding aura blend into the body.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.8);
-	float core_radius = mix(0.226, 0.260, core_pulse)
+	float core_radius = mix(0.214, 0.246, core_pulse)
 		* (1.0 + combo_blend * 0.10 + landing_charge * 0.20
 		+ combo_hit * 0.15 + streak_hit * 0.07);
-	float core_glow = exp(-pow(d / (core_radius * 2.20), 2.0));
-	float core_fill = exp(-pow(d / (core_radius * 1.14), 2.0));
-	float core_hot = exp(-pow(d / (core_radius * 0.50), 2.0));
+	float core_glow = exp(-pow(d / (core_radius * 2.58), 2.0));
+	float core_fill = exp(-pow(d / (core_radius * 1.10), 2.0));
+	float core_hot = exp(-pow(d / (core_radius * 0.46), 2.0));
 
 	vec3 quality_color;
 	if (combo_core_quality == 2) {
@@ -185,11 +209,11 @@ void fragment() {
 		landing_flash * mix(0.76, 0.08, combo_active_signal));
 	live_core_color = mix(live_core_color, vec3(5.0, 2.25, 0.28), streak_hit * 0.68);
 
-	color += outer_core_color * core_glow * (0.20 + landing_charge * 0.14
-		+ combo_hit * 0.32 + streak_hit * 0.16);
-	color = mix(color, live_core_color * (0.78 + core_pulse * 0.11),
+	color += outer_core_color * core_glow * (0.34 + landing_charge * 0.14
+		+ combo_hit * 0.30 + streak_hit * 0.14);
+	color = mix(color, live_core_color * (0.75 + core_pulse * 0.10),
 		core_fill * 0.62);
-	color += live_core_color * core_hot * 0.18;
+	color += live_core_color * core_hot * 0.16;
 	color += confirmation_color * core_glow * landing_flash * 0.18;
 	color += outer_core_color * exp(-pow((d - core_radius * 1.42) / 0.24, 2.0))
 		* landing_flash * 0.18;

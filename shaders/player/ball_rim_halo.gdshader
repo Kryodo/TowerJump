@@ -23,21 +23,21 @@ void fragment() {
 	float wide_cloud = exp(-pow(outside_distance / 0.30, 2.0));
 	float flow = 0.5 + 0.5 * sin(angle * 3.0 - time * 0.72
 		+ sin(angle * 2.0 + time * 0.34));
-	// Keep the outer aura as a diffuse atmospheric halo, not a second bright
-	// purple outline competing with the orb and ribbon.
-	float strength = (near_cloud * 0.155 + wide_cloud * 0.095 + inner_wrap * 0.055)
+	// Bias the outer bloom toward a diffuse blue-lavender atmosphere. The
+	// inner-wrap contribution is deliberately small so it doesn't read as a ring.
+	float strength = (near_cloud * 0.105 + wide_cloud * 0.125 + inner_wrap * 0.025)
 		* (0.82 + flow * 0.18)
 		* rim_breath
-		* (1.0 + clamp(landing_anticipation, 0.0, 1.0) * 0.20
-		+ clamp(landing_confirmation, 0.0, 1.0) * 0.44
-		+ combo_energy * 0.12);
-	strength = clamp(strength, 0.0, 0.32);
+		* (1.0 + clamp(landing_anticipation, 0.0, 1.0) * 0.18
+		+ clamp(landing_confirmation, 0.0, 1.0) * 0.36
+		+ combo_energy * 0.10);
+	strength = clamp(strength, 0.0, 0.24);
 
 	vec3 glow_color = palette_mode == 1
-		? vec3(0.38, 0.24, 0.96)
+		? vec3(0.20, 0.34, 0.88)
 		: vec3(0.035, 0.52, 1.18);
 	vec3 secondary_color = palette_mode == 1
-		? vec3(0.22, 0.72, 1.34)
+		? vec3(0.14, 0.72, 1.38)
 		: vec3(0.18, 0.95, 1.50);
 	vec3 color = mix(glow_color, secondary_color, flow * 0.24);
 	color = mix(color, combo_tint, combo_energy * 0.13);
