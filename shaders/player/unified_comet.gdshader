@@ -61,12 +61,12 @@ void fragment() {
 	vec3 light_color;
 	vec3 pulse_color;
 	if (palette_mode == 1) {
-		// Blend from cool energy at the orb into a richer violet tail.
-		// The broad cloud highlights add the soft lavender/pink enamel-like light.
-		head_color = vec3(0.06, 0.47, 1.08);
-		tail_color = vec3(0.30, 0.055, 0.62);
-		light_color = vec3(1.05, 0.52, 1.62);
-		pulse_color = vec3(1.70, 0.93, 2.25);
+		// The comet grows out of the orb's violet-magenta current and
+		// deepens into indigo; cyan is reserved for travelling energy pulses.
+		head_color = vec3(0.68, 0.22, 1.12);
+		tail_color = vec3(0.16, 0.028, 0.48);
+		light_color = vec3(1.16, 0.42, 1.48);
+		pulse_color = vec3(0.30, 1.12, 1.68);
 	} else {
 		head_color = vec3(0.035, 0.34, 0.96);
 		tail_color = vec3(0.006, 0.045, 0.30);

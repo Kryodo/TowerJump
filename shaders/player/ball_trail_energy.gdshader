@@ -289,10 +289,10 @@ void fragment()
 	vec3 edge_color;
 	vec3 landing_kick_color;
 	if (palette_mode == 1) {
-		base_color = vec3(0.30, 0.035, 0.82);
-		bright_color = vec3(1.12, 0.68, 1.48);
-		edge_color = vec3(1.55, 0.88, 1.95);
-		landing_kick_color = vec3(2.0, 1.15, 2.7);
+		base_color = vec3(0.38, 0.045, 0.78);
+		bright_color = vec3(1.18, 0.40, 1.46);
+		edge_color = vec3(0.30, 1.02, 1.62);
+		landing_kick_color = vec3(1.82, 0.82, 2.48);
 	} else {
 		base_color = vec3(0.025, 0.20, 0.95);
 		bright_color = vec3(0.46, 0.96, 1.48);

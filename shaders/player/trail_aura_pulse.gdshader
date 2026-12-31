@@ -33,7 +33,7 @@ void fragment() {
 
 	vec3 pulse_color;
 	if (palette_mode == 1) {
-		pulse_color = vec3(1.35, 0.72, 1.85);
+		pulse_color = vec3(0.42, 1.02, 1.62);
 	} else {
 		pulse_color = vec3(0.62, 1.18, 1.72);
 	}
