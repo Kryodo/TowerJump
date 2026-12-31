@@ -108,96 +108,72 @@ void fragment() {
 	color += living_accent * exp(-pow((organic_p.x - 0.34) / 0.48, 2.0)
 		- pow((organic_p.y + 0.02) / 0.62, 2.0)) * 0.15;
 
-	// A genuinely moving, domain-warped opalescent field. Two layers of
-	// animated vector noise bend the colour currents so hues form broad,
-	// connected organic regions instead of a fixed left-to-right gradient.
-	vec2 opal_domain = organic_p * 2.25;
-	vec2 opal_warp_primary = vec2(
-		fbm2(opal_domain + vec2(time * 0.055, -time * 0.041)),
-		fbm2(opal_domain + vec2(5.2 + time * 0.032, 2.8 - time * 0.057))
+	// A slow, broad domain-warped colour field. One low-frequency vector
+	// warp bends the currents into organic paths; the palette is sampled from
+	// a continuous scalar field, not rapidly cycled with fract().
+	vec2 opal_base = organic_p * 1.38;
+	vec2 opal_warp = vec2(
+		fbm2(opal_base * 0.72 + vec2(time * 0.034, -time * 0.026)),
+		fbm2(opal_base * 0.72 + vec2(4.6 - time * 0.027, 2.3 + time * 0.031))
 	);
-	vec2 warped_domain = opal_domain
-		+ (opal_warp_primary - vec2(0.44)) * 2.35;
+	vec2 opal_domain = opal_base + (opal_warp - vec2(0.46)) * 1.42;
 
-	vec2 opal_warp_secondary = vec2(
-		fbm2(warped_domain * 1.45 + vec2(8.4 - time * 0.040, time * 0.036)),
-		fbm2(warped_domain * 1.45 + vec2(-3.7 + time * 0.030, 6.1 - time * 0.046))
+	// Two broad noise samples make the currents drift and reshape gently.
+	float opal_flow = fbm2(
+		opal_domain * 0.82 + vec2(time * 0.020, -time * 0.017)
 	);
-	warped_domain += (opal_warp_secondary - vec2(0.44)) * 1.25;
-
-	// Sample the warped field at two scales. Their changing relationship
-	// continuously advects and reshapes the colour regions over time.
-	float opal_flow_a = fbm2(
-		warped_domain * 1.10 + vec2(time * 0.030, -time * 0.026)
+	float opal_flow_detail = noise2(
+		opal_domain * 0.58 + vec2(3.2 - time * 0.015, 1.7 + time * 0.018)
 	);
-	float opal_flow_b = fbm2(
-		warped_domain * 2.05 + vec2(-time * 0.045, time * 0.038)
-	);
-	float opal_phase = fract(opal_flow_a * 3.15 + opal_flow_b * 1.75);
-	float opal_cloud = smoothstep(
-		0.30,
-		0.70,
-		opal_flow_a * 0.58 + opal_flow_b * 0.42
+	float opal_field = clamp(
+		0.5 + (opal_flow - 0.43) * 1.72 + (opal_flow_detail - 0.5) * 0.34,
+		0.0,
+		1.0
 	);
 
-	vec3 opal_cyan = vec3(0.12, 0.88, 1.46);
-	vec3 opal_blue = vec3(0.20, 0.50, 1.26);
-	vec3 opal_lavender = vec3(0.78, 0.48, 1.38);
-	vec3 opal_pink = vec3(1.14, 0.36, 1.02);
+	vec3 opal_cyan = vec3(0.12, 0.82, 1.30);
+	vec3 opal_blue = vec3(0.20, 0.48, 1.12);
+	vec3 opal_lavender = vec3(0.76, 0.48, 1.28);
+	vec3 opal_pink = vec3(1.02, 0.42, 0.92);
 	if (palette_mode != 1) {
-		opal_cyan = vec3(0.10, 0.92, 1.50);
-		opal_blue = vec3(0.16, 0.56, 1.30);
-		opal_lavender = vec3(0.72, 0.60, 1.40);
-		opal_pink = vec3(1.05, 0.46, 1.18);
+		opal_cyan = vec3(0.12, 0.86, 1.36);
+		opal_blue = vec3(0.18, 0.54, 1.18);
+		opal_lavender = vec3(0.70, 0.58, 1.34);
+		opal_pink = vec3(0.98, 0.48, 1.02);
 	}
 
-	// A cyclic four-colour ramp wraps continuously from pink back to cyan.
-	// Every transition is smooth, so the current never resolves into hard bands.
-	float palette_position = opal_phase * 4.0;
-	vec3 opal_color;
-	if (palette_position < 1.0) {
-		opal_color = mix(
-			opal_cyan,
-			opal_blue,
-			smoothstep(0.0, 1.0, palette_position)
-		);
-	} else if (palette_position < 2.0) {
-		opal_color = mix(
-			opal_blue,
-			opal_lavender,
-			smoothstep(1.0, 2.0, palette_position)
-		);
-	} else if (palette_position < 3.0) {
-		opal_color = mix(
-			opal_lavender,
-			opal_pink,
-			smoothstep(2.0, 3.0, palette_position)
-		);
-	} else {
-		opal_color = mix(
-			opal_pink,
-			opal_cyan,
-			smoothstep(3.0, 4.0, palette_position)
-		);
-	}
+	// Smooth, non-cyclic palette transitions create broad connected regions.
+	// The thresholds are deliberately wide to avoid tiny speckles at game scale.
+	vec3 opal_color = mix(
+		opal_cyan,
+		opal_blue,
+		smoothstep(0.12, 0.40, opal_field)
+	);
+	opal_color = mix(
+		opal_color,
+		opal_lavender,
+		smoothstep(0.38, 0.70, opal_field)
+	);
+	opal_color = mix(
+		opal_color,
+		opal_pink,
+		smoothstep(0.68, 0.96, opal_field)
+	);
 
-	float opal_mask = 1.0 - smoothstep(0.91, 0.985, d);
-	float opal_breath = 0.96 + 0.04 * sin(time * 0.52 + opal_flow_b * 2.2);
-	float opal_blend = opal_mask
-		* (0.78 + opal_cloud * 0.18)
-		* opal_breath;
+	float opal_mask = 1.0 - smoothstep(0.92, 0.99, d);
+	float opal_breath = 0.97 + 0.03 * sin(time * 0.42 + opal_flow_detail * 1.8);
+	float opal_blend = opal_mask * (0.82 + opal_flow_detail * 0.08) * opal_breath;
 
-	// The colour field now defines almost the entire filled interior. The
-	// original purple remains as a subtle material undertone and thin membrane.
+	// Let the moving spectrum define the entire filled interior. The original
+	// purple gel remains as a restrained undertone and at the thin outer membrane.
 	color = mix(color, opal_color, opal_blend);
-	color += opal_color * opal_mask * opal_cloud * 0.10;
 
-	// Soft pearlescent glints follow the same moving field rather than a fixed
-	// spatial gradient, adding light without creating a separate stripe.
-	float opal_sheen = smoothstep(0.46, 0.72, opal_flow_b)
-		* (1.0 - smoothstep(0.88, 0.985, d));
-	vec3 opal_sheen_color = mix(opal_cyan, opal_pink, opal_phase);
-	color += opal_sheen_color * opal_sheen * 0.10;
+	// A soft pearlescent reflection follows the same broad field without
+	// adding another high-frequency layer or washing the colours toward white.
+	float opal_sheen = smoothstep(0.48, 0.76, opal_flow_detail)
+		* (1.0 - smoothstep(0.88, 0.99, d));
+	vec3 opal_sheen_color = mix(opal_cyan, opal_pink, opal_field);
+	color += opal_sheen_color * opal_sheen * 0.045;
 
 	// The perimeter is a wide, feathered color bloom, not a precise ring.
 	float soft_rim = exp(-pow((d - 0.835) / 0.145, 2.0));
