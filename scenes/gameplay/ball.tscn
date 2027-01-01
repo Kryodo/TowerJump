@@ -17,7 +17,7 @@ shader = ExtResource("7_unified_comet")
 shader_parameter/palette_mode = 0
 shader_parameter/fragment_alpha_boost = 1.0
 shader_parameter/flow_speed = 0.9
-shader_parameter/surface_flow_strength = 0.16
+shader_parameter/surface_flow_strength = 0.11
 shader_parameter/pulse_progress = -1.0
 shader_parameter/pulse_strength = 0.0
 shader_parameter/jump_boost_progress = -1.0
@@ -227,7 +227,7 @@ full_release_every_landings = 10
 [node name="TrailAura" type="Line2D" parent="TrailVisual" unique_id=333510001]
 z_index = -2
 material = SubResource("ShaderMaterial_unified_comet")
-width = 52.0
+width = 44.0
 width_curve = SubResource("Curve_iijjg")
 gradient = SubResource("Gradient_f7kxq")
 texture_mode = 2

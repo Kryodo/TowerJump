@@ -32,14 +32,13 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 6.0
-const BODY_CORNER_RADIUS := 10.0
+const BODY_VISUAL_EXTRA_DEPTH := 2.5
 const DEPTH_LIP_COLOR := Color("#211137")
 const FRONT_FASCIA_COLOR := Color("#583269")
 const DECK_RIM_COLOR := Color("#B58BEA")
 const DECK_SURFACE_COLOR := Color("#8B69CF")
 const ENERGY_WELL_COLOR := Color("#28173E")
-const TOP_DECK_HEIGHT := 9.0
+const TOP_DECK_HEIGHT := 7.0
 const TOP_DECK_RIM_INSET := 2.0
 const TOP_DECK_INSET := 4.5
 const ENERGY_WELL_INSET := 13.0
@@ -163,44 +162,44 @@ func _apply_geometry() -> void:
 	var hw: float = half_width()
 	var hh: float = height * 0.5
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
-	var body_radius: float = minf(
-		BODY_CORNER_RADIUS,
-		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.32)
-	)
 
-	# Keep the landing object low-profile. The shadow is separated from the
-	# collision body, while the actual shell stays close to the playable deck.
+	# Keep the landing silhouette wide and readable, but pull the lower shell
+	# closer to the deck so the platform feels like a sleek arcade pad.
 	_set_soft_shadow_geometry(
 		_hover_glow,
 		hw * 1.08,
-		9.0,
-		visual_bottom + 5.0
+		7.5,
+		visual_bottom + 4.5
 	)
 	_set_soft_shadow_geometry(
 		_hover_shadow,
 		hw * 0.94,
-		5.5,
-		visual_bottom + 3.5
+		4.5,
+		visual_bottom + 3.0
 	)
 
-	_depth_lip.position = Vector2(0.0, 1.5)
-	_set_rounded_rect_geometry(
+	_depth_lip.position = Vector2(0.0, 1.0)
+	_set_chamfered_pad_geometry(
 		_depth_lip,
 		-hw - 0.5,
 		-hh + 1.0,
 		hw + 0.5,
-		visual_bottom + 1.0,
-		body_radius + 1.0
+		visual_bottom + 0.8,
+		14.0,
+		21.0,
+		3.0
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
-	_set_rounded_rect_geometry(
+	_set_chamfered_pad_geometry(
 		_visual,
 		-hw,
 		-hh,
 		hw,
 		visual_bottom,
-		body_radius
+		12.0,
+		19.0,
+		3.5
 	)
 	_visual.set_instance_shader_parameter(
 		"platform_width",
@@ -212,61 +211,72 @@ func _apply_geometry() -> void:
 	)
 	_visual.color = PLATFORM_BODY_COLOR
 
-	# A compact front face gives the pad thickness without turning it into a
-	# tall block. Its lower edge tapers inward to keep the silhouette light.
+	# The front face tapers toward the underside. Angled shoulders and lower
+	# corner cuts replace the heavy rectangular block profile.
 	var fascia_top: float = -hh + 8.0
-	var fascia_bottom: float = visual_bottom - 1.0
-	var fascia_top_inset: float = minf(4.0, hw * 0.10)
-	var fascia_bottom_inset: float = minf(13.0, hw * 0.25)
+	var fascia_bottom: float = visual_bottom - 0.8
+	var fascia_top_inset: float = minf(5.0, hw * 0.10)
+	var fascia_side_inset: float = minf(9.0, hw * 0.16)
+	var fascia_bottom_inset: float = minf(22.0, hw * 0.28)
+	var fascia_bevel_y: float = minf(2.4, (fascia_bottom - fascia_top) * 0.16)
 	_front_fascia.polygon = PackedVector2Array([
 		Vector2(-hw + fascia_top_inset, fascia_top),
 		Vector2(hw - fascia_top_inset, fascia_top),
-		Vector2(hw - fascia_bottom_inset, fascia_bottom),
-		Vector2(-hw + fascia_bottom_inset, fascia_bottom)
+		Vector2(hw - fascia_side_inset, fascia_top + fascia_bevel_y),
+		Vector2(hw - fascia_bottom_inset, fascia_bottom - fascia_bevel_y),
+		Vector2(hw - fascia_bottom_inset - 3.0, fascia_bottom),
+		Vector2(-hw + fascia_bottom_inset + 3.0, fascia_bottom),
+		Vector2(-hw + fascia_bottom_inset, fascia_bottom - fascia_bevel_y),
+		Vector2(-hw + fascia_side_inset, fascia_top + fascia_bevel_y)
 	])
 	_front_fascia.color = FRONT_FASCIA_COLOR
 
-	# The landing crown is broad and shallow. One simple inset and one narrow
-	# energy seam replace the previous stack of thick mechanical layers.
+	# Shallow crown with clipped diagonal ends. Its central landing span stays
+	# broad; only the outer shoulders are angled.
 	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.20)
 	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.24)
-	var deck_radius: float = minf(5.0, TOP_DECK_HEIGHT * 0.45)
 	var deck_top: float = -hh - 1.5
 	var deck_bottom: float = deck_top + TOP_DECK_HEIGHT
 
-	_set_rounded_rect_geometry(
+	_set_chamfered_pad_geometry(
 		_top_deck_rim,
 		-hw + rim_inset,
 		deck_top,
 		hw - rim_inset,
 		deck_bottom,
-		deck_radius
+		9.0,
+		12.0,
+		2.2
 	)
 	_top_deck_rim.color = DECK_RIM_COLOR
 
-	_set_rounded_rect_geometry(
+	_set_chamfered_pad_geometry(
 		_top_deck,
 		-hw + deck_inset,
 		deck_top + 0.8,
 		hw - deck_inset,
 		deck_bottom - 0.8,
-		maxf(deck_radius - 1.0, 1.0)
+		7.0,
+		10.0,
+		1.8
 	)
 	_top_deck.color = DECK_SURFACE_COLOR
 
-	# The live charging strip remains seated in a shallow front-edge reveal.
-	# Its existing bilateral charge, cyan activation and landing flash logic
-	# are intentionally unchanged.
+	# Preserve the live charging seam and its bilateral charge animation.
+	# The narrow inset follows the same diagonal end treatment as the crown.
 	var well_inset: float = minf(ENERGY_WELL_INSET, hw * 0.40)
 	var well_top: float = deck_bottom - 4.5
 	var well_bottom: float = deck_bottom - 0.8
-	_set_rounded_rect_geometry(
+	var well_corner_cut: float = minf(6.0, hw * 0.08)
+	_set_chamfered_pad_geometry(
 		_energy_well,
 		-hw + well_inset,
 		well_top,
 		hw - well_inset,
 		well_bottom,
-		maxf((well_bottom - well_top) * 0.5, 1.0)
+		well_corner_cut,
+		well_corner_cut,
+		1.15
 	)
 	_energy_well.color = ENERGY_WELL_COLOR
 
@@ -275,13 +285,16 @@ func _apply_geometry() -> void:
 		(well_bottom - well_top - EDGE_HEIGHT) * 0.5,
 		0.0
 	)
-	_set_rounded_rect_geometry(
+	var edge_corner_cut: float = minf(5.0, hw * 0.06)
+	_set_chamfered_pad_geometry(
 		_neon_edge,
 		-hw + edge_inset,
 		edge_top,
 		hw - edge_inset,
 		edge_top + EDGE_HEIGHT,
-		EDGE_HEIGHT * 0.5
+		edge_corner_cut,
+		edge_corner_cut,
+		0.95
 	)
 	_neon_edge.color = NEON_COLOR
 	_neon_edge.set_instance_shader_parameter(
@@ -301,6 +314,42 @@ func _apply_geometry() -> void:
 			height
 		)
 
+
+func _set_chamfered_pad_geometry(
+	node: Polygon2D,
+	left: float,
+	top: float,
+	right: float,
+	bottom: float,
+	top_cut_x: float,
+	bottom_cut_x: float,
+	vertical_bevel: float
+) -> void:
+	var safe_width: float = maxf(right - left, 1.0)
+	var safe_height: float = maxf(bottom - top, 1.0)
+	var horizontal_limit: float = safe_width * 0.32
+	var top_cut: float = clampf(top_cut_x, 0.0, horizontal_limit)
+	var bottom_cut: float = clampf(bottom_cut_x, 0.0, horizontal_limit)
+	var bevel_y: float = clampf(vertical_bevel, 0.0, safe_height * 0.42)
+
+	node.polygon = PackedVector2Array([
+		Vector2(left + top_cut, top),
+		Vector2(right - top_cut, top),
+		Vector2(right, top + bevel_y),
+		Vector2(right, bottom - bevel_y),
+		Vector2(right - bottom_cut, bottom),
+		Vector2(left + bottom_cut, bottom),
+		Vector2(left, bottom - bevel_y),
+		Vector2(left, top + bevel_y)
+	])
+
+	var polygon_uv := PackedVector2Array()
+	for point in node.polygon:
+		polygon_uv.append(Vector2(
+			inverse_lerp(left, right, point.x),
+			inverse_lerp(top, bottom, point.y)
+		))
+	node.uv = polygon_uv
 
 func _set_rounded_rect_geometry(
 	node: Polygon2D,
