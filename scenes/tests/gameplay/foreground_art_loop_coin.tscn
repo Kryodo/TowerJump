@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tests/foreground_art/loop_coin.gd" id="1_coin"]
+[ext_resource type="Script" path="res://scripts/tests/foreground_art/coin_illustration.gd" id="2_art"]
+
+[node name="LoopCoin" type="Area2D"]
+collision_layer = 0
+collision_mask = 1
+script = ExtResource("1_coin")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="Artwork" type="Node2D" parent="."]
+scale = Vector2(0.82, 0.82)
+script = ExtResource("2_art")

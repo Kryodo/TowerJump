@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/tests/gameplay/foreground_art_direction_prototype.gd" id="1_root"]
-[ext_resource type="Script" path="res://scripts/tests/foreground_art/platform_illustration.gd" id="2_platform_art"]
-[ext_resource type="Script" path="res://scripts/tests/foreground_art/coin_illustration.gd" id="3_coin_art"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/ball.tscn" id="4_ball"]
 [ext_resource type="Texture2D" path="res://assets/particles/ambient_mote.svg" id="5_ambient_mote"]
 
@@ -129,27 +127,33 @@ preprocess = 8.0
 visibility_rect = Rect2(-520, -900, 1040, 1800)
 process_material = SubResource("ParticleProcessMaterial_ambient_mote_highlights")
 
-[node name="SecondaryPlatform" type="Node2D" parent="."]
-position = Vector2(250, 1055)
-z_index = -1
-script = ExtResource("2_platform_art")
-platform_width = 258.0
-
-[node name="MainPlatform" type="Node2D" parent="."]
-position = Vector2(360, 825)
-script = ExtResource("2_platform_art")
-platform_width = 390.0
-
-[node name="Coin" type="Node2D" parent="."]
-position = Vector2(510, 765)
-rotation = -0.12
-z_index = 4
-script = ExtResource("3_coin_art")
-coin_radius = 28.0
-
 [node name="Ball" parent="." instance=ExtResource("4_ball")]
-position = Vector2(330, 590)
+position = Vector2(360, 640)
 z_index = 6
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="StatusLabel" type="Label" parent="HUD"]
+offset_left = 22.0
+offset_top = 24.0
+offset_right = 540.0
+offset_bottom = 64.0
+theme_override_colors/font_color = Color(0.9, 0.88, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.02, 0.1, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 24
+text = "HEIGHT  0000     TOKENS  00"
+
+[node name="HintLabel" type="Label" parent="HUD"]
+offset_left = 22.0
+offset_top = 69.0
+offset_right = 690.0
+offset_bottom = 104.0
+theme_override_colors/font_color = Color(0.55, 0.68, 0.8, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.08, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 16
+text = "← / →  STEER     LAND ON EACH DECK     R  RESET"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_dark_world")

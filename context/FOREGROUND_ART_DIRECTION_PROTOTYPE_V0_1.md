@@ -1,32 +1,33 @@
-# Foreground Art Direction Prototype v0.1
+# Foreground Art Direction Prototype v0.2 — Playable Loop Slice
 
 Branch: \`experiment/cartoon-arcade-foreground-art-v0.1\`
 
-## Purpose
+## Open and play
 
-A dedicated, visual-only Godot drawing study for TowerJump's foreground objects. This is the first attempt to establish a coherent illustrated arcade language through geometry and layered colour planes drawn directly by Godot, rather than by continuing to tune the existing production shaders.
+Open \`scenes/tests/gameplay/foreground_art_direction_prototype.tscn\` in Godot 4.7.2 and use **Run Current Scene (F6)**.
 
-## Open and run
+- Desktop: use Left / Right arrow keys to steer.
+- Mobile: use the existing touch-zone controls.
+- Land on the next platform; the layout recycles platforms above the camera.
+- Press R to reset the slice.
 
-Open \`scenes/tests/gameplay/foreground_art_direction_prototype.tscn\` in Godot 4.7.2 and use **Run Current Scene (F6)**. The project's configured main scene is not changed.
+## What changed in v0.2
 
-## What is in the study
+The previous saucer-like silhouette has been replaced with a recognizable platform profile: broad flat horizontal deck, visible front-facing fascia, shallow top bevel and a solid, slightly rounded rectangular footprint. It is deliberately less domed and has no circular edge rails.
 
-- **Platform:** authored cubic contours, a slightly exaggerated rounded silhouette, dark plum contour, distinct front fascia, raised deck rim, broad painted light/shadow planes and restrained cyan/peach edge accents. The same script is shown at two widths to test whether the design survives resizing.
-- **Orb and trail:** the existing production \`scenes/gameplay/ball.tscn\` is instanced without editing its texture, shader, swirl, rim aura or trail implementation. Physics is paused in the preview and a static trail path is supplied only to make the existing feathered ribbon visible for inspection.
-- **Coin:** a test-only embossed token built from circles, arcs and polygonal light/shadow planes. Production coin logic and resources are not changed.
-- **Environment:** the preview repeats the gameplay scene's deep navy background, ambient mote emitters and WorldEnvironment glow settings. It does not add scenery, platforms-as-islands, hazards or environmental props.
+The scene is now playable:
+- It instances the actual production \`scenes/gameplay/ball.tscn\`, retaining ball movement, the purple swirl, rim aura and existing feathered trail.
+- It uses dedicated test-only \`StaticBody2D\` platforms with one-way rectangle collision shapes aligned to the drawn deck.
+- Ten platforms form the initial jump route, with spacing kept below the production ball's approximate 400 px maximum jump height.
+- Platforms recycle above the camera to create an endless loop.
+- The camera follows upward only, as in the actual game.
+- Test coins are collectible and respawn with recycled platform routes.
+- The background, ambient motes and glow settings remain matched to the established dark navy game atmosphere.
 
 ## Boundaries
 
-All new code is under \`scripts/tests/foreground_art/\` or the test-scene path. No production gameplay scene, production platform/coin/ball script, shader, asset, physics, resonance field or environment resource is modified. This is an art-direction prototype, not a production replacement.
+All gameplay changes are test-only. Production ball scene/script, platform system, coin system, main scene, shaders, resonance field and environment resources are not edited. This slice is intended to judge the platform artwork while actually jumping, not to replace the production platform implementation.
 
-## Evaluation points
+## Validation status
 
-1. Does the platform read as a tangible, slightly exaggerated illustrated arcade object rather than a geometric slab or glowing panel?
-2. Do the top deck, raised rim and fascia read as deliberately designed form layers?
-3. Does the gold token share the same contour and colour-plane language?
-4. Does the production orb still feel distinctive beside the newly drawn objects?
-5. Does the same platform language remain convincing at both widths?
-
-The scene has been authored against the repository structure, but it has not been opened or rendered in Godot by the assistant. Check parsing and the actual on-device/editor appearance before treating this as validated.
+Source has been authored and committed. The assistant cannot run Godot 4.7.2 here, so editor parsing, collision behavior and the visual result remain to be checked by running the scene locally.

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/tests/foreground_art/loop_platform_body.gd" id="1_body"]
+[ext_resource type="Script" path="res://scripts/tests/foreground_art/platform_illustration.gd" id="2_art"]
+
+[node name="IllustratedLoopPlatform" type="StaticBody2D"]
+script = ExtResource("1_body")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+
+[node name="Artwork" type="Node2D" parent="."]
+position = Vector2(0, 0)
+script = ExtResource("2_art")
