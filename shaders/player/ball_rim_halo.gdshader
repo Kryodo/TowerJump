@@ -13,7 +13,7 @@ uniform vec3 combo_tint = vec3(0.24, 1.02, 1.42);
 uniform float body_radius : hint_range(0.55, 0.90, 0.001) = 0.755;
 uniform vec2 trail_direction = vec2(0.0, 1.0);
 uniform float trail_emission_strength = 0.0;
-uniform vec3 trail_emission_color = vec3(0.86, 0.38, 1.18);
+uniform vec3 trail_emission_color = vec3(0.64, 0.28, 0.90);
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -28,23 +28,23 @@ void fragment() {
 	float flow = 0.5 + 0.5 * sin(angle * 3.0 - time * 0.72
 		+ sin(angle * 2.0 + time * 0.34));
 	float band = exp(-pow((d - body_radius * 1.02) / 0.08, 2.0));
-	float strength = (near_cloud * 0.11 + wide_cloud * 0.055 + inner_wrap * 0.04
-		+ band * 0.035)
-		* (0.86 + flow * 0.14)
+	float strength = (near_cloud * 0.075 + wide_cloud * 0.035 + inner_wrap * 0.025
+		+ band * 0.020)
+		* (0.88 + flow * 0.12)
 		* rim_breath
-		* (1.0 + clamp(landing_anticipation, 0.0, 1.0) * 0.18
-		+ clamp(landing_confirmation, 0.0, 1.0) * 0.36
-		+ combo_energy * 0.10);
-	strength = clamp(strength, 0.0, 0.26);
+		* (1.0 + clamp(landing_anticipation, 0.0, 1.0) * 0.14
+		+ clamp(landing_confirmation, 0.0, 1.0) * 0.28
+		+ combo_energy * 0.08);
+	strength = clamp(strength, 0.0, 0.18);
 
 	vec3 glow_color = palette_mode == 1
-		? vec3(0.48, 0.18, 0.86)
-		: vec3(0.025, 0.38, 0.86);
+		? vec3(0.34, 0.12, 0.66)
+		: vec3(0.018, 0.28, 0.66);
 	vec3 secondary_color = palette_mode == 1
-		? vec3(0.16, 0.64, 1.02)
-		: vec3(0.12, 0.72, 1.12);
+		? vec3(0.11, 0.43, 0.72)
+		: vec3(0.08, 0.52, 0.82);
 	vec3 color = mix(glow_color, secondary_color, flow * 0.30);
-	color += glow_color * band * 0.18;
+	color += glow_color * band * 0.12;
 	color = mix(color, combo_tint, combo_energy * 0.13);
 	color += combo_tint * combo_energy * wide_cloud * 0.05;
 
@@ -56,8 +56,8 @@ void fragment() {
 		* smoothstep(body_radius * 0.72, body_radius * 0.98, d);
 	float emission_strength = clamp(trail_emission_strength, 0.0, 1.0);
 	float linked_emission = emission_lobe * emission_edge * emission_strength;
-	color += trail_emission_color * linked_emission * 0.38;
-	strength = clamp(strength + linked_emission * 0.14, 0.0, 0.34);
+	color += trail_emission_color * linked_emission * 0.22;
+	strength = clamp(strength + linked_emission * 0.08, 0.0, 0.24);
 
 	COLOR = vec4(color, strength);
 }

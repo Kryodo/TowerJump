@@ -193,7 +193,7 @@ shader_parameter/combo_tint = Vector3(0.24, 1.02, 1.42)
 shader_parameter/body_radius = 0.755
 shader_parameter/trail_direction = Vector2(0, 1)
 shader_parameter/trail_emission_strength = 0.0
-shader_parameter/trail_emission_color = Vector3(0.86, 0.38, 1.18)
+shader_parameter/trail_emission_color = Vector3(0.64, 0.28, 0.90)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4dx81"]
 shader = ExtResource("2_f7cbr")
@@ -210,7 +210,7 @@ shader_parameter/combo_activation_flash = 0.0
 shader_parameter/streak_activation_flash = 0.0
 shader_parameter/trail_direction = Vector2(0, 1)
 shader_parameter/trail_emission_strength = 0.0
-shader_parameter/trail_emission_color = Vector3(0.86, 0.38, 1.18)
+shader_parameter/trail_emission_color = Vector3(0.64, 0.28, 0.90)
 
 [node name="Ball" type="CharacterBody2D" unique_id=1745057106]
 script = ExtResource("1_ball")

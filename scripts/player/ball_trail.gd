@@ -1596,8 +1596,8 @@ func _spawn_energy_filament_line(
 func _make_filament_gradient() -> Gradient:
 	var gradient := Gradient.new()
 	if visual_palette == 1:
-		gradient.set_color(0, Color(1.20, 0.82, 1.65, 0.92))
-		gradient.set_color(1, Color(0.58, 0.14, 1.25, 0.0))
+		gradient.set_color(0, Color(0.82, 0.56, 1.12, 0.82))
+		gradient.set_color(1, Color(0.42, 0.12, 0.78, 0.0))
 	else:
 		gradient.set_color(0, Color(0.62, 1.20, 1.70, 0.92))
 		gradient.set_color(1, Color(0.10, 0.42, 1.25, 0.0))
@@ -1868,14 +1868,14 @@ func _apply_visual_palette() -> void:
 	if visual_palette == 1:
 		# The trail now shares the orb's indigo-violet energy, with a luminous
 		# rose-lavender head and restrained cyan reflections through the volume.
-		energy_head = Color(0.78, 0.36, 1.15, 1.0)
-		energy_tail = Color(0.11, 0.022, 0.34, 1.0)
-		aura_head = Color(0.46, 0.20, 0.86, 0.86)
+		energy_head = Color(0.62, 0.30, 0.94, 1.0)
+		energy_tail = Color(0.12, 0.026, 0.32, 1.0)
+		aura_head = Color(0.38, 0.18, 0.76, 0.82)
 		aura_tail = Color(0.045, 0.012, 0.20, 0.0)
-		soft_particle_tint = Color(0.34, 0.38, 0.82, 0.64)
-		diamond_tint = Color(0.28, 0.74, 1.05, 0.84)
-		square_tint = Color(0.82, 0.30, 0.86, 0.78)
-		shard_tint = Color(0.88, 0.58, 1.12, 0.84)
+		soft_particle_tint = Color(0.28, 0.30, 0.68, 0.58)
+		diamond_tint = Color(0.24, 0.62, 0.92, 0.76)
+		square_tint = Color(0.70, 0.26, 0.76, 0.72)
+		shard_tint = Color(0.74, 0.50, 0.98, 0.78)
 	else:
 		energy_head = Color(0.72, 0.94, 1.0, 1.0)
 		energy_tail = Color(0.035, 0.16, 0.82, 1.0)
@@ -1888,7 +1888,7 @@ func _apply_visual_palette() -> void:
 
 	# The orb's trailing emission uses the exact luminous hue of the comet head,
 	# so the connection reads as one continuous energy source.
-	var orb_emission_color := Vector3(0.86, 0.38, 1.18) if visual_palette == 1 else Vector3(0.24, 0.78, 1.16)
+	var orb_emission_color := Vector3(0.64, 0.28, 0.90) if visual_palette == 1 else Vector3(0.18, 0.58, 0.92)
 
 	# Duplicate materials locally so palette changes don't mutate shared resources.
 	var orb_material := _ball_visual.material as ShaderMaterial
