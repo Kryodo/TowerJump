@@ -8,6 +8,9 @@ uniform float landing_confirmation = 0.0;
 uniform float combo_energy = 0.0;
 uniform vec3 combo_tint = vec3(0.24, 1.02, 1.42);
 uniform float body_radius : hint_range(0.55, 0.90, 0.001) = 0.755;
+uniform vec2 trail_direction = vec2(0.0, 1.0);
+uniform float trail_emission_strength = 0.0;
+uniform vec3 trail_emission_color = vec3(1.16, 0.42, 1.48);
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
@@ -40,5 +43,19 @@ void fragment() {
 	vec3 color = mix(glow_color, secondary_color, flow * 0.24);
 	color = mix(color, combo_tint, combo_energy * 0.13);
 	color += combo_tint * combo_energy * wide_cloud * 0.04;
+
+	// Match the orb's directional emission at the exact point where the trail
+	// leaves the silhouette, so the rim glow and trail share one bright origin.
+	vec2 emission_direction = normalize(trail_direction);
+	vec2 radial_direction = vec2(cos(angle), sin(angle));
+	float emission_alignment = dot(radial_direction, emission_direction);
+	float emission_lobe = exp(-pow((1.0 - emission_alignment) / 0.25, 2.0));
+	float emission_edge = exp(-pow(outside_distance / 0.19, 2.0))
+		* smoothstep(body_radius * 0.72, body_radius * 0.98, d);
+	float emission_strength = clamp(trail_emission_strength, 0.0, 1.0);
+	float linked_emission = emission_lobe * emission_edge * emission_strength;
+	color += trail_emission_color * linked_emission * 0.72;
+	strength = clamp(strength + linked_emission * 0.26, 0.0, 0.62);
+
 	COLOR = vec4(color, strength);
 }

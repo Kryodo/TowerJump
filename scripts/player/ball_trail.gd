@@ -1548,8 +1548,33 @@ func _update_particle_emitters(
 	movement: Vector2,
 	distance_from_trail: float
 ) -> void:
-	if distance_from_trail > 0.01 and distance_from_trail <= max_segment_distance:
+	var valid_movement: bool = (
+		distance_from_trail > 0.01
+		and distance_from_trail <= max_segment_distance
+	)
+	if valid_movement:
 		_last_emission_direction = -movement.normalized()
+
+	# Drive the orb and its rear halo from the same direction and motion
+	# sample used to position the real ribbon particles.
+	var local_direction: Vector2 = _ball_visual.to_local(
+		_ball_visual.global_position + _last_emission_direction
+	).normalized()
+	var emission_strength: float = (
+		clampf(distance_from_trail / 6.0, 0.0, 1.0)
+		if valid_movement
+		else 0.0
+	)
+
+	var orb_material := _ball_visual.material as ShaderMaterial
+	if orb_material != null:
+		orb_material.set_shader_parameter("trail_direction", local_direction)
+		orb_material.set_shader_parameter("trail_emission_strength", emission_strength)
+
+	var rim_material := _rim_aura.material as ShaderMaterial
+	if rim_material != null:
+		rim_material.set_shader_parameter("trail_direction", local_direction)
+		rim_material.set_shader_parameter("trail_emission_strength", emission_strength)
 
 	# Spawn geometric fragments from the back of the orb, not its centre, so
 	# they appear to break away from the comet tail rather than through the ball.
@@ -2062,11 +2087,18 @@ func _apply_visual_palette() -> void:
 		shard_tint = Color(0.62, 0.90, 1.30, 1.0)
 		contour_color = Color(0.20, 2.4, 5.8, 1.0)
 
+	# The orb's trailing emission uses the exact luminous hue of the comet head,
+	# so the connection reads as one continuous energy source.
+	var orb_emission_color := Vector3(1.16, 0.42, 1.48) if visual_palette == 1 else Vector3(0.30, 1.00, 1.60)
+
 	# Duplicate materials locally so palette changes don't mutate shared resources.
 	var orb_material := _ball_visual.material as ShaderMaterial
 	if orb_material != null:
 		orb_material = orb_material.duplicate() as ShaderMaterial
 		orb_material.set_shader_parameter("palette_mode", visual_palette)
+		orb_material.set_shader_parameter("trail_emission_color", orb_emission_color)
+		orb_material.set_shader_parameter("trail_direction", Vector2(0.0, 1.0))
+		orb_material.set_shader_parameter("trail_emission_strength", 0.0)
 		_ball_visual.material = orb_material
 
 	if _rim_aura != null:
@@ -2074,6 +2106,9 @@ func _apply_visual_palette() -> void:
 		if rim_aura_material != null:
 			rim_aura_material = rim_aura_material.duplicate() as ShaderMaterial
 			rim_aura_material.set_shader_parameter("palette_mode", visual_palette)
+			rim_aura_material.set_shader_parameter("trail_emission_color", orb_emission_color)
+			rim_aura_material.set_shader_parameter("trail_direction", Vector2(0.0, 1.0))
+			rim_aura_material.set_shader_parameter("trail_emission_strength", 0.0)
 			_rim_aura.material = rim_aura_material
 
 	if _unified_shape != null:
