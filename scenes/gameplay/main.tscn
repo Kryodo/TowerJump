@@ -15,6 +15,10 @@
 [ext_resource type="Script" uid="uid://b2obtnvyy6qaf" path="res://scripts/landing/landing_score_controller.gd" id="13_landing_score"]
 [ext_resource type="Script" uid="uid://n73f8sgf1mun" path="res://scripts/landing/landing_feedback_presenter.gd" id="14_landing_presenter"]
 [ext_resource type="Script" uid="uid://bfdgili2q8728" path="res://scripts/landing/landing_haptic_feedback.gd" id="15_landing_haptics"]
+[ext_resource type="Shader" path="res://shaders/background/cosmic_background.gdshader" id="16_cosmic_background"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_cosmic_background"]
+shader = ExtResource("16_cosmic_background")
 
 [sub_resource type="Gradient" id="Gradient_ambient_mote_palette"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -128,7 +132,8 @@ offset_left = 0.0
 offset_top = 0.0
 offset_right = 0.0
 offset_bottom = 0.0
-color = Color(0.007843138, 0.023529412, 0.050980393, 1)
+material = SubResource("ShaderMaterial_cosmic_background")
+color = Color(1, 1, 1, 1)
 
 [node name="AmbientMotes" type="GPUParticles2D" parent="GameCamera" unique_id=1267258197]
 z_index = -30
