@@ -55,7 +55,7 @@ void fragment() {
 	float sphere_depth = sqrt(max(1.0 - d * d, 0.0));
 
 	vec3 normal = normalize(vec3(p, sphere_depth));
-	vec3 light_direction = normalize(vec3(-0.46, -0.62, 0.64));
+	vec3 light_direction = normalize(vec3(-0.36, -0.44, 0.82));
 	float diffuse = max(dot(normal, light_direction), 0.0);
 
 	float landing_charge = clamp(landing_anticipation, 0.0, 1.0);
@@ -109,29 +109,29 @@ void fragment() {
 
 	// Three broad toon-light bands give the body a friendly illustrated volume.
 	// Wider, clearer toon bands make the shell read as a solid coloured object.
-	float shade_1 = smoothstep(0.035, 0.16, diffuse);
-	float shade_2 = smoothstep(0.39, 0.49, diffuse);
-	float shade_3 = smoothstep(0.73, 0.82, diffuse);
+	float shade_1 = smoothstep(0.035, 0.18, diffuse);
+	float shade_2 = smoothstep(0.37, 0.53, diffuse);
+	float shade_3 = smoothstep(0.69, 0.85, diffuse);
 	vec3 color = mix(shell_shadow, shell_base, shade_1 * 0.98);
 	color = mix(color, shell_mid, shade_2 * 0.92);
-	color = mix(color, shell_light, shade_3 * 0.62);
+	color = mix(color, shell_light, shade_3 * 0.70);
 
 	// A dark coloured edge gives the mascot a readable illustrated silhouette.
 	float ink_rim = smoothstep(0.78, 0.96, d);
-	color = mix(color, ink_color, ink_rim * 0.46);
+	color = mix(color, ink_color, ink_rim * 0.34);
 	float rim_band = exp(-pow((d - 0.865) / 0.075, 2.0));
 	color += rim_color * rim_band * (0.050 + rim_breath * 0.012);
 
 	// Oversized playful enamel highlights: one broad soft patch and two crisp
 	// glints, deliberately more graphic than a realistic glass reflection.
 	// A broad, soft-edged painted highlight replaces the glassy multi-glint look.
-	float gloss_patch_distance = length((p - vec2(-0.34, -0.39)) / vec2(0.48, 0.31));
-	float gloss_patch = 1.0 - smoothstep(0.58, 1.0, gloss_patch_distance);
-	float gloss_dash = exp(-pow((p.y + 0.66 + p.x * 0.12) / 0.060, 2.0))
+	float gloss_patch_distance = length((p - vec2(-0.34, -0.39)) / vec2(0.54, 0.39));
+	float gloss_patch = 1.0 - smoothstep(0.54, 1.04, gloss_patch_distance);
+	float gloss_dash = exp(-pow((p.y + 0.66 + p.x * 0.12) / 0.064, 2.0))
 		* smoothstep(-0.82, -0.54, p.x)
 		* (1.0 - smoothstep(-0.12, 0.18, p.x));
-	color += shell_gloss * gloss_patch * 0.20;
-	color += shell_gloss * gloss_dash * 0.16;
+	color += shell_gloss * gloss_patch * 0.24;
+	color += shell_gloss * gloss_dash * 0.10;
 
 	// Two broad spiral currents move through the body like colourful liquid
 	// ribbons. Their shapes are deliberately chunky and easy to read.
