@@ -2065,17 +2065,17 @@ func _apply_visual_palette() -> void:
 	var contour_color: Color
 
 	if visual_palette == 1:
-		# Violet-magenta energy grows from the orb and deepens into indigo.
-		# Cyan and pink remain as restrained particle and contour accents.
-		energy_head = Color(0.82, 0.34, 1.16, 1.0)
-		energy_tail = Color(0.14, 0.025, 0.42, 1.0)
-		aura_head = Color(0.48, 0.14, 0.92, 1.0)
-		aura_tail = Color(0.055, 0.012, 0.22, 1.0)
-		soft_particle_tint = Color(0.38, 0.46, 0.98, 0.76)
-		diamond_tint = Color(0.30, 0.92, 1.42, 1.0)
-		square_tint = Color(1.05, 0.32, 0.92, 0.96)
-		shard_tint = Color(1.12, 0.72, 1.34, 1.0)
-		contour_color = Color(1.85, 0.66, 3.45, 1.0)
+		# The trail now shares the orb's indigo-violet energy, with a luminous
+		# rose-lavender head and restrained cyan reflections through the volume.
+		energy_head = Color(1.02, 0.50, 1.48, 1.0)
+		energy_tail = Color(0.12, 0.022, 0.38, 1.0)
+		aura_head = Color(0.58, 0.22, 1.02, 0.94)
+		aura_tail = Color(0.045, 0.012, 0.20, 0.0)
+		soft_particle_tint = Color(0.48, 0.54, 1.08, 0.70)
+		diamond_tint = Color(0.34, 0.94, 1.38, 0.92)
+		square_tint = Color(1.02, 0.38, 1.02, 0.88)
+		shard_tint = Color(1.02, 0.70, 1.38, 0.94)
+		contour_color = Color(1.65, 0.82, 3.15, 0.92)
 	else:
 		energy_head = Color(0.72, 0.94, 1.0, 1.0)
 		energy_tail = Color(0.035, 0.16, 0.82, 1.0)
