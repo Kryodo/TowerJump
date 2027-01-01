@@ -155,7 +155,7 @@ void fragment() {
 	// Keep the orb-side of the ribbon bright and saturated, then let its energy
 	// disperse gradually into a cooler, translucent tail.
 	float head_presence = 1.0 - smoothstep(0.72, 1.0, along);
-	float tail_fade = 1.0 - smoothstep(0.78, 1.0, along);
+	float tail_fade = 1.0 - smoothstep(0.69, 0.97, along);
 	float head_bloom = 1.0 + (1.0 - smoothstep(0.0, 0.30, along)) * 0.18;
 	body_color *= head_bloom;
 	body_color = mix(body_color, combo_tint, combo_energy * (0.08 + broad_current * 0.12));
