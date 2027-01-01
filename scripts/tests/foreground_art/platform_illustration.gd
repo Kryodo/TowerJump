@@ -51,16 +51,17 @@ func _draw_front_fascia(width: float) -> void:
 	var fascia := _build_front_fascia_shape(width)
 	draw_colored_polygon(fascia, FASCIA_BASE)
 
+	# One monotonic contour keeps the lower painted facet simple and
+	# triangulatable: left shoulder -> center low point -> right shoulder.
+	# The previous inset zig-zag crossed the upper edge near the center.
 	var lower_plane := PackedVector2Array([
 		Vector2(-half_width + width * 0.20, 13.0),
 		Vector2(-half_width + width * 0.25, 21.0),
-		Vector2(-half_width + width * 0.36, 26.0),
-		Vector2(half_width - width * 0.36, 26.0),
+		Vector2(-width * 0.12, 27.0),
+		Vector2(0.0, 29.0),
+		Vector2(width * 0.12, 27.0),
 		Vector2(half_width - width * 0.25, 21.0),
 		Vector2(half_width - width * 0.20, 13.0),
-		Vector2(half_width - width * 0.23, 22.0),
-		Vector2(0.0, 29.0),
-		Vector2(-half_width + width * 0.23, 22.0),
 	])
 	draw_colored_polygon(lower_plane, FASCIA_SHADOW)
 
