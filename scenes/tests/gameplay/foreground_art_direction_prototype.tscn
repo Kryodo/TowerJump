@@ -153,7 +153,7 @@ theme_override_colors/font_color = Color(0.55, 0.68, 0.8, 1)
 theme_override_colors/font_outline_color = Color(0.04, 0.02, 0.08, 1)
 theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 16
-text = "← / →  STEER     LAND ON EACH DECK     R  RESET"
+text = "← / → OR TOUCH SIDES  STEER     LAND ON EACH DECK     R  RESET"
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_dark_world")

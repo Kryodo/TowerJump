@@ -18,7 +18,7 @@ The previous saucer-like silhouette has been replaced with a recognizable platfo
 The scene is now playable:
 - It instances the actual production \`scenes/gameplay/ball.tscn\`, retaining ball movement, the purple swirl, rim aura and existing feathered trail.
 - It uses dedicated test-only \`StaticBody2D\` platforms with one-way rectangle collision shapes aligned to the drawn deck.
-- Ten platforms form the initial jump route, with spacing kept below the production ball's approximate 400 px maximum jump height.
+- Ten platforms form the initial jump route. The first gap is 275 px; subsequent gaps are 232 px, all below the production ball's approximate 400 px maximum jump height.
 - Platforms recycle above the camera to create an endless loop.
 - The camera follows upward only, as in the actual game.
 - Test coins are collectible and respawn with recycled platform routes.

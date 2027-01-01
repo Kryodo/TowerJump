@@ -11,6 +11,7 @@ const COIN_SCENE := preload(
 )
 
 const INITIAL_PLATFORM_Y: float = 850.0
+const FIRST_PLATFORM_GAP: float = 275.0
 const PLATFORM_GAP: float = 232.0
 const RECYCLE_BELOW_CAMERA: float = 780.0
 const CAMERA_LOOK_AHEAD: float = 180.0
@@ -88,7 +89,10 @@ func _reset_slice() -> void:
 	for index in range(INITIAL_X.size()):
 		var platform := PLATFORM_SCENE.instantiate() as StaticBody2D
 		add_child(platform)
-		var platform_y: float = INITIAL_PLATFORM_Y - float(index) * PLATFORM_GAP
+		var vertical_offset: float = 0.0
+		if index > 0:
+			vertical_offset = FIRST_PLATFORM_GAP + float(index - 1) * PLATFORM_GAP
+		var platform_y: float = INITIAL_PLATFORM_Y - vertical_offset
 		var platform_x: float = float(INITIAL_X[index])
 		var platform_width: float = float(INITIAL_WIDTHS[index])
 		platform.call(
@@ -159,9 +163,10 @@ func _spawn_coin_for_route_index(platform: StaticBody2D, route_index: int) -> vo
 
 	var next_x: float = _route_x(route_index + 1)
 	var platform_x: float = platform.global_position.x
+	var gap_above: float = FIRST_PLATFORM_GAP if route_index == 0 else PLATFORM_GAP
 	var coin_position := Vector2(
 		clampf(lerpf(platform_x, next_x, 0.52), 58.0, 662.0),
-		platform.global_position.y - PLATFORM_GAP * 0.52
+		platform.global_position.y - gap_above * 0.52
 	)
 
 	var coin := COIN_SCENE.instantiate() as Area2D
