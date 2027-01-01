@@ -10,7 +10,7 @@ extends Node2D
 @export var max_points: int = 27
 @export var min_distance: float = 2.0
 @export var max_segment_distance: float = 120.0
-@export_range(0.0, 40.0, 1.0) var trail_head_offset: float = 28.0
+@export_range(0.0, 48.0, 1.0) var trail_head_offset: float = 34.0
 
 const TRAIL_CURVE_SUBDIVISIONS: int = 3
 const ATTACHMENT_WIDTH_CURVE_RESAMPLES: int = 48
@@ -38,7 +38,7 @@ var _particle_emitters: Array[GPUParticles2D] = []
 var _previous_ball_position: Vector2 = Vector2.ZERO
 var _trail_time: float = 0.0
 var _last_emission_direction: Vector2 = Vector2.DOWN
-var _ball_surface_radius: float = 29.9
+var _ball_surface_radius: float = 35.9
 var _ball_visual_rest_scale: Vector2 = Vector2.ONE
 var _trail_aura_authored_width_curve: Curve
 var _trail_aura_attachment_width_curve: Curve

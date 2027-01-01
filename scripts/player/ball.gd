@@ -5,7 +5,7 @@ extends CharacterBody2D
 ## - Horizontale Steuerung über Touch-Zonen (linke/rechte Bildschirmhälfte)
 ## - Screen-Wrap an den seitlichen Bildschirmrändern
 
-@export var radius: float = 30.0            ## Radius für Kreis-Placeholder UND Kollisionsform (einzige Quelle)
+@export var radius: float = 36.0            ## Radius für Kreis-Placeholder UND Kollisionsform (einzige Quelle)
 @export var gravity: float = 1800.0         ## Fallbeschleunigung (px/s^2)
 @export var jump_velocity: float = -1200.0  ## Vertikale Sprunggeschwindigkeit (negativ = nach oben)
 @export_category("Horizontal Movement")

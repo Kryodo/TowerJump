@@ -37,6 +37,14 @@ This is a gameplay-facing experiment. No test scene or concept-only preview scen
 - Strengthen the dark silhouette slightly and broaden the enamel highlight.
 - Reduce the tiny luminous tracing around the internal currents so the swirls read more like broad inlaid colour forms.
 
+### Player orb — gameplay-scale presence
+
+- Increase the physical radius from 30 to 36 world units (60 to 72 units in diameter, +20%) so the character reads more clearly at ordinary gameplay scale.
+- Scale the 128×128 alpha-mask sprite, its outer rim aura and the quality ring proportionally; keep the same mask because the surface colour and swirl are generated in UV space by the shader.
+- Keep the existing squash-and-stretch, movement forces and shader-driven colour pattern intact.
+- The collision circle is generated from `ball.radius`; landing contact guidance and screen-wrap margins already read that same value.
+- Update the trail's surface-radius fallback and rear attachment/emission offset to match the enlarged orb. Its measured attachment path continues to use the actual scaled mask boundary.
+
 ### Trail — one light purple ribbon
 
 - Keep the existing sampled trail path, attachment, taper curve, landing pulses and activation feedback.
@@ -53,8 +61,11 @@ This is a gameplay-facing experiment. No test scene or concept-only preview scen
 
 ## Scope
 
-Production-facing visual resources changed:
+Production-facing resources changed:
 - scenes/gameplay/ball.tscn
+- scripts/player/ball.gd
+- scripts/player/ball_trail.gd
+- scripts/landing/quality_ring_indicator.gd
 - scripts/platform/platform.gd
 - scripts/economy/coin.gd
 - shaders/platform/platform.gdshader
@@ -62,7 +73,7 @@ Production-facing visual resources changed:
 - shaders/player/ball.gdshader
 - shaders/player/unified_comet.gdshader
 
-No production environment, camera, physics, collision sizing, spawning, pooling, scoring, or reward logic is intentionally changed.
+The player radius and collision circle are intentionally enlarged in this follow-up. Landing guidance and screen-wrap margins already derive from the same radius. Platform collision geometry, jump forces, camera framing, environment, spawning, pooling, scoring rules and rewards remain unchanged.
 
 ## Validation
 

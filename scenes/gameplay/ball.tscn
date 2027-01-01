@@ -285,15 +285,16 @@ process_material = SubResource("ParticleProcessMaterial_comet_fragments")
 [node name="RimAura" type="Sprite2D" parent="." unique_id=1697793800]
 z_index = -1
 material = SubResource("ShaderMaterial_rim_halo")
-scale = Vector2(0.62, 0.62)
+scale = Vector2(0.744, 0.744)
 texture = ExtResource("3_f7cbr")
 
 [node name="Visual" type="Sprite2D" parent="." unique_id=213819786]
 material = SubResource("ShaderMaterial_4dx81")
-scale = Vector2(0.468, 0.468)
+scale = Vector2(0.5625, 0.5625)
 texture = ExtResource("3_f7cbr")
 
 [node name="QualityRingIndicator" type="Node2D" parent="." unique_id=2012236888]
+scale = Vector2(1.2, 1.2)
 script = ExtResource("11_quality_ring")
 
 [node name="RespawnMaterialization" type="Node2D" parent="." unique_id=309548092]
