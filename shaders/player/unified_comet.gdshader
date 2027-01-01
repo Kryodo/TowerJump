@@ -1,11 +1,13 @@
 shader_type canvas_item;
 
-// A single, light purple arcade ribbon. Broad colour planes and one soft
-// travelling sheen keep it expressive without a layered gel or glass look.
+// Simple purple arcade energy trail.
+// One continuous feather-light energy ribbon, with soft internal flow,
+// rounded depth, translucent shoulders and a luminous head that dissolves to a fine tip.
+
 uniform int palette_mode = 0;
 uniform float fragment_alpha_boost = 1.0;
 uniform float flow_speed = 0.9;
-uniform float surface_flow_strength : hint_range(0.0, 0.5) = 0.12;
+uniform float surface_flow_strength : hint_range(0.0, 0.5) = 0.22;
 uniform float pulse_progress = -1.0;
 uniform float pulse_strength = 0.0;
 uniform float jump_boost_progress = -1.0;
@@ -15,6 +17,32 @@ uniform float landing_kick_strength = 0.0;
 uniform float combo_energy = 0.0;
 uniform vec3 combo_tint = vec3(0.24, 1.02, 1.42);
 
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+
+float noise2(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float a = hash21(i);
+	float b = hash21(i + vec2(1.0, 0.0));
+	float c = hash21(i + vec2(0.0, 1.0));
+	float d = hash21(i + vec2(1.0, 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float fbm2(vec2 p) {
+	float value = noise2(p) * 0.5;
+	p *= 2.0;
+	value += noise2(p) * 0.25;
+	p *= 2.0;
+	value += noise2(p) * 0.125;
+	return value;
+}
+
 void fragment() {
 	vec4 authored_line_color = COLOR;
 	float along = clamp(UV.x, 0.0, 1.0);
@@ -23,9 +51,26 @@ void fragment() {
 	float side = abs(signed_side);
 	float time = TIME * flow_speed * (1.0 + combo_energy * 0.35);
 
-	// Rounded cross-section: a soft silhouette with a slightly shaded edge.
+	// A rounded, symmetrical cross-section keeps the trail airy but dimensional.
 	float depth = sqrt(max(1.0 - signed_side * signed_side, 0.0));
-	float side_shadow = smoothstep(0.54, 1.0, side);
+	float body_light = 0.62 + depth * 0.38;
+	float edge_shadow = 1.0 - smoothstep(0.16, 0.88, depth);
+
+	// One broad liquid field drifts along the ribbon. It creates a soft central
+	// current rather than several competing stripes or separate filaments.
+	vec2 field_uv = vec2(
+		along * 4.2 - time * 0.48,
+		signed_side * 2.1 + sin(along * 4.0 - time * 0.28) * 0.32
+	);
+	float cloud = fbm2(field_uv);
+	float soft_cloud = smoothstep(0.22, 0.82, cloud);
+	float secondary_cloud = fbm2(field_uv * 1.55 + vec2(-time * 0.18, time * 0.12));
+	float current = 0.5 + 0.5 * sin(
+		along * 6.2 - time * 1.35 + sin(along * 2.8 + time * 0.32)
+	);
+	float center_sheen = exp(-pow((
+		signed_side - 0.08 * sin(along * 3.5 - time * 0.32)
+	) / 0.32, 2.0));
 
 	vec3 head_color;
 	vec3 tail_color;
@@ -33,11 +78,12 @@ void fragment() {
 	vec3 shadow_color;
 	vec3 pulse_color;
 	if (palette_mode == 1) {
-		head_color = vec3(0.68, 0.22, 1.12);
-		tail_color = vec3(0.12, 0.018, 0.38);
-		light_color = vec3(1.12, 0.55, 1.50);
-		shadow_color = vec3(0.055, 0.012, 0.22);
-		pulse_color = vec3(0.34, 1.12, 1.72);
+		// The purple current grows directly from the orb and deepens to indigo.
+		head_color = vec3(0.72, 0.25, 1.22);
+		tail_color = vec3(0.15, 0.025, 0.46);
+		light_color = vec3(1.22, 0.48, 1.60);
+		shadow_color = vec3(0.075, 0.018, 0.25);
+		pulse_color = vec3(0.34, 1.16, 1.72);
 	} else {
 		head_color = vec3(0.05, 0.40, 1.08);
 		tail_color = vec3(0.006, 0.055, 0.34);
@@ -46,28 +92,30 @@ void fragment() {
 		pulse_color = vec3(0.72, 1.48, 2.05);
 	}
 
-	vec3 travel_color = mix(head_color, tail_color, smoothstep(0.08, 0.98, along));
-	vec3 body_color = mix(shadow_color, travel_color, 0.86);
-	body_color *= mix(0.60, 1.0, depth);
-	body_color = mix(body_color, shadow_color, side_shadow * 0.18);
+	vec3 base_color = mix(head_color, tail_color, smoothstep(0.10, 0.98, along));
+	vec3 body_color = mix(shadow_color, base_color, 0.76);
+	body_color *= body_light;
+	body_color = mix(body_color, shadow_color, edge_shadow * 0.20);
 
-	// One broad highlight drifts through the ribbon. It defines its volume
-	// without splitting it into competing stripes or noisy surface patterns.
-	float center_sheen = exp(-pow((
-		signed_side - 0.10 * sin(along * 4.8 - time * 0.42)
-	) / 0.43, 2.0));
-	float sheen_motion = 0.88 + 0.12 * sin(along * 5.2 - time * 0.64);
-	float sheen_strength = center_sheen * sheen_motion * surface_flow_strength;
-	body_color = mix(body_color, light_color, clamp(sheen_strength, 0.0, 0.28));
-	body_color += light_color * center_sheen * 0.035;
+	float cloud_light = clamp(
+		soft_cloud * 0.28
+		+ secondary_cloud * 0.12
+		+ center_sheen * surface_flow_strength
+		+ current * 0.07,
+		0.0,
+		0.62
+	);
+	body_color = mix(body_color, light_color, cloud_light);
+	body_color += light_color * center_sheen * soft_cloud * 0.14;
 
-	// A restrained shoulder tint helps the ribbon roll in space, not read as
-	// a flat gradient or a hard tubular outline.
-	float shoulder_sheen = exp(-pow((side - 0.78) / 0.22, 2.0));
-	body_color += light_color * shoulder_sheen * 0.035;
+	// A restrained, symmetrical shoulder sheen adds depth without outlining
+	// the whole trail or making it read like a hard glass tube.
+	float shoulder_sheen = exp(-pow((side - 0.78) / 0.14, 2.0));
+	float sheen_motion = 0.72 + 0.28 * sin(along * 6.8 - time * 0.62 + cloud * 2.0);
+	body_color += light_color * shoulder_sheen * sheen_motion * 0.10;
 
-	body_color = mix(body_color, combo_tint, combo_energy * 0.12);
-	body_color += combo_tint * center_sheen * combo_energy * 0.035;
+	body_color = mix(body_color, combo_tint, combo_energy * (0.10 + current * 0.11));
+	body_color += combo_tint * combo_energy * center_sheen * 0.045;
 
 	float pulse_gate = step(0.0, pulse_progress);
 	float pulse_front = exp(-pow((along - pulse_progress) / 0.075, 2.0))
@@ -93,16 +141,21 @@ void fragment() {
 		pulse_front * 0.12 + boost_front * 0.16 + landing_front * 0.12 + wake * 0.07
 	);
 
-	float soft_membrane = smoothstep(0.0, 0.15, across)
-		* (1.0 - smoothstep(0.85, 1.0, across));
-	float head_to_tail_alpha = mix(0.70, 0.12, smoothstep(0.04, 0.96, along));
-	float tail_fade = 1.0 - smoothstep(0.80, 1.0, along);
+	// Soft opacity across the rounded body and a gradual fade into its existing
+	// zero-width tip. The authored gradient still provides the orb-side bloom.
+	float soft_membrane = smoothstep(0.0, 0.12, across)
+		* (1.0 - smoothstep(0.88, 1.0, across));
+	float head_to_tail_alpha = mix(0.62, 0.10, smoothstep(0.04, 0.97, along));
+	float tail_fade = 1.0 - smoothstep(0.82, 1.0, along);
 	float authored_opacity = clamp(authored_line_color.a / 0.46, 0.0, 1.0);
-	float alpha = head_to_tail_alpha * soft_membrane * tail_fade
+	float alpha = head_to_tail_alpha
+		* soft_membrane
+		* (0.78 + soft_cloud * 0.18 + secondary_cloud * 0.08)
+		* tail_fade
 		* mix(0.82, 1.0, authored_opacity);
 	alpha += (pulse_front * 0.08 + boost_front * 0.10 + landing_front * 0.08)
 		* tail_fade * soft_membrane;
-	alpha = clamp(alpha * fragment_alpha_boost, 0.0, 0.88);
+	alpha = clamp(alpha * fragment_alpha_boost, 0.0, 0.90);
 
 	COLOR = vec4(body_color, alpha);
 }

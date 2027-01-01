@@ -1,25 +1,30 @@
 extends Area2D
-## Reusable, stylized energy token. Gameplay pooling and collection remain
-## independent from this lightweight drawn visual.
+## Wiederverwendbare Münze (Area2D) mit Kreis-Platzhalter-Visual, analog zu Ball/
+## Plattform per _draw() gezeichnet (kein Sprite-Asset nötig).
+##
+## Pooling: der CoinSpawner erzeugt Instanzen genau EINMAL. spawn_as() platziert
+## einen Coin (aus dem Pool) an einer neuen Stelle und macht ihn einsammelbar,
+## deactivate() parkt ihn unsichtbar/ohne Kollision für die spätere Wiederverwendung.
+##
+## Berührt der Ball die Münze, spielt _collect() einen kurzen Scale-Pop + Fade,
+## ruft GameManager.add_coins(1) auf und blendet die Münze aus. Sie bleibt danach
+## an Ort und Stelle liegen (unsichtbar), bis der CoinSpawner sie regulär als
+## außerhalb des Kamera-Sichtbereichs erkennt und für die Wiederverwendung freigibt -
+## analog zum Recycling-Verhalten brüchiger Plattformen (siehe platform.gd).
 
 @export var radius: float = 14.0
-@export var coin_color: Color = Color("#F6AD68")
-@export var coin_outline_color: Color = Color("#3A1D58")
-@export var coin_shine_color: Color = Color("#FFF0C4")
+@export var coin_color: Color = Color(1.0, 0.84, 0.15, 1.0)
+@export var coin_outline_color: Color = Color(0.75, 0.55, 0.05, 1.0)
+@export var coin_shine_color: Color = Color(1.0, 0.95, 0.6, 1.0)
 
-@export_group("Collection Effect")
+@export_group("Einsammel-Effekt")
 @export var collect_pop_scale: float = 1.4
 @export var collect_duration: float = 0.25
-
-const TOKEN_SHADOW_COLOR := Color("#211137")
-const TOKEN_FACE_SHADE := Color("#D87973")
-const TOKEN_ICON_COLOR := Color("#70439A")
 
 var _is_active: bool = false
 var _is_collected: bool = false
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
-
 
 func _ready() -> void:
 	var shape := CircleShape2D.new()
@@ -28,77 +33,15 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	deactivate()
 
-
 func _draw() -> void:
-	# A compact medallion silhouette gives the collectible a little depth.
-	draw_colored_polygon(
-		_token_polygon(radius + 0.6, Vector2(0.0, 2.0)),
-		TOKEN_SHADOW_COLOR
-	)
-	draw_colored_polygon(_token_polygon(radius), coin_outline_color)
-	draw_colored_polygon(_token_polygon(radius - 2.0), coin_color)
-
-	# Two broad colour planes create a simple illustrated enamel face.
-	var lower_plane := PackedVector2Array([
-		Vector2(-radius * 0.62, radius * 0.04),
-		Vector2(radius * 0.62, radius * 0.04),
-		Vector2(radius * 0.46, radius * 0.58),
-		Vector2(-radius * 0.46, radius * 0.58)
-	])
-	draw_colored_polygon(lower_plane, TOKEN_FACE_SHADE)
-
-	var upper_highlight := PackedVector2Array([
-		Vector2(-radius * 0.64, -radius * 0.40),
-		Vector2(-radius * 0.16, -radius * 0.61),
-		Vector2(radius * 0.12, -radius * 0.39),
-		Vector2(-radius * 0.34, -radius * 0.18)
-	])
-	draw_colored_polygon(upper_highlight, coin_shine_color)
-
-	# A single four-point mark makes the token recognizable without tiny detail.
-	draw_colored_polygon(_sparkle_polygon(radius * 0.28, Vector2(0.0, 0.02)), TOKEN_ICON_COLOR)
-	draw_arc(
-		Vector2.ZERO,
-		radius * 0.70,
-		-2.55,
-		0.28,
-		20,
-		coin_shine_color,
-		1.2,
-		true
-	)
-
-
-func _token_polygon(token_radius: float, offset: Vector2 = Vector2.ZERO) -> PackedVector2Array:
-	var polygon := PackedVector2Array()
-	var safe_radius: float = maxf(token_radius, 1.0)
-	for index in range(16):
-		var angle: float = -PI * 0.5 + TAU * float(index) / 16.0
-		var radius_factor: float = 1.0 if index % 2 == 0 else 0.975
-		polygon.append(
-			offset + Vector2(cos(angle), sin(angle)) * safe_radius * radius_factor
-		)
-	return polygon
-
-
-func _sparkle_polygon(size: float, offset: Vector2 = Vector2.ZERO) -> PackedVector2Array:
-	return PackedVector2Array([
-		offset + Vector2(0.0, -size),
-		offset + Vector2(size * 0.24, -size * 0.24),
-		offset + Vector2(size, 0.0),
-		offset + Vector2(size * 0.24, size * 0.24),
-		offset + Vector2(0.0, size),
-		offset + Vector2(-size * 0.24, size * 0.24),
-		offset + Vector2(-size, 0.0),
-		offset + Vector2(-size * 0.24, -size * 0.24)
-	])
-
+	draw_circle(Vector2.ZERO, radius, coin_color)
+	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 24, coin_outline_color, 2.0, true)
+	draw_circle(Vector2(-radius * 0.3, -radius * 0.3), radius * 0.28, coin_shine_color)
 
 func is_active() -> bool:
 	return _is_active
 
-
-## Called by CoinSpawner when a pooled token is placed in the world.
+## Einziger Einstiegspunkt, über den der CoinSpawner Coins platziert (Pool-Entnahme).
 func spawn_as(new_position: Vector2) -> void:
 	global_position = new_position
 	_is_active = true
@@ -110,22 +53,22 @@ func spawn_as(new_position: Vector2) -> void:
 	_collision_shape.disabled = false
 	queue_redraw()
 
-
-## Parks the token without collision so the pool can reuse it later.
+## Parkt den Coin unsichtbar/ohne Kollision - bereit für die Wiederverwendung
+## durch den CoinSpawner (Pool-Rückgabe).
 func deactivate() -> void:
 	_is_active = false
 	visible = false
 	monitoring = false
 	_collision_shape.disabled = true
 
-
 func _on_body_entered(body: Node) -> void:
 	if not _is_active or _is_collected or not body.is_in_group("player_ball"):
 		return
 	_collect()
 
-
-## Change monitoring deferred because this is called during a physics query.
+## monitoring/disabled werden hier deferred gesetzt, da wir innerhalb der
+## body_entered-Signalverarbeitung stecken - eine direkte Änderung während der
+## laufenden Physik-Query-Auswertung wirft in Godot einen Fehler.
 func _collect() -> void:
 	_is_collected = true
 	set_deferred("monitoring", false)

@@ -118,20 +118,20 @@ void fragment() {
 
 	// A dark coloured edge gives the mascot a readable illustrated silhouette.
 	float ink_rim = smoothstep(0.78, 0.96, d);
-	color = mix(color, ink_color, ink_rim * 0.40);
+	color = mix(color, ink_color, ink_rim * 0.34);
 	float rim_band = exp(-pow((d - 0.865) / 0.075, 2.0));
 	color += rim_color * rim_band * (0.050 + rim_breath * 0.012);
 
 	// Oversized playful enamel highlights: one broad soft patch and two crisp
 	// glints, deliberately more graphic than a realistic glass reflection.
 	// A broad, soft-edged painted highlight replaces the glassy multi-glint look.
-	float gloss_patch_distance = length((p - vec2(-0.34, -0.39)) / vec2(0.60, 0.43));
-	float gloss_patch = 1.0 - smoothstep(0.50, 0.98, gloss_patch_distance);
+	float gloss_patch_distance = length((p - vec2(-0.34, -0.39)) / vec2(0.54, 0.39));
+	float gloss_patch = 1.0 - smoothstep(0.54, 1.04, gloss_patch_distance);
 	float gloss_dash = exp(-pow((p.y + 0.66 + p.x * 0.12) / 0.064, 2.0))
 		* smoothstep(-0.82, -0.54, p.x)
 		* (1.0 - smoothstep(-0.12, 0.18, p.x));
-	color += shell_gloss * gloss_patch * 0.29;
-	color += shell_gloss * gloss_dash * 0.07;
+	color += shell_gloss * gloss_patch * 0.24;
+	color += shell_gloss * gloss_dash * 0.10;
 
 	// Two broad spiral currents move through the body like colourful liquid
 	// ribbons. Their shapes are deliberately chunky and easy to read.
@@ -161,8 +161,8 @@ void fragment() {
 	// Fine luminous borders make the currents feel painted into a 3D shell.
 	float current_edge_a = exp(-pow((abs(spiral_a - 0.76) - 0.18) / 0.035, 2.0)) * interior;
 	float current_edge_b = exp(-pow((abs(spiral_b - 0.72) - 0.20) / 0.040, 2.0)) * interior;
-	color += shell_gloss * current_edge_a * 0.004;
-	color += shell_gloss * current_edge_b * 0.004;
+	color += shell_gloss * current_edge_a * 0.008;
+	color += shell_gloss * current_edge_b * 0.007;
 
 	// The core is a bright, friendly energy nucleus, layered into the body.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.75);

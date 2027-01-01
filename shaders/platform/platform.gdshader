@@ -1,47 +1,51 @@
 shader_type canvas_item;
 
-instance uniform float platform_height = 26.0;
-uniform float reflection_height = 5.0;
+instance uniform float platform_height = 38.0;
+uniform float reflection_height = 7.0;
 instance uniform float landing_pulse: hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
 	vec2 uv = UV;
 	float vertical = clamp(uv.y, 0.0, 1.0);
 
-	// Three broad enamel planes give the slim shell a clear toon-lit volume.
-	vec3 crown_color = vec3(0.37, 0.21, 0.61);
-	vec3 body_color = vec3(0.19, 0.085, 0.34);
-	vec3 underside_color = vec3(0.055, 0.021, 0.13);
-	vec3 body = mix(crown_color, body_color, smoothstep(0.18, 0.58, vertical));
-	body = mix(body, underside_color, smoothstep(0.56, 1.0, vertical));
+	// Brighter royal-plum body: the side should remain colorful and readable
+	// even away from the luminous upper deck.
+	vec3 top_color = vec3(0.28, 0.14, 0.46);
+	vec3 mid_color = vec3(0.135, 0.066, 0.255);
+	vec3 bottom_color = vec3(0.040, 0.020, 0.085);
+	vec3 body = mix(top_color, mid_color, smoothstep(0.0, 0.54, vertical));
+	body = mix(body, bottom_color, smoothstep(0.43, 1.0, vertical));
 
-	// A broad upper bevel reads as painted light rather than a glass reflection.
-	float upper_bevel = 1.0 - smoothstep(0.025, 0.30, vertical);
-	body += vec3(0.74, 0.49, 1.02) * upper_bevel * 0.24;
+	// A broad, soft upper bevel makes the platform read as a rounded molded toy.
+	float top_bevel = 1.0 - smoothstep(0.0, 0.31, vertical);
+	body += vec3(0.72, 0.43, 1.02) * top_bevel * 0.31;
 
 	float reflection_center = clamp(
-		reflection_height / max(platform_height, 1.0) + 0.24,
-		0.16,
-		0.64
+		reflection_height / max(platform_height, 1.0) + 0.34,
+		0.22,
+		0.72
 	);
-	float broad_reflection = exp(-pow((vertical - reflection_center) / 0.34, 2.0));
-	float reflection_shape = 0.82 + 0.18 * (
-		1.0 - smoothstep(0.0, 0.68, abs(uv.x - 0.38))
+	float broad_reflection = exp(-pow((vertical - reflection_center) / 0.36, 2.0));
+	float reflection_shape = 0.78 + 0.22 * (
+		1.0 - smoothstep(0.0, 0.68, abs(uv.x - 0.44))
 	);
-	body += vec3(0.48, 0.29, 0.72) * broad_reflection * reflection_shape * 0.19;
+	body += vec3(0.48, 0.27, 0.70) * broad_reflection * reflection_shape * 0.30;
 
-	// Restrained warm bounce gives the underside a little personality.
-	float warm_reflection = exp(-pow((uv.x - 0.78) / 0.44, 2.0)
-		- pow((vertical - 0.76) / 0.30, 2.0));
-	body += vec3(0.72, 0.23, 0.31) * warm_reflection * 0.13;
+	// Warm peach-pink bounce breaks up the cool purple without turning metallic.
+	float warm_reflection = exp(-pow(
+		(uv.x - 0.76) / 0.46,
+		2.0
+	) - pow((vertical - 0.72) / 0.34, 2.0));
+	body += vec3(0.72, 0.20, 0.27) * warm_reflection * 0.18;
 
-	float underside = smoothstep(0.76, 1.0, vertical);
-	body *= 1.0 - underside * 0.18;
+	float underside = smoothstep(0.72, 1.0, vertical);
+	body *= 1.0 - underside * 0.23;
 
 	float side_edge = min(uv.x, 1.0 - uv.x);
-	float side_shading = 1.0 - smoothstep(0.0, 0.10, side_edge);
-	body *= 1.0 - side_shading * 0.12;
+	float side_shading = 1.0 - smoothstep(0.0, 0.095, side_edge);
+	body *= 1.0 - side_shading * 0.11;
 
+	// The landing bloom travels across the actual body material, not the neon line.
 	float wave_outer = 1.0 - smoothstep(
 		0.035,
 		0.20,

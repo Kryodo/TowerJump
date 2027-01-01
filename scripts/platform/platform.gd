@@ -299,7 +299,10 @@ func _apply_geometry() -> void:
 			int(platform_type),
 			width * width_scale,
 			height
-		)func _set_rounded_rect_geometry(
+		)
+
+
+func _set_rounded_rect_geometry(
 	node: Polygon2D,
 	left: float,
 	top: float,
