@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://cj8wnn0pemt04"]
+
+[ext_resource type="Script" path="res://scripts/tests/stylized_foreground_direction_lab.gd" id="1_lab"]
+[ext_resource type="PackedScene" uid="uid://ch7y0k0flout3" path="res://scenes/gameplay/ball.tscn" id="2_ball"]
+[ext_resource type="PackedScene" uid="uid://duphfmjjkd8ln" path="res://scenes/gameplay/platform.tscn" id="3_platform"]
+[ext_resource type="PackedScene" uid="uid://2bekxbqfjt45" path="res://scenes/gameplay/coin.tscn" id="4_coin"]
+[ext_resource type="Texture2D" uid="uid://bdjibaetopyy2" path="res://assets/player/ball_mask.png" id="5_ball_mask"]
+[ext_resource type="Resource" path="res://resources/environment/zones/reference_extraction_parity.tres" id="6_zone"]
+[ext_resource type="Resource" path="res://resources/environment/themes/navy_resonance.tres" id="7_theme"]
+
+[sub_resource type="Environment" id="Environment_dark_neon"]
+background_mode = 3
+glow_enabled = true
+glow_levels/1 = 0.8
+glow_levels/2 = 0.7
+glow_levels/3 = 1.0
+glow_levels/4 = 0.2
+glow_intensity = 0.8
+glow_bloom = 0.3
+glow_hdr_threshold = 0.5
+
+[node name="StylizedForegroundDirectionLab" type="Node2D" unique_id=1045851463]
+script = ExtResource("1_lab")
+ball_scene = ExtResource("2_ball")
+platform_scene = ExtResource("3_platform")
+coin_scene = ExtResource("4_coin")
+ball_mask_texture = ExtResource("5_ball_mask")
+environment_zone_profile = ExtResource("6_zone")
+environment_theme_profile = ExtResource("7_theme")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2127227933]
+environment = SubResource("Environment_dark_neon")
