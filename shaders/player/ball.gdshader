@@ -18,7 +18,7 @@ uniform float combo_activation_flash = 0.0;
 uniform float streak_activation_flash = 0.0;
 uniform vec2 trail_direction = vec2(0.0, 1.0);
 uniform float trail_emission_strength = 0.0;
-uniform vec3 trail_emission_color = vec3(1.02, 0.50, 1.48);
+uniform vec3 trail_emission_color = vec3(0.64, 0.28, 0.90);
 
 float hash21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -79,19 +79,18 @@ void fragment() {
 
 	if (palette_mode == 1) {
 		// Rich violet enamel: broad, readable colour planes rather than HDR glow.
-		// Clay-like violet enamel, calibrated against the platform's purple body.
-		shell_shadow = vec3(0.022, 0.010, 0.048);
-		shell_base = vec3(0.078, 0.036, 0.158);
-		shell_mid = vec3(0.215, 0.112, 0.335);
-		shell_light = vec3(0.385, 0.235, 0.535);
-		shell_gloss = vec3(0.72, 0.58, 0.88);
-		// The spiral keeps its cyan/pink/lavender identity as pigment inlays.
-		current_cyan = vec3(0.12, 0.39, 0.60);
-		current_pink = vec3(0.68, 0.20, 0.54);
-		current_lavender = vec3(0.48, 0.32, 0.72);
-		core_color = vec3(0.62, 0.46, 0.82);
-		outer_core_color = vec3(0.16, 0.065, 0.29);
-		rim_color = vec3(0.30, 0.15, 0.52);
+		shell_shadow = vec3(0.026, 0.006, 0.078);
+		shell_base = vec3(0.145, 0.034, 0.325);
+		shell_mid = vec3(0.385, 0.13, 0.68);
+		shell_light = vec3(0.62, 0.30, 0.88);
+		shell_gloss = vec3(0.92, 0.78, 1.04);
+		// The swirl stays colourful, but reads as inlaid pigment, not emission.
+		current_cyan = vec3(0.15, 0.54, 0.75);
+		current_pink = vec3(0.74, 0.20, 0.60);
+		current_lavender = vec3(0.54, 0.36, 0.83);
+		core_color = vec3(0.72, 0.50, 0.96);
+		outer_core_color = vec3(0.22, 0.08, 0.42);
+		rim_color = vec3(0.40, 0.18, 0.72);
 		ink_color = vec3(0.025, 0.006, 0.085);
 	} else {
 		shell_shadow = vec3(0.008, 0.035, 0.12);
@@ -110,31 +109,29 @@ void fragment() {
 
 	// Three broad toon-light bands give the body a friendly illustrated volume.
 	// Wider, clearer toon bands make the shell read as a solid coloured object.
-	// Broad, clean toon bands: deep underside, solid body, upper-left lit plane.
-	float shade_1 = smoothstep(0.045, 0.19, diffuse);
-	float shade_2 = smoothstep(0.37, 0.50, diffuse);
-	float shade_3 = smoothstep(0.70, 0.84, diffuse);
+	float shade_1 = smoothstep(0.035, 0.16, diffuse);
+	float shade_2 = smoothstep(0.39, 0.49, diffuse);
+	float shade_3 = smoothstep(0.73, 0.82, diffuse);
 	vec3 color = mix(shell_shadow, shell_base, shade_1 * 0.98);
-	color = mix(color, shell_mid, shade_2 * 0.90);
-	color = mix(color, shell_light, shade_3 * 0.74);
+	color = mix(color, shell_mid, shade_2 * 0.92);
+	color = mix(color, shell_light, shade_3 * 0.62);
 
 	// A dark coloured edge gives the mascot a readable illustrated silhouette.
 	float ink_rim = smoothstep(0.78, 0.96, d);
-	color = mix(color, ink_color, ink_rim * 0.24);
+	color = mix(color, ink_color, ink_rim * 0.46);
 	float rim_band = exp(-pow((d - 0.865) / 0.075, 2.0));
-	color += rim_color * rim_band * (0.028 + rim_breath * 0.008);
+	color += rim_color * rim_band * (0.050 + rim_breath * 0.012);
 
 	// Oversized playful enamel highlights: one broad soft patch and two crisp
 	// glints, deliberately more graphic than a realistic glass reflection.
 	// A broad, soft-edged painted highlight replaces the glassy multi-glint look.
-	// One broad painted highlight and a restrained short glint, not glass streaks.
-	float gloss_patch_distance = length((p - vec2(-0.34, -0.39)) / vec2(0.50, 0.34));
-	float gloss_patch = 1.0 - smoothstep(0.52, 1.0, gloss_patch_distance);
-	float gloss_dash = exp(-pow((p.y + 0.66 + p.x * 0.12) / 0.064, 2.0))
+	float gloss_patch_distance = length((p - vec2(-0.34, -0.39)) / vec2(0.48, 0.31));
+	float gloss_patch = 1.0 - smoothstep(0.58, 1.0, gloss_patch_distance);
+	float gloss_dash = exp(-pow((p.y + 0.66 + p.x * 0.12) / 0.060, 2.0))
 		* smoothstep(-0.82, -0.54, p.x)
 		* (1.0 - smoothstep(-0.12, 0.18, p.x));
-	color += shell_gloss * gloss_patch * 0.27;
-	color += shell_gloss * gloss_dash * 0.095;
+	color += shell_gloss * gloss_patch * 0.20;
+	color += shell_gloss * gloss_dash * 0.16;
 
 	// Two broad spiral currents move through the body like colourful liquid
 	// ribbons. Their shapes are deliberately chunky and easy to read.
@@ -155,22 +152,17 @@ void fragment() {
 	vec3 current_color_b = mix(current_cyan, current_lavender, 0.35 + 0.20 * sin(time * 0.8 - d * 3.0));
 	// Keep the swirls broad and saturated, but integrate them into the enamel
 	// instead of letting them behave like emissive light ribbons.
-	// The swirls are coloured inlays inside the opaque shell, not glowing ribbons.
-	color = mix(color, current_color_a, current_a * 0.32);
-	color = mix(color, current_color_b, current_b * 0.27);
-	color += current_color_a * current_a * 0.006;
-	color += current_color_b * current_b * 0.005;
+	// Broad currents remain visible as coloured inlays, with almost no self-emission.
+	color = mix(color, current_color_a, current_a * 0.38);
+	color = mix(color, current_color_b, current_b * 0.32);
+	color += current_color_a * current_a * 0.012;
+	color += current_color_b * current_b * 0.010;
 
 	// Fine luminous borders make the currents feel painted into a 3D shell.
 	float current_edge_a = exp(-pow((abs(spiral_a - 0.76) - 0.18) / 0.035, 2.0)) * interior;
 	float current_edge_b = exp(-pow((abs(spiral_b - 0.72) - 0.20) / 0.040, 2.0)) * interior;
-	// A subtle darker bevel along the inlay borders seats the pattern in the shell.
-	float current_bevel_a = exp(-pow((abs(spiral_a - 0.76) - 0.225) / 0.052, 2.0)) * interior;
-	float current_bevel_b = exp(-pow((abs(spiral_b - 0.72) - 0.245) / 0.058, 2.0)) * interior;
-	color = mix(color, shell_shadow, current_bevel_a * 0.14);
-	color = mix(color, shell_shadow, current_bevel_b * 0.12);
-	color += shell_gloss * current_edge_a * 0.010;
-	color += shell_gloss * current_edge_b * 0.009;
+	color += shell_gloss * current_edge_a * 0.008;
+	color += shell_gloss * current_edge_b * 0.007;
 
 	// The core is a bright, friendly energy nucleus, layered into the body.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.75);
@@ -192,9 +184,9 @@ void fragment() {
 	vec3 live_core_color = mix(core_color, quality_color, combo_blend);
 	live_core_color = mix(live_core_color, vec3(5.0, 4.7, 6.2), landing_flash * 0.58);
 	live_core_color = mix(live_core_color, vec3(5.0, 2.25, 0.28), streak_hit * 0.68);
-	color += outer_core_color * core_glow * (0.028 + landing_charge * 0.055 + combo_hit * 0.13);
-	color = mix(color, live_core_color, core_fill * 0.30);
-	color += live_core_color * core_hot * 0.032;
+	color += outer_core_color * core_glow * (0.040 + landing_charge * 0.065 + combo_hit * 0.15);
+	color = mix(color, live_core_color, core_fill * 0.38);
+	color += live_core_color * core_hot * 0.045;
 
 	// The rear of the mascot still emits the trail from one shared, directional
 	// energy source, now coloured to match the brighter toon palette.
