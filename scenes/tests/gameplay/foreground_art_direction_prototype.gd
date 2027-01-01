@@ -172,8 +172,12 @@ func _spawn_coin_for_route_index(platform: StaticBody2D, route_index: int) -> vo
 	var coin := COIN_SCENE.instantiate() as Area2D
 	add_child(coin)
 	coin.global_position = coin_position
-	coin.connect("collected", Callable(self, "_on_coin_collected"))
-	_coins_by_platform[platform.get_instance_id()] = coin
+	var platform_instance_id: int = platform.get_instance_id()
+	coin.connect(
+		"collected",
+		Callable(self, "_on_coin_collected").bind(platform_instance_id)
+	)
+	_coins_by_platform[platform_instance_id] = coin
 
 
 func _remove_coin_for_platform(platform: StaticBody2D) -> void:
@@ -181,13 +185,18 @@ func _remove_coin_for_platform(platform: StaticBody2D) -> void:
 	if not _coins_by_platform.has(instance_id):
 		return
 
-	var coin: Node = _coins_by_platform[instance_id]
+	# Keep this lookup untyped until after the validity check. A collected
+	# token can already be freed while its Object reference is still in the map.
+	var coin: Variant = _coins_by_platform[instance_id]
 	_coins_by_platform.erase(instance_id)
 	if is_instance_valid(coin):
 		coin.queue_free()
 
 
-func _on_coin_collected() -> void:
+func _on_coin_collected(platform_instance_id: int) -> void:
+	# The token frees itself after its collection animation. Remove the stale
+	# platform mapping immediately, before that deferred free can occur.
+	_coins_by_platform.erase(platform_instance_id)
 	_collected_tokens += 1
 	_update_status()
 
