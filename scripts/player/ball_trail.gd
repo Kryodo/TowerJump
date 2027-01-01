@@ -1888,7 +1888,7 @@ func _apply_visual_palette() -> void:
 
 	# The orb's trailing emission uses the exact luminous hue of the comet head,
 	# so the connection reads as one continuous energy source.
-	var orb_emission_color := Vector3(1.38, 0.62, 1.72) if visual_palette == 1 else Vector3(0.38, 1.10, 1.72)
+	var orb_emission_color := Vector3(1.16, 0.42, 1.48) if visual_palette == 1 else Vector3(0.30, 1.00, 1.60)
 
 	# Duplicate materials locally so palette changes don't mutate shared resources.
 	var orb_material := _ball_visual.material as ShaderMaterial

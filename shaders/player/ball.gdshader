@@ -1,8 +1,8 @@
 shader_type canvas_item;
 
-// Toon arcade energy mascot.
-// A rounded, opaque enamel-like character with a strong cel-lit shell,
-// expressive face, broad living energy swirls and a linked trail emission.
+// Toon arcade energy orb.
+// A rounded, opaque enamel-like energy body with a strong cel-lit shell,
+// broad living energy swirls and a linked trail emission.
 // The original circular mask and all gameplay response uniforms are preserved.
 
 uniform int palette_mode = 1;
@@ -46,13 +46,6 @@ float fbm2(vec2 p) {
 	return value;
 }
 
-float segment_distance(vec2 p, vec2 a, vec2 b) {
-	vec2 segment = b - a;
-	float length_sq = max(dot(segment, segment), 0.00001);
-	float t = clamp(dot(p - a, segment) / length_sq, 0.0, 1.0);
-	return length(p - (a + segment * t));
-}
-
 void fragment() {
 	float time = TIME;
 	vec2 p = UV * 2.0 - 1.0;
@@ -70,7 +63,6 @@ void fragment() {
 	float combo_blend = clamp(combo_core_blend, 0.0, 1.0);
 	float combo_hit = clamp(combo_activation_flash, 0.0, 1.0);
 	float streak_hit = clamp(streak_activation_flash, 0.0, 1.0);
-	float breathing = 0.5 + 0.5 * sin(time * 1.35);
 
 	vec3 shell_shadow;
 	vec3 shell_base;
@@ -192,48 +184,6 @@ void fragment() {
 	color += outer_core_color * core_glow * (0.22 + landing_charge * 0.16 + combo_hit * 0.30);
 	color = mix(color, live_core_color, core_fill * 0.66);
 	color += live_core_color * core_hot * 0.20;
-
-	// A pair of bright cartoon eyes with dark pupils and oversized catchlights.
-	// These are shader details, so the orb's original circular mask is unchanged.
-	vec2 gaze = normalize(-trail_direction + vec2(0.0001, 0.0001)) * 0.012
-		* clamp(trail_emission_strength, 0.0, 1.0);
-	vec2 left_eye_center = vec2(-0.245, -0.065);
-	vec2 right_eye_center = vec2(0.245, -0.065);
-	vec2 left_eye_uv = (p - left_eye_center) / vec2(0.125, 0.185);
-	vec2 right_eye_uv = (p - right_eye_center) / vec2(0.125, 0.185);
-	float left_eye = length(left_eye_uv);
-	float right_eye = length(right_eye_uv);
-	float eye_sockets = (1.0 - smoothstep(0.92, 1.12, left_eye))
-		+ (1.0 - smoothstep(0.92, 1.12, right_eye));
-	float eye_whites = (1.0 - smoothstep(0.76, 0.98, left_eye))
-		+ (1.0 - smoothstep(0.76, 0.98, right_eye));
-	color = mix(color, vec3(0.018, 0.006, 0.075), clamp(eye_sockets, 0.0, 1.0) * 0.96);
-	color = mix(color, vec3(1.55, 1.34, 2.0), clamp(eye_whites, 0.0, 1.0) * 0.98);
-
-	vec2 left_pupil_center = left_eye_center + gaze + vec2(0.018, 0.012);
-	vec2 right_pupil_center = right_eye_center + gaze + vec2(0.018, 0.012);
-	float left_pupil = length((p - left_pupil_center) / vec2(0.060, 0.105));
-	float right_pupil = length((p - right_pupil_center) / vec2(0.060, 0.105));
-	float pupils = (1.0 - smoothstep(0.78, 1.02, left_pupil))
-		+ (1.0 - smoothstep(0.78, 1.02, right_pupil));
-	color = mix(color, vec3(0.045, 0.012, 0.105), clamp(pupils, 0.0, 1.0) * 0.98);
-
-	float left_glint = exp(-pow(length((p - (left_pupil_center + vec2(-0.025, -0.045))) / vec2(0.024, 0.034)), 2.0));
-	float right_glint = exp(-pow(length((p - (right_pupil_center + vec2(-0.025, -0.045))) / vec2(0.024, 0.034)), 2.0));
-	float tiny_glint = exp(-pow(length((p - (left_pupil_center + vec2(0.025, 0.028))) / vec2(0.012, 0.017)), 2.0))
-		+ exp(-pow(length((p - (right_pupil_center + vec2(0.025, 0.028))) / vec2(0.012, 0.017)), 2.0));
-	color += vec3(2.2, 2.0, 2.4) * (left_glint + right_glint) * 0.85;
-	color += vec3(0.80, 1.30, 1.65) * tiny_glint * 0.80;
-
-	// Tiny cheek tints and a little curved smile finish the mascot expression.
-	float cheek_left = exp(-pow(length((p - vec2(-0.43, 0.19)) / vec2(0.075, 0.038)), 2.0));
-	float cheek_right = exp(-pow(length((p - vec2(0.43, 0.19)) / vec2(0.075, 0.038)), 2.0));
-	color += vec3(0.95, 0.18, 0.72) * (cheek_left + cheek_right) * 0.30;
-
-	float smile_a = segment_distance(p, vec2(-0.105, 0.205), vec2(0.0, 0.275));
-	float smile_b = segment_distance(p, vec2(0.0, 0.275), vec2(0.105, 0.205));
-	float smile = 1.0 - smoothstep(0.018, 0.036, min(smile_a, smile_b));
-	color = mix(color, vec3(0.055, 0.008, 0.11), smile * 0.92);
 
 	// The rear of the mascot still emits the trail from one shared, directional
 	// energy source, now coloured to match the brighter toon palette.
