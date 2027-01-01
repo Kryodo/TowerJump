@@ -32,19 +32,19 @@ var width_scale: float = 1.0
 const NEON_COLOR := Color(0.0, 0.65, 0.90, 1.0)
 const PLATFORM_BODY_COLOR := Color("#0B111B")
 
-const BODY_VISUAL_EXTRA_DEPTH := 11.0
-const BODY_CORNER_RADIUS := 11.0
-const DEPTH_LIP_COLOR := Color("#211039")
-const FRONT_FASCIA_COLOR := Color("#71365F")
-const DECK_RIM_COLOR := Color("#E987C5")
-const DECK_SURFACE_COLOR := Color("#8B6CC4")
+const BODY_VISUAL_EXTRA_DEPTH := 6.0
+const BODY_CORNER_RADIUS := 10.0
+const DEPTH_LIP_COLOR := Color("#211137")
+const FRONT_FASCIA_COLOR := Color("#583269")
+const DECK_RIM_COLOR := Color("#B58BEA")
+const DECK_SURFACE_COLOR := Color("#8B69CF")
 const ENERGY_WELL_COLOR := Color("#28173E")
-const TOP_DECK_HEIGHT := 17.0
-const TOP_DECK_RIM_INSET := 3.0
-const TOP_DECK_INSET := 6.5
-const ENERGY_WELL_INSET := 12.0
-const EDGE_HEIGHT := 8.0
-const EDGE_INSET := 15.0
+const TOP_DECK_HEIGHT := 9.0
+const TOP_DECK_RIM_INSET := 2.0
+const TOP_DECK_INSET := 4.5
+const ENERGY_WELL_INSET := 13.0
+const EDGE_HEIGHT := 3.2
+const EDGE_INSET := 14.0
 const CORNER_SEGMENTS := 5
 
 # NORMAL platforms receive a restrained visual-only circular drift. Collision
@@ -165,32 +165,32 @@ func _apply_geometry() -> void:
 	var visual_bottom: float = hh + BODY_VISUAL_EXTRA_DEPTH
 	var body_radius: float = minf(
 		BODY_CORNER_RADIUS,
-		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.30)
+		minf(hw * 0.45, (height + BODY_VISUAL_EXTRA_DEPTH) * 0.32)
 	)
 
-	# The original capsule treatment read as a UI pill. Use a softened
-	# rectangular footprint with a shallow tapered front fascia instead.
+	# Keep the landing object low-profile. The shadow is separated from the
+	# collision body, while the actual shell stays close to the playable deck.
 	_set_soft_shadow_geometry(
 		_hover_glow,
-		hw * 1.12,
-		12.0,
-		visual_bottom + 9.0
+		hw * 1.08,
+		9.0,
+		visual_bottom + 5.0
 	)
 	_set_soft_shadow_geometry(
 		_hover_shadow,
-		hw * 0.88,
-		6.5,
-		visual_bottom + 5.5
+		hw * 0.94,
+		5.5,
+		visual_bottom + 3.5
 	)
 
-	_depth_lip.position = Vector2(0.0, 4.5)
+	_depth_lip.position = Vector2(0.0, 1.5)
 	_set_rounded_rect_geometry(
 		_depth_lip,
-		-hw - 1.5,
-		-hh + 1.5,
-		hw + 1.5,
-		visual_bottom + 2.0,
-		body_radius + 1.5
+		-hw - 0.5,
+		-hh + 1.0,
+		hw + 0.5,
+		visual_bottom + 1.0,
+		body_radius + 1.0
 	)
 	_depth_lip.color = DEPTH_LIP_COLOR
 
@@ -212,12 +212,12 @@ func _apply_geometry() -> void:
 	)
 	_visual.color = PLATFORM_BODY_COLOR
 
-	# A front-facing, slightly tapered fascia creates a visible side wall.
-	# Its angled ends suggest a small 2.5D object rather than a flat capsule.
-	var fascia_top: float = -hh + 7.0
-	var fascia_bottom: float = visual_bottom - 2.0
-	var fascia_top_inset: float = minf(5.0, hw * 0.12)
-	var fascia_bottom_inset: float = minf(13.0, hw * 0.28)
+	# A compact front face gives the pad thickness without turning it into a
+	# tall block. Its lower edge tapers inward to keep the silhouette light.
+	var fascia_top: float = -hh + 8.0
+	var fascia_bottom: float = visual_bottom - 1.0
+	var fascia_top_inset: float = minf(4.0, hw * 0.10)
+	var fascia_bottom_inset: float = minf(13.0, hw * 0.25)
 	_front_fascia.polygon = PackedVector2Array([
 		Vector2(-hw + fascia_top_inset, fascia_top),
 		Vector2(hw - fascia_top_inset, fascia_top),
@@ -226,12 +226,12 @@ func _apply_geometry() -> void:
 	])
 	_front_fascia.color = FRONT_FASCIA_COLOR
 
-	# A clearly visible upper deck sits above the darker fascia. The outer
-	# purple rim is a material bevel; the inner surface is a separate inset.
+	# The landing crown is broad and shallow. One simple inset and one narrow
+	# energy seam replace the previous stack of thick mechanical layers.
 	var rim_inset: float = minf(TOP_DECK_RIM_INSET, hw * 0.20)
 	var deck_inset: float = minf(TOP_DECK_INSET, hw * 0.24)
-	var deck_radius: float = minf(5.5, TOP_DECK_HEIGHT * 0.46)
-	var deck_top: float = -hh + 0.5
+	var deck_radius: float = minf(5.0, TOP_DECK_HEIGHT * 0.45)
+	var deck_top: float = -hh - 1.5
 	var deck_bottom: float = deck_top + TOP_DECK_HEIGHT
 
 	_set_rounded_rect_geometry(
@@ -247,18 +247,19 @@ func _apply_geometry() -> void:
 	_set_rounded_rect_geometry(
 		_top_deck,
 		-hw + deck_inset,
-		deck_top + 1.0,
+		deck_top + 0.8,
 		hw - deck_inset,
-		deck_bottom - 1.0,
+		deck_bottom - 0.8,
 		maxf(deck_radius - 1.0, 1.0)
 	)
 	_top_deck.color = DECK_SURFACE_COLOR
 
-	# The energy channel is cut into the top deck. The groove remains visible
-	# around the charging strip, including when it changes from violet to cyan.
+	# The live charging strip remains seated in a shallow front-edge reveal.
+	# Its existing bilateral charge, cyan activation and landing flash logic
+	# are intentionally unchanged.
 	var well_inset: float = minf(ENERGY_WELL_INSET, hw * 0.40)
-	var well_top: float = deck_top + 3.0
-	var well_bottom: float = deck_bottom - 2.0
+	var well_top: float = deck_bottom - 4.5
+	var well_bottom: float = deck_bottom - 0.8
 	_set_rounded_rect_geometry(
 		_energy_well,
 		-hw + well_inset,
@@ -270,8 +271,6 @@ func _apply_geometry() -> void:
 	_energy_well.color = ENERGY_WELL_COLOR
 
 	var edge_inset: float = minf(EDGE_INSET, hw * 0.43)
-	# Center the wider charge strip inside the recessed channel so the well
-	# remains visible as a small physical reveal on every side.
 	var edge_top: float = well_top + maxf(
 		(well_bottom - well_top - EDGE_HEIGHT) * 0.5,
 		0.0
@@ -300,10 +299,7 @@ func _apply_geometry() -> void:
 			int(platform_type),
 			width * width_scale,
 			height
-		)
-
-
-func _set_rounded_rect_geometry(
+		)func _set_rounded_rect_geometry(
 	node: Polygon2D,
 	left: float,
 	top: float,
