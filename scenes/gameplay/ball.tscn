@@ -9,7 +9,6 @@
 [ext_resource type="Texture2D" uid="uid://x4vri0ghb2xn" path="res://assets/particles/energy_particle_atlas.png" id="5_energy_atlas"]
 [ext_resource type="Shader" uid="uid://c7656tg1lral0" path="res://shaders/player/unified_comet.gdshader" id="7_unified_comet"]
 [ext_resource type="Shader" uid="uid://b6opk25aat210" path="res://shaders/player/ball_rim_halo.gdshader" id="9_rim_halo"]
-[ext_resource type="Shader" uid="uid://dk6rerpy7inja" path="res://shaders/player/trail_aura_pulse.gdshader" id="10_trail_aura_pulse"]
 [ext_resource type="Script" uid="uid://cqa0mgnogmlov" path="res://scripts/landing/quality_ring_indicator.gd" id="11_quality_ring"]
 [ext_resource type="Script" path="res://scripts/player/respawn_materialization.gd" id="12_respawn"]
 
@@ -25,20 +24,6 @@ shader_parameter/jump_boost_progress = -1.0
 shader_parameter/jump_boost_strength = 0.0
 shader_parameter/landing_kick_progress = 0.0
 shader_parameter/landing_kick_strength = 0.0
-shader_parameter/combo_energy = 0.0
-shader_parameter/combo_tint = Vector3(0.24, 1.02, 1.42)
-
-[sub_resource type="Gradient" id="Gradient_unified_contour"]
-offsets = PackedFloat32Array(0, 0.04, 0.12, 0.44, 0.56, 0.88, 0.96, 1)
-colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0.84, 1, 1, 1, 0.5, 1, 1, 1, 0.04, 1, 1, 1, 0.04, 1, 1, 1, 0.5, 1, 1, 1, 0.84, 1, 1, 1, 1)
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_trail_aura_pulse"]
-shader = ExtResource("10_trail_aura_pulse")
-shader_parameter/palette_mode = 0
-shader_parameter/pulse_progress = -1.0
-shader_parameter/pulse_strength = 0.0
-shader_parameter/jump_boost_progress = -1.0
-shader_parameter/jump_boost_strength = 0.0
 shader_parameter/combo_energy = 0.0
 shader_parameter/combo_tint = Vector3(0.24, 1.02, 1.42)
 
@@ -233,24 +218,10 @@ visual_palette = 1
 shedding_enabled = false
 full_release_every_landings = 10
 
-[node name="UnifiedCometShape" type="MeshInstance2D" parent="TrailVisual" unique_id=1770062203]
-z_index = -1
-material = SubResource("ShaderMaterial_unified_comet")
-
-[node name="UnifiedCometContour" type="Line2D" parent="TrailVisual" unique_id=1770062204]
-visible = false
-z_index = 2
-width = 2.0
-gradient = SubResource("Gradient_unified_contour")
-joint_mode = 2
-begin_cap_mode = 2
-end_cap_mode = 2
-antialiased = true
-
 [node name="TrailAura" type="Line2D" parent="TrailVisual" unique_id=333510001]
 z_index = -2
-material = SubResource("ShaderMaterial_trail_aura_pulse")
-width = 56.0
+material = SubResource("ShaderMaterial_unified_comet")
+width = 52.0
 width_curve = SubResource("Curve_iijjg")
 gradient = SubResource("Gradient_f7kxq")
 texture_mode = 2

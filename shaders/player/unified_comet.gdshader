@@ -45,6 +45,7 @@ float fbm2(vec2 p) {
 }
 
 void fragment() {
+	vec4 authored_line_color = COLOR;
 	float along = clamp(UV.x, 0.0, 1.0);
 	float across = clamp(UV.y, 0.0, 1.0);
 	float side = abs(across * 2.0 - 1.0);
@@ -114,6 +115,11 @@ void fragment() {
 	float cross_section_light = 0.52 + depth * 0.34 + diffuse * 0.22;
 	vec3 body_color = mix(deep_refraction_color, base_color, 0.46 + depth * 0.44);
 	body_color *= cross_section_light;
+
+	vec3 gradient_hue = max(authored_line_color.rgb, vec3(0.0));
+	float gradient_peak = max(max(gradient_hue.r, gradient_hue.g), gradient_hue.b);
+	gradient_hue /= max(gradient_peak, 0.001);
+	body_color *= mix(vec3(1.0), gradient_hue, 0.16);
 	body_color += deep_refraction_color * edge_fresnel * 0.62;
 
 	// Internal currents are broad and semi-transparent, like energy suspended
@@ -184,12 +190,14 @@ void fragment() {
 	// Translucency is strongest through the body and softly rolled at the edges.
 	// This makes the background subtly influence the trail while retaining a
 	// readable core of luminous material at normal gameplay size.
-	float membrane_alpha = 0.20 + depth * 0.31
-		+ broad_current * 0.055 + edge_glint * 0.07;
+	float membrane_alpha = 0.105 + depth * 0.19
+		+ broad_current * 0.040 + edge_glint * 0.045;
 	membrane_alpha *= edge_fade * tail_fade * head_presence;
-	membrane_alpha += (pulse_front * 0.045 + boost_front * 0.055 + landing_front * 0.05)
+	float authored_opacity = clamp(authored_line_color.a / 0.46, 0.0, 1.0);
+	membrane_alpha *= mix(0.78, 1.0, authored_opacity);
+	membrane_alpha += (pulse_front * 0.038 + boost_front * 0.045 + landing_front * 0.042)
 		* tail_fade * edge_fade;
-	membrane_alpha = clamp(membrane_alpha * fragment_alpha_boost, 0.0, 0.92);
+	membrane_alpha = clamp(membrane_alpha * fragment_alpha_boost, 0.0, 0.76);
 
 	// Subtle inner volume glow is strongest around the wide current, not the
 	// outer silhouette; this gives the trail depth without making it heavier.

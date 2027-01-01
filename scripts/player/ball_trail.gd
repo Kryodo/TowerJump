@@ -1,8 +1,9 @@
 extends Node2D
 
 ## Visual energy trail for the player ball.
-## The trail is layered: a soft outer aura, a turbulent inner stream, staggered
-## plasma filaments with a small terminal fork, and landing-triggered aura fragments.
+## TrailAura is the single visible, translucent energy membrane. Its sampled
+## path also drives internal currents, linked orb emission, pulses and fragments.
+## The hidden EnergyLine remains only as a compatibility guide for shared events.
 ## This script only controls visuals; ball movement and collision remain in ball.gd.
 
 @export_category("Trail History")
@@ -29,8 +30,6 @@ const SURFACE_BURST_SPACING: float = 0.055
 
 @onready var _energy_line: Line2D = $EnergyLine
 @onready var _trail_aura: Line2D = $TrailAura
-@onready var _unified_shape: MeshInstance2D = get_node_or_null("UnifiedCometShape") as MeshInstance2D
-@onready var _unified_contour: Line2D = get_node_or_null("UnifiedCometContour") as Line2D
 @onready var _ball_visual: Sprite2D = get_parent().get_node("Visual") as Sprite2D
 @onready var _rim_aura: Sprite2D = get_parent().get_node_or_null("RimAura") as Sprite2D
 
@@ -130,9 +129,6 @@ func _ready() -> void:
 	_ball_surface_radius = _measure_ball_surface_radius()
 	_ball_visual_rest_scale = _ball_visual.scale if _ball_visual != null else Vector2.ONE
 	_initialize_attachment_width_curve()
-	if _unified_shape != null:
-		_unified_shape.mesh = ArrayMesh.new()
-
 	for node_name in ["TrailParticles"]:
 		var emitter := get_node_or_null(node_name) as GPUParticles2D
 		if emitter != null:
@@ -194,7 +190,7 @@ func _update_attachment_width_curve(start_progress: float) -> void:
 
 func _initialize_surface_fragment_material() -> void:
 	# Larger surface fragments reuse the comet shader with boosted alpha.
-	var body_material := _unified_shape.material as ShaderMaterial
+	var body_material := _trail_aura.material as ShaderMaterial
 	if body_material != null:
 		_surface_fragment_material = body_material.duplicate() as ShaderMaterial
 		_surface_fragment_material.set_shader_parameter("fragment_alpha_boost", 2.25)
@@ -298,66 +294,6 @@ func _sample_image_alpha_bilinear(texture_image: Image, image_position: Vector2)
 	return lerp(top_alpha, bottom_alpha, ty)
 
 
-func _get_exposed_flank_points(
-	edge_points: Array[Vector2],
-	ball_center: Vector2,
-	contour_radius: float
-) -> Array[Vector2]:
-	var exposed_points: Array[Vector2] = []
-	if edge_points.size() < 2:
-		return exposed_points
-
-	var radius_squared: float = contour_radius * contour_radius
-	var first_offset: Vector2 = edge_points[0] - ball_center
-	if first_offset.length_squared() >= radius_squared:
-		# Defensive fallback if a future trail profile begins outside the orb.
-		exposed_points.append(edge_points[0])
-		for point_index in range(1, edge_points.size()):
-			exposed_points.append(edge_points[point_index])
-		return exposed_points
-
-	# Hide the contour while its real trail edge lies inside the orb. Its first
-	# visible point is the exact segment/circle intersection with the rim ridge.
-	for point_index in range(1, edge_points.size()):
-		var segment_start: Vector2 = edge_points[point_index - 1]
-		var segment_end: Vector2 = edge_points[point_index]
-		var start_offset: Vector2 = segment_start - ball_center
-		var end_offset: Vector2 = segment_end - ball_center
-		var start_inside: bool = start_offset.length_squared() < radius_squared
-		var end_inside: bool = end_offset.length_squared() < radius_squared
-
-		if start_inside and not end_inside:
-			exposed_points.append(
-				_segment_circle_exit_intersection(
-					segment_start, segment_end, ball_center, contour_radius
-				)
-			)
-			for remaining_index in range(point_index, edge_points.size()):
-				exposed_points.append(edge_points[remaining_index])
-			return exposed_points
-
-	return exposed_points
-
-
-func _segment_circle_exit_intersection(
-	segment_start: Vector2,
-	segment_end: Vector2,
-	circle_center: Vector2,
-	circle_radius: float
-) -> Vector2:
-	var segment: Vector2 = segment_end - segment_start
-	var offset: Vector2 = segment_start - circle_center
-	var a: float = segment.length_squared()
-	if a < 0.0001:
-		return segment_start
-
-	var b: float = 2.0 * offset.dot(segment)
-	var c_value: float = offset.length_squared() - circle_radius * circle_radius
-	var discriminant: float = maxf(b * b - 4.0 * a * c_value, 0.0)
-	var t: float = (-b + sqrt(discriminant)) / (2.0 * a)
-	return segment_start + segment * clampf(t, 0.0, 1.0)
-
-
 func _process(delta: float) -> void:
 	var ball := get_parent() as CharacterBody2D
 	if ball == null:
@@ -409,7 +345,6 @@ func _update_combo_energy(delta: float) -> void:
 		delta * blend_rate
 	)
 
-	_apply_combo_state_to_material(_unified_shape)
 	_apply_combo_state_to_material(_energy_line)
 	_apply_combo_state_to_material(_trail_aura)
 	_apply_combo_state_to_material(_rim_aura)
@@ -457,17 +392,6 @@ func _update_rim_breath() -> void:
 		var rim_aura_material := _rim_aura.material as ShaderMaterial
 		if rim_aura_material != null:
 			rim_aura_material.set_shader_parameter("rim_breath", rim_breath)
-	if _unified_contour != null:
-		var contour_modulate := Color(rim_breath, rim_breath, rim_breath, 1.0)
-		if _combo_energy_current > 0.001:
-			var contour_tint: Vector3 = _combo_tint.normalized()
-			var quality_tint := Color(contour_tint.x, contour_tint.y, contour_tint.z, 1.0)
-			contour_modulate = contour_modulate.lerp(
-				quality_tint,
-				_combo_energy_current * 0.16
-			)
-		_unified_contour.modulate = contour_modulate
-
 
 func _get_ball_head_radius_along(direction: Vector2) -> float:
 	if _ball_visual == null:
@@ -550,13 +474,10 @@ func _update_trail_lines(delta: float = 0.0) -> void:
 		_latest_trail_total_distance = 0.0
 		_energy_line.clear_points()
 		_trail_aura.clear_points()
-		_clear_unified_comet_mesh()
-		if _unified_contour != null:
-			_unified_contour.clear_points()
 		return
 
 	_rebuild_trail_lines()
-	_update_unified_comet_shape(delta)
+	_update_trail_geometry_data(delta)
 
 
 func _rebuild_trail_lines() -> void:
@@ -565,8 +486,9 @@ func _rebuild_trail_lines() -> void:
 	if _points.size() < 2:
 		return
 
-	# Resample the recorded motion into a continuous Catmull-Rom curve before
-	# drawing either ribbon layer. This removes the angular joints between samples.
+	# Resample the recorded motion into a continuous Catmull-Rom curve for the
+	# visible membrane and the hidden EnergyLine compatibility guide. This removes
+	# angular joints between the sampled movement points.
 	var energy_points: Array[Vector2] = _get_smoothed_trail_points(true)
 	var source_aura_points: Array[Vector2] = _get_smoothed_trail_points(false)
 	var attachment_start_progress: float = _get_ribbon_attachment_start_progress(source_aura_points)
@@ -634,25 +556,17 @@ func _get_smoothed_trail_points(apply_head_offset: bool) -> Array[Vector2]:
 	return animated
 
 
-func _update_unified_comet_shape(delta: float = 0.0) -> void:
-	if _unified_shape == null or _points.size() < 2:
+func _update_trail_geometry_data(delta: float = 0.0) -> void:
+	if _points.size() < 2:
+		_clear_trail_geometry_data()
 		return
 
-	# Keep the live ribbon geometry, but build it as explicit triangles rather
-	# than asking Polygon2D to re-triangulate a moving, potentially self-crossing
-	# concave polygon every frame.
+	# TrailAura is the sole visible renderer. Retain the same cross-section
+	# samples for landing fragments, pulses and energy filaments.
 	var source_path: Array[Vector2] = _get_smoothed_trail_points(false)
 	var path: Array[Vector2] = _get_ribbon_attachment_path(source_path)
 	if path.size() < 2:
-		_latest_trail_path.clear()
-		_latest_trail_distances.clear()
-		_latest_trail_tangents.clear()
-		_latest_trail_normals.clear()
-		_latest_trail_half_widths.clear()
-		_latest_trail_total_distance = 0.0
-		_clear_unified_comet_mesh()
-		if _unified_contour != null:
-			_unified_contour.clear_points()
+		_clear_trail_geometry_data()
 		return
 
 	var cumulative_distances: Array[float] = [0.0]
@@ -660,11 +574,8 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	for i in range(1, path.size()):
 		total_distance += path[i - 1].distance_to(path[i])
 		cumulative_distances.append(total_distance)
-
 	if total_distance < 0.01:
-		_clear_unified_comet_mesh()
-		if _unified_contour != null:
-			_unified_contour.clear_points()
+		_clear_trail_geometry_data()
 		return
 
 	var tangents: Array[Vector2] = []
@@ -678,37 +589,20 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 			tangent = path[i] - path[i - 1]
 		else:
 			tangent = path[i + 1] - path[i - 1]
-
 		if tangent.length_squared() < 0.001:
 			tangent = Vector2.DOWN
 		else:
 			tangent = tangent.normalized()
 
-		var normal := Vector2(-tangent.y, tangent.x)
 		tangents.append(tangent)
-		normals.append(normal)
-
+		normals.append(Vector2(-tangent.y, tangent.x))
 		var progress: float = cumulative_distances[i] / total_distance
-		# Sample the exact same clipped/re-mapped profile used by TrailAura.
-		# Keeping two independent progress mappings caused visible width drift.
 		var width_factor: float = 1.0
 		if _trail_aura_attachment_width_curve != null:
 			width_factor = _trail_aura_attachment_width_curve.sample_baked(progress)
 		elif _trail_aura.width_curve != null:
 			width_factor = _trail_aura.width_curve.sample_baked(progress)
-		# The authored width curve already narrows the ribbon at its head.
-		# Do not apply a second taper here: it creates a long triangular neck.
-		var line_half_width: float = _trail_aura.width * width_factor * 0.5
-		half_widths.append(line_half_width)
-
-	var upper_edge_points: Array[Vector2] = []
-	var lower_edge_points: Array[Vector2] = []
-	for i in range(path.size()):
-		# Keep the original clean, consistent ribbon width. Organic movement is
-		# already supplied by the trail path, plasma flow and travelling pulses.
-		var base_half_width: float = half_widths[i]
-		upper_edge_points.append(path[i] + normals[i] * base_half_width)
-		lower_edge_points.append(path[i] - normals[i] * base_half_width)
+		half_widths.append(_trail_aura.width * width_factor * 0.5)
 
 	_latest_trail_path = path.duplicate()
 	_latest_trail_distances = cumulative_distances.duplicate()
@@ -716,106 +610,16 @@ func _update_unified_comet_shape(delta: float = 0.0) -> void:
 	_latest_trail_normals = normals.duplicate()
 	_latest_trail_half_widths = half_widths.duplicate()
 	_latest_trail_total_distance = total_distance
-
-	var mesh_vertices: Array[Vector2] = []
-	var mesh_uvs: Array[Vector2] = []
-
-	# Preserve the authored narrow-neck to broad-shoulder profile. The orb
-	# conceals the clipped root; the shoulders emerge beyond its silhouette.
-	var previous_left: Vector2 = path[0] + normals[0] * half_widths[0]
-	var previous_right: Vector2 = path[0] - normals[0] * half_widths[0]
-	var previous_progress: float = 0.0
-	for i in range(1, path.size()):
-		var progress: float = cumulative_distances[i] / total_distance
-		var current_left: Vector2 = path[i] + normals[i] * half_widths[i]
-		var current_right: Vector2 = path[i] - normals[i] * half_widths[i]
-		var previous_left_uv := Vector2(previous_progress, 0.0)
-		var previous_right_uv := Vector2(previous_progress, 1.0)
-		var current_left_uv := Vector2(progress, 0.0)
-		var current_right_uv := Vector2(progress, 1.0)
-
-		_append_comet_mesh_triangle(
-			mesh_vertices, mesh_uvs,
-			previous_left, previous_right, current_right,
-			previous_left_uv, previous_right_uv, current_right_uv
-		)
-		_append_comet_mesh_triangle(
-			mesh_vertices, mesh_uvs,
-			previous_left, current_right, current_left,
-			previous_left_uv, current_right_uv, current_left_uv
-		)
-
-		previous_left = current_left
-		previous_right = current_right
-		previous_progress = progress
-
-	var surface_arrays: Array = []
-	surface_arrays.resize(Mesh.ARRAY_MAX)
-	surface_arrays[Mesh.ARRAY_VERTEX] = PackedVector2Array(mesh_vertices)
-	surface_arrays[Mesh.ARRAY_TEX_UV] = PackedVector2Array(mesh_uvs)
-
-	var unified_mesh := _unified_shape.mesh as ArrayMesh
-	if unified_mesh == null:
-		unified_mesh = ArrayMesh.new()
-		_unified_shape.mesh = unified_mesh
-	unified_mesh.clear_surfaces()
-	if mesh_vertices.size() >= 3:
-		unified_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, surface_arrays)
-
-	# Keep the existing trail contour and its precise orb intersections intact.
-	if _unified_contour != null:
-		var contour_radius: float = _ball_surface_radius * ORB_RIM_CENTER_RADIUS_RATIO
-		# The trail path is already clipped forward from the orb centre. Keep
-		# contour intersection tests centred on the actual orb, not that offset root.
-		var ball_center: Vector2 = (
-			_ball_visual.global_position
-			if _ball_visual != null
-			else get_parent().global_position
-		)
-		var exposed_upper: Array[Vector2] = _get_exposed_flank_points(
-			upper_edge_points, ball_center, contour_radius
-		)
-		var exposed_lower: Array[Vector2] = _get_exposed_flank_points(
-			lower_edge_points, ball_center, contour_radius
-		)
-		var contour_points := PackedVector2Array()
-		if exposed_upper.size() >= 2 and exposed_lower.size() >= 2:
-			for point in exposed_upper:
-				contour_points.append(_unified_shape.to_local(point))
-			for point_index in range(exposed_lower.size() - 2, -1, -1):
-				contour_points.append(
-					_unified_shape.to_local(exposed_lower[point_index])
-				)
-		_unified_contour.points = contour_points
-
-	# Landing fragment effects still use the freshly rebuilt trail cross-sections.
 	_process_shed_burst(delta)
 
 
-func _append_comet_mesh_triangle(
-	vertices: Array[Vector2],
-	uvs: Array[Vector2],
-	point_a: Vector2,
-	point_b: Vector2,
-	point_c: Vector2,
-	uv_a: Vector2,
-	uv_b: Vector2,
-	uv_c: Vector2
-) -> void:
-	vertices.append(_unified_shape.to_local(point_a))
-	vertices.append(_unified_shape.to_local(point_b))
-	vertices.append(_unified_shape.to_local(point_c))
-	uvs.append(uv_a)
-	uvs.append(uv_b)
-	uvs.append(uv_c)
-
-
-func _clear_unified_comet_mesh() -> void:
-	if _unified_shape == null:
-		return
-	var unified_mesh := _unified_shape.mesh as ArrayMesh
-	if unified_mesh != null:
-		unified_mesh.clear_surfaces()
+func _clear_trail_geometry_data() -> void:
+	_latest_trail_path.clear()
+	_latest_trail_distances.clear()
+	_latest_trail_tangents.clear()
+	_latest_trail_normals.clear()
+	_latest_trail_half_widths.clear()
+	_latest_trail_total_distance = 0.0
 
 
 func _connect_landing_feedback() -> void:
@@ -974,10 +778,10 @@ func _update_landing_response(delta: float) -> void:
 
 	# Drive the landing current through the continuous ribbon itself, not a narrow
 	# separate streak. The old EnergyLine stays hidden as a retained compatibility layer.
-	var comet_material := _unified_shape.material as ShaderMaterial
-	if comet_material != null:
-		comet_material.set_shader_parameter("landing_kick_strength", _landing_trail_kick_strength)
-		comet_material.set_shader_parameter("landing_kick_progress", _landing_trail_kick_progress)
+	var trail_material := _trail_aura.material as ShaderMaterial
+	if trail_material != null:
+		trail_material.set_shader_parameter("landing_kick_strength", _landing_trail_kick_strength)
+		trail_material.set_shader_parameter("landing_kick_progress", _landing_trail_kick_progress)
 
 	var energy_material := _energy_line.material as ShaderMaterial
 	if energy_material != null:
@@ -1624,7 +1428,6 @@ func _update_activation_boost_pulse(delta: float) -> void:
 		else 0.0
 	)
 	var materials: Array[ShaderMaterial] = [
-		_unified_shape.material as ShaderMaterial,
 		_energy_line.material as ShaderMaterial,
 		_trail_aura.material as ShaderMaterial
 	]
@@ -1667,7 +1470,6 @@ func _update_energy_pulse(delta: float) -> void:
 	var progress_for_shader: float = _pulse_progress if _pulse_active else -1.0
 	var strength_for_shader: float = 1.0 if _pulse_active else 0.0
 	var materials: Array[ShaderMaterial] = [
-		_unified_shape.material as ShaderMaterial,
 		_energy_line.material as ShaderMaterial,
 		_trail_aura.material as ShaderMaterial
 	]
@@ -2062,7 +1864,6 @@ func _apply_visual_palette() -> void:
 	var diamond_tint: Color
 	var square_tint: Color
 	var shard_tint: Color
-	var contour_color: Color
 
 	if visual_palette == 1:
 		# The trail now shares the orb's indigo-violet energy, with a luminous
@@ -2075,7 +1876,6 @@ func _apply_visual_palette() -> void:
 		diamond_tint = Color(0.34, 0.94, 1.38, 0.92)
 		square_tint = Color(1.02, 0.38, 1.02, 0.88)
 		shard_tint = Color(1.02, 0.70, 1.38, 0.94)
-		contour_color = Color(1.65, 0.82, 3.15, 0.92)
 	else:
 		energy_head = Color(0.72, 0.94, 1.0, 1.0)
 		energy_tail = Color(0.035, 0.16, 0.82, 1.0)
@@ -2085,7 +1885,6 @@ func _apply_visual_palette() -> void:
 		diamond_tint = Color(0.40, 0.78, 1.25, 1.0)
 		square_tint = Color(0.12, 0.42, 1.18, 0.96)
 		shard_tint = Color(0.62, 0.90, 1.30, 1.0)
-		contour_color = Color(0.20, 2.4, 5.8, 1.0)
 
 	# The orb's trailing emission uses the exact luminous hue of the comet head,
 	# so the connection reads as one continuous energy source.
@@ -2111,13 +1910,6 @@ func _apply_visual_palette() -> void:
 			rim_aura_material.set_shader_parameter("trail_emission_strength", 0.0)
 			_rim_aura.material = rim_aura_material
 
-	if _unified_shape != null:
-		var unified_material := _unified_shape.material as ShaderMaterial
-		if unified_material != null:
-			unified_material = unified_material.duplicate() as ShaderMaterial
-			unified_material.set_shader_parameter("palette_mode", visual_palette)
-			_unified_shape.material = unified_material
-
 	var energy_material := _energy_line.material as ShaderMaterial
 	if energy_material != null:
 		energy_material = energy_material.duplicate() as ShaderMaterial
@@ -2132,13 +1924,6 @@ func _apply_visual_palette() -> void:
 
 	_set_line_gradient(_energy_line, energy_head, energy_tail)
 	_set_line_gradient(_trail_aura, aura_head, aura_tail)
-
-	# All filaments share the contour hue; each strand's own gradient retains
-	# its lower opacity so the lines feel grown from the same outer energy.
-	if _unified_contour != null:
-		# Same hue on both flanks; the gradient's alpha profile fades toward
-		# the tip symmetrically instead of making one side darker than the other.
-		_set_line_gradient(_unified_contour, contour_color, contour_color)
 
 	# Give each fragment type a distinct but coordinated tint. The atlas
 	# itself is neutral white, so these colors remain clear in both palettes.
