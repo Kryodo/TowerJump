@@ -17,7 +17,7 @@ shader = ExtResource("7_unified_comet")
 shader_parameter/palette_mode = 0
 shader_parameter/fragment_alpha_boost = 1.0
 shader_parameter/flow_speed = 0.9
-shader_parameter/surface_flow_strength = 0.12
+shader_parameter/surface_flow_strength = 0.16
 shader_parameter/pulse_progress = -1.0
 shader_parameter/pulse_strength = 0.0
 shader_parameter/jump_boost_progress = -1.0
@@ -193,7 +193,7 @@ shader_parameter/combo_tint = Vector3(0.24, 1.02, 1.42)
 shader_parameter/body_radius = 0.755
 shader_parameter/trail_direction = Vector2(0, 1)
 shader_parameter/trail_emission_strength = 0.0
-shader_parameter/trail_emission_color = Vector3(0.52, 0.23, 0.84)
+shader_parameter/trail_emission_color = Vector3(1.02, 0.50, 1.48)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4dx81"]
 shader = ExtResource("2_f7cbr")
@@ -210,7 +210,7 @@ shader_parameter/combo_activation_flash = 0.0
 shader_parameter/streak_activation_flash = 0.0
 shader_parameter/trail_direction = Vector2(0, 1)
 shader_parameter/trail_emission_strength = 0.0
-shader_parameter/trail_emission_color = Vector3(0.52, 0.23, 0.84)
+shader_parameter/trail_emission_color = Vector3(1.02, 0.50, 1.48)
 
 [node name="Ball" type="CharacterBody2D" unique_id=1745057106]
 script = ExtResource("1_ball")

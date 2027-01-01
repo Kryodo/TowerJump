@@ -1,8 +1,8 @@
 shader_type canvas_item;
 
 // Simple purple arcade energy trail.
-// One continuous, mostly opaque purple ribbon, with broad enamel shading,
-// subtle internal flow, rounded depth and a restrained painted highlight.
+// One continuous feather-light energy ribbon, with soft internal flow,
+// rounded depth, translucent shoulders and a luminous head that dissolves to a fine tip.
 
 uniform int palette_mode = 0;
 uniform float fragment_alpha_boost = 1.0;
@@ -53,9 +53,8 @@ void fragment() {
 
 	// A rounded, symmetrical cross-section keeps the trail airy but dimensional.
 	float depth = sqrt(max(1.0 - signed_side * signed_side, 0.0));
-	float body_light = 0.54 + depth * 0.46;
-	float edge_shadow = 1.0 - smoothstep(0.24, 0.78, depth);
-	float shoulder_shadow = smoothstep(0.48, 0.94, side);
+	float body_light = 0.62 + depth * 0.38;
+	float edge_shadow = 1.0 - smoothstep(0.16, 0.88, depth);
 
 	// One broad liquid field drifts along the ribbon. It creates a soft central
 	// current rather than several competing stripes or separate filaments.
@@ -70,8 +69,8 @@ void fragment() {
 		along * 6.2 - time * 1.35 + sin(along * 2.8 + time * 0.32)
 	);
 	float center_sheen = exp(-pow((
-		signed_side - 0.025 * sin(along * 3.0 - time * 0.24)
-	) / 0.48, 2.0));
+		signed_side - 0.08 * sin(along * 3.5 - time * 0.32)
+	) / 0.32, 2.0));
 
 	vec3 head_color;
 	vec3 tail_color;
@@ -80,48 +79,43 @@ void fragment() {
 	vec3 pulse_color;
 	if (palette_mode == 1) {
 		// The purple current grows directly from the orb and deepens to indigo.
-		head_color = vec3(0.48, 0.18, 0.82);
-		tail_color = vec3(0.13, 0.028, 0.32);
-		light_color = vec3(0.70, 0.46, 0.94);
-		shadow_color = vec3(0.045, 0.010, 0.15);
-		pulse_color = vec3(0.38, 0.66, 0.94);
+		head_color = vec3(0.72, 0.25, 1.22);
+		tail_color = vec3(0.15, 0.025, 0.46);
+		light_color = vec3(1.22, 0.48, 1.60);
+		shadow_color = vec3(0.075, 0.018, 0.25);
+		pulse_color = vec3(0.34, 1.16, 1.72);
 	} else {
-		head_color = vec3(0.045, 0.30, 0.82);
-		tail_color = vec3(0.008, 0.045, 0.27);
-		light_color = vec3(0.26, 0.76, 1.10);
-		shadow_color = vec3(0.012, 0.055, 0.24);
-		pulse_color = vec3(0.62, 1.18, 1.62);
+		head_color = vec3(0.05, 0.40, 1.08);
+		tail_color = vec3(0.006, 0.055, 0.34);
+		light_color = vec3(0.35, 1.08, 1.62);
+		shadow_color = vec3(0.012, 0.075, 0.30);
+		pulse_color = vec3(0.72, 1.48, 2.05);
 	}
 
 	vec3 base_color = mix(head_color, tail_color, smoothstep(0.10, 0.98, along));
-	// A firm shaded body with two matching darker shoulders gives the ribbon
-	// the same bevelled, clay-like material language as the platforms.
-	vec3 body_color = mix(shadow_color, base_color, 0.93);
+	vec3 body_color = mix(shadow_color, base_color, 0.76);
 	body_color *= body_light;
-	body_color = mix(body_color, shadow_color, edge_shadow * 0.30);
-	body_color = mix(body_color, shadow_color, shoulder_shadow * 0.22);
+	body_color = mix(body_color, shadow_color, edge_shadow * 0.20);
 
-	// Use a broad, restrained light plane, with noise only modulating the
-	// pigment subtly so the trail reads as a solid painted energy stroke.
 	float cloud_light = clamp(
-		soft_cloud * 0.075
-		+ secondary_cloud * 0.025
-		+ center_sheen * 0.19
-		+ current * 0.018,
+		soft_cloud * 0.28
+		+ secondary_cloud * 0.12
+		+ center_sheen * surface_flow_strength
+		+ current * 0.07,
 		0.0,
-		0.27
+		0.62
 	);
 	body_color = mix(body_color, light_color, cloud_light);
-	body_color += light_color * center_sheen * 0.025;
+	body_color += light_color * center_sheen * soft_cloud * 0.14;
 
 	// A restrained, symmetrical shoulder sheen adds depth without outlining
 	// the whole trail or making it read like a hard glass tube.
 	float shoulder_sheen = exp(-pow((side - 0.78) / 0.14, 2.0));
 	float sheen_motion = 0.72 + 0.28 * sin(along * 6.8 - time * 0.62 + cloud * 2.0);
-	body_color += light_color * shoulder_sheen * sheen_motion * 0.012;
+	body_color += light_color * shoulder_sheen * sheen_motion * 0.10;
 
-	body_color = mix(body_color, combo_tint, combo_energy * (0.06 + current * 0.065));
-	body_color += combo_tint * combo_energy * center_sheen * 0.025;
+	body_color = mix(body_color, combo_tint, combo_energy * (0.10 + current * 0.11));
+	body_color += combo_tint * combo_energy * center_sheen * 0.045;
 
 	float pulse_gate = step(0.0, pulse_progress);
 	float pulse_front = exp(-pow((along - pulse_progress) / 0.075, 2.0))
@@ -141,29 +135,27 @@ void fragment() {
 	body_color = mix(
 		body_color,
 		pulse_color,
-		clamp(pulse_front * 0.16 + boost_front * 0.26 + landing_front * 0.22, 0.0, 0.58)
+		clamp(pulse_front * 0.22 + boost_front * 0.36 + landing_front * 0.30, 0.0, 0.72)
 	);
 	body_color += pulse_color * (
-		pulse_front * 0.075 + boost_front * 0.10 + landing_front * 0.075 + wake * 0.045
+		pulse_front * 0.12 + boost_front * 0.16 + landing_front * 0.12 + wake * 0.07
 	);
 
 	// Soft opacity across the rounded body and a gradual fade into its existing
 	// zero-width tip. The authored gradient still provides the orb-side bloom.
-	float soft_membrane = smoothstep(0.0, 0.055, across)
-		* (1.0 - smoothstep(0.945, 1.0, across));
-	// Keep the material solid across almost the whole body; only the very end
-	// uses the geometry and shader feather to dissolve into the zero point.
-	float head_to_tail_alpha = mix(0.99, 0.94, smoothstep(0.04, 0.97, along));
+	float soft_membrane = smoothstep(0.0, 0.12, across)
+		* (1.0 - smoothstep(0.88, 1.0, across));
+	float head_to_tail_alpha = mix(0.62, 0.10, smoothstep(0.04, 0.97, along));
 	float tail_fade = 1.0 - smoothstep(0.82, 1.0, along);
 	float authored_opacity = clamp(authored_line_color.a / 0.46, 0.0, 1.0);
 	float alpha = head_to_tail_alpha
 		* soft_membrane
-		* (0.90 + soft_cloud * 0.08 + secondary_cloud * 0.025)
+		* (0.78 + soft_cloud * 0.18 + secondary_cloud * 0.08)
 		* tail_fade
-		* mix(0.94, 1.0, authored_opacity);
+		* mix(0.82, 1.0, authored_opacity);
 	alpha += (pulse_front * 0.08 + boost_front * 0.10 + landing_front * 0.08)
 		* tail_fade * soft_membrane;
-	alpha = clamp(alpha * fragment_alpha_boost, 0.0, 0.995);
+	alpha = clamp(alpha * fragment_alpha_boost, 0.0, 0.90);
 
 	COLOR = vec4(body_color, alpha);
 }

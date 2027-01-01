@@ -13,7 +13,7 @@ uniform vec3 combo_tint = vec3(0.24, 1.02, 1.42);
 uniform float body_radius : hint_range(0.55, 0.90, 0.001) = 0.755;
 uniform vec2 trail_direction = vec2(0.0, 1.0);
 uniform float trail_emission_strength = 0.0;
-uniform vec3 trail_emission_color = vec3(0.64, 0.28, 0.90);
+uniform vec3 trail_emission_color = vec3(1.02, 0.50, 1.48);
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
