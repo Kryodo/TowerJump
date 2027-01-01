@@ -65,7 +65,6 @@ Production-facing resources changed:
 - scenes/gameplay/ball.tscn
 - scripts/player/ball.gd
 - scripts/player/ball_trail.gd
-- scripts/landing/quality_ring_indicator.gd
 - scripts/platform/platform.gd
 - scripts/economy/coin.gd
 - shaders/platform/platform.gdshader
