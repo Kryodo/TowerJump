@@ -13,7 +13,6 @@ extends Node2D
 const OUTLINE := Color("#28183D")
 const OUTER_SHADOW := Color("#160E25")
 const BODY_BASE := Color("#69478E")
-const BODY_LIGHT := Color("#8962AD")
 const FASCIA_BASE := Color("#51336F")
 const FASCIA_SHADOW := Color("#332148")
 const FASCIA_TRIM := Color("#C76B9D")
@@ -144,7 +143,7 @@ func _draw_side_accents(half_width: float) -> void:
 		Vector2(-half_width + 13.0, -1.0),
 		7.0,
 		deg_to_rad(292.0),
-		deg_to_rad(70.0),
+		deg_to_rad(430.0),
 		12,
 		CYAN_ACCENT,
 		2.8,
