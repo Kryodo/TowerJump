@@ -73,13 +73,13 @@ void fragment() {
 	vec3 deep_refraction_color;
 	vec3 pulse_color;
 	if (palette_mode == 1) {
-		head_color = vec3(0.66, 0.19, 1.08);
-		tail_color = vec3(0.105, 0.018, 0.35);
-		lavender_color = vec3(1.02, 0.61, 1.54);
-		rose_color = vec3(1.30, 0.28, 1.08);
-		cyan_color = vec3(0.28, 0.92, 1.48);
-		deep_refraction_color = vec3(0.12, 0.055, 0.36);
-		pulse_color = vec3(0.42, 1.16, 1.72);
+		head_color = vec3(0.88, 0.30, 1.42);
+		tail_color = vec3(0.16, 0.030, 0.48);
+		lavender_color = vec3(1.28, 0.80, 1.82);
+		rose_color = vec3(1.52, 0.40, 1.28);
+		cyan_color = vec3(0.42, 1.12, 1.72);
+		deep_refraction_color = vec3(0.16, 0.070, 0.46);
+		pulse_color = vec3(0.56, 1.38, 1.95);
 	} else {
 		head_color = vec3(0.045, 0.35, 1.00);
 		tail_color = vec3(0.006, 0.045, 0.30);
@@ -134,7 +134,7 @@ void fragment() {
 	) * liquid_variation;
 	current_volume *= 0.58 + depth * 0.42;
 	body_color = mix(body_color, current_color, clamp(current_volume * 0.54, 0.0, 0.56));
-	body_color += current_color * current_volume * (0.22 + surface_flow_strength * 0.42);
+	body_color += current_color * current_volume * (0.31 + surface_flow_strength * 0.48);
 
 	// A wide curved reflection runs along the near-facing surface; a smaller,
 	// brighter glint catches the upper bevel as the trail bends through space.
@@ -147,10 +147,10 @@ void fragment() {
 		* smoothstep(0.16, 0.58, flow_b);
 	float edge_glint = edge_reflection * (0.20 + specular_wide * 0.34 + specular_tight * 0.52)
 		* (0.70 + 0.30 * sin(along * 8.0 - time * 0.72 + flow_c * 2.0));
-	body_color += lavender_color * broad_reflection * 0.28;
-	body_color += cyan_color * fine_reflection * 0.20;
-	body_color += lavender_color * edge_glint * 0.36;
-	body_color += cyan_color * (specular_wide * 0.13 + specular_tight * 0.28);
+	body_color += lavender_color * broad_reflection * 0.36;
+	body_color += cyan_color * fine_reflection * 0.27;
+	body_color += lavender_color * edge_glint * 0.46;
+	body_color += cyan_color * (specular_wide * 0.16 + specular_tight * 0.34);
 
 	// Keep the orb-side of the ribbon bright and saturated, then let its energy
 	// disperse gradually into a cooler, translucent tail.
@@ -190,14 +190,14 @@ void fragment() {
 	// Translucency is strongest through the body and softly rolled at the edges.
 	// This makes the background subtly influence the trail while retaining a
 	// readable core of luminous material at normal gameplay size.
-	float membrane_alpha = 0.105 + depth * 0.19
-		+ broad_current * 0.040 + edge_glint * 0.045;
+	float membrane_alpha = 0.16 + depth * 0.27
+		+ broad_current * 0.055 + edge_glint * 0.060;
 	membrane_alpha *= edge_fade * tail_fade * head_presence;
 	float authored_opacity = clamp(authored_line_color.a / 0.46, 0.0, 1.0);
-	membrane_alpha *= mix(0.78, 1.0, authored_opacity);
-	membrane_alpha += (pulse_front * 0.038 + boost_front * 0.045 + landing_front * 0.042)
+	membrane_alpha *= mix(0.82, 1.0, authored_opacity);
+	membrane_alpha += (pulse_front * 0.050 + boost_front * 0.060 + landing_front * 0.055)
 		* tail_fade * edge_fade;
-	membrane_alpha = clamp(membrane_alpha * fragment_alpha_boost, 0.0, 0.76);
+	membrane_alpha = clamp(membrane_alpha * fragment_alpha_boost, 0.0, 0.86);
 
 	// Subtle inner volume glow is strongest around the wide current, not the
 	// outer silhouette; this gives the trail depth without making it heavier.
