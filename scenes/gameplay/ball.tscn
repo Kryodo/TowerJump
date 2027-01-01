@@ -11,7 +11,7 @@
 [ext_resource type="Shader" uid="uid://b6opk25aat210" path="res://shaders/player/ball_rim_halo.gdshader" id="9_rim_halo"]
 [ext_resource type="Shader" uid="uid://dk6rerpy7inja" path="res://shaders/player/trail_aura_pulse.gdshader" id="10_trail_aura_pulse"]
 [ext_resource type="Script" uid="uid://cqa0mgnogmlov" path="res://scripts/landing/quality_ring_indicator.gd" id="11_quality_ring"]
-[ext_resource type="Script" path="res://scripts/player/respawn_materialization.gd" id="12_respawn"]
+[ext_resource type="Script" uid="uid://b83ilhntcvusa" path="res://scripts/player/respawn_materialization.gd" id="12_respawn"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_unified_comet"]
 shader = ExtResource("7_unified_comet")
@@ -206,6 +206,9 @@ shader_parameter/landing_confirmation = 0.0
 shader_parameter/combo_energy = 0.0
 shader_parameter/combo_tint = Vector3(0.24, 1.02, 1.42)
 shader_parameter/body_radius = 0.755
+shader_parameter/trail_direction = Vector2(0, 1)
+shader_parameter/trail_emission_strength = 0.0
+shader_parameter/trail_emission_color = Vector3(1.16, 0.42, 1.48)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4dx81"]
 shader = ExtResource("2_f7cbr")
@@ -220,6 +223,9 @@ shader_parameter/combo_core_blend = 0.0
 shader_parameter/combo_core_active = 0.0
 shader_parameter/combo_activation_flash = 0.0
 shader_parameter/streak_activation_flash = 0.0
+shader_parameter/trail_direction = Vector2(0, 1)
+shader_parameter/trail_emission_strength = 0.0
+shader_parameter/trail_emission_color = Vector3(1.16, 0.42, 1.48)
 
 [node name="Ball" type="CharacterBody2D" unique_id=1745057106]
 script = ExtResource("1_ball")
@@ -238,7 +244,6 @@ z_index = -1
 material = SubResource("ShaderMaterial_unified_comet")
 
 [node name="UnifiedCometContour" type="Line2D" parent="TrailVisual" unique_id=1770062204]
-visible = false
 z_index = 2
 width = 2.0
 gradient = SubResource("Gradient_unified_contour")
@@ -319,6 +324,6 @@ texture = ExtResource("3_f7cbr")
 [node name="QualityRingIndicator" type="Node2D" parent="." unique_id=2012236888]
 script = ExtResource("11_quality_ring")
 
-[node name="RespawnMaterialization" type="Node2D" parent="."]
+[node name="RespawnMaterialization" type="Node2D" parent="." unique_id=31268071]
 z_index = 4
 script = ExtResource("12_respawn")
