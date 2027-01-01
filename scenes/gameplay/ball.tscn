@@ -28,8 +28,8 @@ shader_parameter/combo_energy = 0.0
 shader_parameter/combo_tint = Vector3(0.24, 1.02, 1.42)
 
 [sub_resource type="Curve" id="Curve_iijjg"]
-_data = [Vector2(0, 0.12), 0.0, 3.2, 0, 1, Vector2(0.08, 0.56), 3.2, 1.35, 1, 1, Vector2(0.24, 0.94), 1.35, 0.0, 1, 1, Vector2(0.46, 0.82), 0.0, -0.55, 1, 1, Vector2(0.72, 0.48), -0.55, -0.9, 1, 1, Vector2(0.92, 0.12), -0.9, -0.35, 1, 1, Vector2(1, 0), -0.35, 0.0, 1, 0]
-point_count = 7
+_data = [Vector2(0, 0.12), 0.0, 3.2, 0, 1, Vector2(0.08, 0.56), 3.2, 1.35, 1, 1, Vector2(0.24, 0.94), 1.35, 0.0, 1, 1, Vector2(0.46, 0.82), 0.0, -0.55, 1, 1, Vector2(0.68, 0.58), -0.55, -0.9, 1, 1, Vector2(0.82, 0.34), -0.9, -0.95, 1, 1, Vector2(0.92, 0.13), -0.95, -1.0, 1, 1, Vector2(0.975, 0.018), -1.0, -0.8, 1, 1, Vector2(1, 0), -0.8, 0.0, 1, 0]
+point_count = 9
 
 [sub_resource type="Gradient" id="Gradient_f7kxq"]
 offsets = PackedFloat32Array(0, 0.26666668, 0.6, 0.8, 1)

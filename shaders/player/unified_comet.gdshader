@@ -154,8 +154,9 @@ void fragment() {
 
 	// Keep the orb-side of the ribbon bright and saturated, then let its energy
 	// disperse gradually into a cooler, translucent tail.
-	float head_presence = 1.0 - smoothstep(0.72, 1.0, along);
-	float tail_fade = 1.0 - smoothstep(0.69, 0.97, along);
+	// Keep the full ribbon present until its actual tapered end. Only the
+	// final portion feathers into transparency, avoiding a prematurely cut tip.
+	float tail_fade = 1.0 - smoothstep(0.82, 1.0, along);
 	float head_bloom = 1.0 + (1.0 - smoothstep(0.0, 0.30, along)) * 0.18;
 	body_color *= head_bloom;
 	body_color = mix(body_color, combo_tint, combo_energy * (0.08 + broad_current * 0.12));
@@ -192,7 +193,7 @@ void fragment() {
 	// readable core of luminous material at normal gameplay size.
 	float membrane_alpha = 0.16 + depth * 0.27
 		+ broad_current * 0.055 + edge_glint * 0.060;
-	membrane_alpha *= edge_fade * tail_fade * head_presence;
+	membrane_alpha *= edge_fade * tail_fade;
 	float authored_opacity = clamp(authored_line_color.a / 0.46, 0.0, 1.0);
 	membrane_alpha *= mix(0.82, 1.0, authored_opacity);
 	membrane_alpha += (pulse_front * 0.050 + boost_front * 0.060 + landing_front * 0.055)
