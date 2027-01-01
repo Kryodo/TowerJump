@@ -1868,11 +1868,11 @@ func _apply_visual_palette() -> void:
 	if visual_palette == 1:
 		# The trail now shares the orb's indigo-violet energy, with a luminous
 		# rose-lavender head and restrained cyan reflections through the volume.
-		energy_head = Color(0.62, 0.30, 0.94, 1.0)
+		energy_head = Color(0.52, 0.23, 0.84, 1.0)
 		energy_tail = Color(0.12, 0.026, 0.32, 1.0)
-		aura_head = Color(0.38, 0.18, 0.76, 0.82)
+		aura_head = Color(0.32, 0.14, 0.68, 0.72)
 		aura_tail = Color(0.045, 0.012, 0.20, 0.0)
-		soft_particle_tint = Color(0.28, 0.30, 0.68, 0.58)
+		soft_particle_tint = Color(0.24, 0.26, 0.58, 0.50)
 		diamond_tint = Color(0.24, 0.62, 0.92, 0.76)
 		square_tint = Color(0.70, 0.26, 0.76, 0.72)
 		shard_tint = Color(0.74, 0.50, 0.98, 0.78)
@@ -1888,7 +1888,7 @@ func _apply_visual_palette() -> void:
 
 	# The orb's trailing emission uses the exact luminous hue of the comet head,
 	# so the connection reads as one continuous energy source.
-	var orb_emission_color := Vector3(0.64, 0.28, 0.90) if visual_palette == 1 else Vector3(0.18, 0.58, 0.92)
+	var orb_emission_color := Vector3(0.52, 0.23, 0.84) if visual_palette == 1 else Vector3(0.16, 0.50, 0.84)
 
 	# Duplicate materials locally so palette changes don't mutate shared resources.
 	var orb_material := _ball_visual.material as ShaderMaterial

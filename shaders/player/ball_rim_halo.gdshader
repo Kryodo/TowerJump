@@ -35,7 +35,7 @@ void fragment() {
 		* (1.0 + clamp(landing_anticipation, 0.0, 1.0) * 0.14
 		+ clamp(landing_confirmation, 0.0, 1.0) * 0.28
 		+ combo_energy * 0.08);
-	strength = clamp(strength, 0.0, 0.18);
+	strength = clamp(strength, 0.0, 0.105);
 
 	vec3 glow_color = palette_mode == 1
 		? vec3(0.34, 0.12, 0.66)
@@ -44,7 +44,7 @@ void fragment() {
 		? vec3(0.11, 0.43, 0.72)
 		: vec3(0.08, 0.52, 0.82);
 	vec3 color = mix(glow_color, secondary_color, flow * 0.30);
-	color += glow_color * band * 0.12;
+	color += glow_color * band * 0.07;
 	color = mix(color, combo_tint, combo_energy * 0.13);
 	color += combo_tint * combo_energy * wide_cloud * 0.05;
 
@@ -56,8 +56,8 @@ void fragment() {
 		* smoothstep(body_radius * 0.72, body_radius * 0.98, d);
 	float emission_strength = clamp(trail_emission_strength, 0.0, 1.0);
 	float linked_emission = emission_lobe * emission_edge * emission_strength;
-	color += trail_emission_color * linked_emission * 0.22;
-	strength = clamp(strength + linked_emission * 0.08, 0.0, 0.24);
+	color += trail_emission_color * linked_emission * 0.13;
+	strength = clamp(strength + linked_emission * 0.045, 0.0, 0.14);
 
 	COLOR = vec4(color, strength);
 }
