@@ -35,10 +35,12 @@ var _streak_was_active: bool = false
 var _pending_activation_jump_multiplier: float = 1.0
 var _pending_activation_boost_kind: int = 0
 var _combo_jump_boost_cooldown_remaining: float = 0.0
+var _respawn_in_progress: bool = false
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _ball_visual: Sprite2D = $Visual
 @onready var _rim_aura: Sprite2D = $RimAura
+@onready var _respawn_materialization: Node = $RespawnMaterialization
 
 var _ball_visual_rest_scale: Vector2 = Vector2.ONE
 var _rim_aura_rest_scale: Vector2 = Vector2.ONE
@@ -122,7 +124,35 @@ func _consume_activation_jump_boost() -> float:
 	return multiplier
 
 
+## Prototype entry point. Lives/checkpoints can later decide when this is called.
+func respawn_at(world_position: Vector2, launch_multiplier: float = 0.82) -> void:
+	_respawn_in_progress = true
+	_touch_sides.clear()
+	input_direction = 0.0
+	velocity = Vector2.ZERO
+	global_position = world_position
+
+	if _bounce_visual_tween != null and _bounce_visual_tween.is_valid():
+		_bounce_visual_tween.kill()
+	_motion_visual_scale = Vector2.ONE
+	_bounce_deformation = Vector2.ONE
+	_ball_visual.scale = _ball_visual_rest_scale
+	_rim_aura.scale = _rim_aura_rest_scale
+	_ball_visual.rotation = 0.0
+	_rim_aura.rotation = 0.0
+
+	await _respawn_materialization.call("play")
+
+	_respawn_in_progress = false
+	velocity = Vector2(0.0, jump_velocity * clampf(launch_multiplier, 0.5, 1.0))
+	_play_bounce_squash()
+
+
 func _physics_process(delta: float) -> void:
+	if _respawn_in_progress:
+		velocity = Vector2.ZERO
+		return
+
 	_combo_jump_boost_cooldown_remaining = maxf(
 		_combo_jump_boost_cooldown_remaining - delta,
 		0.0
