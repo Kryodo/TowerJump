@@ -197,7 +197,7 @@ shader_parameter/trail_emission_color = Vector3(1.02, 0.50, 1.48)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_4dx81"]
 shader = ExtResource("2_f7cbr")
-shader_parameter/palette_mode = 0
+shader_parameter/palette_mode = 1
 shader_parameter/rim_breath = 1.0
 shader_parameter/landing_anticipation = 0.0
 shader_parameter/landing_confirmation = 0.0
