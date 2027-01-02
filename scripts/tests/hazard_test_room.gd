@@ -5,6 +5,7 @@ extends Node2D
 ## and global-scope hazard lifecycle checks. No production generator or main scene is changed.
 
 const PlatformScript := preload("res://scripts/platform/platform.gd")
+const HazardBaseScript := preload("res://scripts/hazards/hazard_base.gd")
 
 @export var platform_scene: PackedScene
 @export var snap_bloom_scene: PackedScene
@@ -83,7 +84,7 @@ func _place_hazards() -> void:
 			lerpf(lower.x, upper.x, 0.5),
 			lerpf(lower.y, upper.y, 0.5)
 		)
-		_hazard_director.call("spawn_hazard", interceptor_wisp_scene, wisp_position, 1)
+		_hazard_director.call("spawn_hazard", interceptor_wisp_scene, wisp_position, HazardBaseScript.Scope.AIRBORNE)
 
 	# 03 — Global-scope event is also owned by the director. Its local marker/
 	# impact behaviour will be redesigned separately into the full viewport event.
@@ -93,7 +94,7 @@ func _place_hazards() -> void:
 			"spawn_hazard",
 			comet_fall_scene,
 			Vector2(comet_platform.x + 12.0, comet_platform.y - 24.0),
-			2
+			HazardBaseScript.Scope.GLOBAL
 		)
 
 	_add_section_label(
