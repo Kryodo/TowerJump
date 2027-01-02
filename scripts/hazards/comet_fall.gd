@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/hazards/hazard_base.gd"
 ## A fast descending comet strikes a clearly marked point in the climbing route.
 ## The marker is visible before the fall so the player can change their approach.
 
@@ -74,10 +74,7 @@ func _on_body_entered(body: Node2D) -> void:
 	_hit_this_fall = true
 	_impact_area.monitoring = false
 	var side: float = 1.0 if body.global_position.x >= global_position.x else -1.0
-	body.call(
-		"apply_hazard_impulse",
-		Vector2(side * impact_horizontal_impulse, impact_downward_impulse)
-	)
+	apply_impulse(body, Vector2(side * impact_horizontal_impulse, impact_downward_impulse))
 
 
 func _draw() -> void:
