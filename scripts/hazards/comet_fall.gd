@@ -12,6 +12,7 @@ enum EventState {
 	RECOVERY,
 }
 
+@export_range(700.0, 1900.0, 50.0) var activation_distance: float = 1280.0
 @export_range(1.0, 5.0, 0.1) var initial_delay: float = 1.8
 @export_range(3.0, 10.0, 0.25) var repeat_interval: float = 5.8
 @export_range(0.65, 1.5, 0.05) var warning_duration: float = 1.05
@@ -80,6 +81,15 @@ func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player_ball") as Node2D
 	var camera := get_viewport().get_camera_2d()
 	if player == null or camera == null:
+		queue_redraw()
+		return
+	# The event is anchored to its course/world spawn region. It does not fire
+	# at the start of the test; it activates only as the player reaches this zone.
+	if global_position.distance_to(player.global_position) > activation_distance:
+		if _state != EventState.WAITING:
+			_cancel_event()
+		else:
+			_cooldown = initial_delay
 		queue_redraw()
 		return
 
