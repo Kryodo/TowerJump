@@ -8,7 +8,7 @@
 
 The initial Pulse Vent, Sweeper Arm and Pulse Sentry proved useful as a test of the integration path, but not as accepted hazard designs. Their generic vector-art appearance, weak connection to the platform, slow behaviour and low-impact hits did not fit TowerJump's eventual pacing.
 
-The active set below is a new direction: purpose-built, expressive cartoon-neon threats that are attached to the gameplay world or intersect the player's climbing trajectory. Their reaction windows and movement are designed to remain relevant at higher climbing speeds. The hazards remain non-lethal prototypes; they apply physical disruption rather than introducing a health system.
+The active set below is a direction for continued exploration: purpose-built, expressive cartoon-neon threats that attach to the gameplay world or intersect the player's climbing trajectory. Their reaction windows and movement must remain relevant at higher climbing speeds. These remain non-lethal prototypes; they apply physical disruption rather than introducing a health system.
 
 ## Active hazard concepts
 
@@ -16,19 +16,19 @@ The active set below is a new direction: purpose-built, expressive cartoon-neon 
 
 A living-looking energy bloom rooted into the platform's top deck. Its five broad petals flare open during a short warning and active window. The active area denies a section of the landing surface; a hit pushes the ball sideways and downward to disrupt the landing.
 
-### 02 — Neon Lash
+### Neon Lash — archived prototype
 
-A flexible, layered energy tendril rooted into the platform edge. It rapidly lashes across the approach space, with its hitbox following the rendered movement. Contact applies a strong tangential and downward impulse. It is designed to challenge the player's travel path rather than sit as a slow rotating obstacle.
+The first tendril implementation did not fit TowerJump's concept well enough and is no longer in the active course. Its source is retained only as an experiment; the idea would need a more fitting redesign before reuse.
 
-### 03 — Interceptor Wisp
+### 02 — Interceptor Wisp
 
 An airborne plasma creature that predicts the player's near-future position, telegraphs a brief intercept lane, and fires a fast energy shot. The shot is still avoidable, but its speed and stronger knockback make the interaction relevant to a faster climb. This is a redesigned successor to the original shooting-sentry idea, not an accepted preservation of the old art or behaviour.
 
-### 04 — Comet Fall
+### 03 — Comet Fall (global redesign pending)
 
-The signature high-impact threat in this set. A bright target marker appears on the platform surface before a comet rapidly descends through the marked lane. The marker has a pulsing ring, crosshair, dashed descent path and downward chevrons so the incoming danger is legible before impact.
+The signature high-impact concept. The current prototype still uses a local target marker and world-space fall, but this is only a placeholder. The intended redesign is a viewport-level environmental event: the comet enters from outside the visible camera bounds, targets a moving platform or route section, uses a clear platform-linked warning, and creates a dimensional impact with a meaningful route consequence.
 
-A successful hit applies the strongest impulse in the set: a large horizontal deflection and a substantial downward velocity change, intended to interrupt an upward climb and force a recovery. The target marker is the central gameplay read; the comet's fall is deliberately short and fast rather than a slow-motion meteor animation.
+The current prototype applies the strongest impulse in the set, but the complete impact presentation and gameplay consequence have not yet been implemented. The final event should make the player change route before impact and should visibly disturb the surrounding gameplay space.
 
 ## Corrected playtest environment and pacing
 
