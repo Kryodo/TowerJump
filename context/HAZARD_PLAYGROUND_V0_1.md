@@ -75,7 +75,7 @@ The test course mounts Snap Bloom to a moving platform, spawns the Interceptor W
 
 Concrete hazards use the shared `apply_impulse()` helper on the hazard base, which forwards to the ball's existing `apply_hazard_impulse()` entry point and emits a hit signal only when the ball accepts the impulse. The ball remains responsible for movement, speed clamping, and its short hit cooldown.
 
-Wisp shots use a swept capsule query along their full physics-frame travel and only consume on contact with the player. The Comet's impact area similarly filters to the player group and only stays active for the opening part of the impact animation. Both apply impulses through the shared hazard base, leaving movement and speed clamping with the ball.
+Wisp shots use a swept capsule query along their full physics-frame travel and only consume on contact with the player. They call the ball's existing `apply_hazard_impulse()` entry point. The Comet's impact area similarly filters to the player group and only stays active for the opening part of the impact animation; as a hazard, it reports its successful hit through the shared `HazardBase.apply_impulse()` contract. Movement and speed clamping remain with the ball.
 
 ## Deliberate scope limits
 
