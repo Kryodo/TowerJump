@@ -6,4 +6,6 @@
 [node name="InterceptorWisp" type="Node2D"]
 z_index = 1
 script = ExtResource("1_script")
+hazard_id = &"interceptor_wisp"
+hazard_scope = 1
 projectile_scene = ExtResource("2_projectile")
