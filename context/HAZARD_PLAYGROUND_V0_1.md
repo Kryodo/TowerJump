@@ -1,7 +1,7 @@
 # Cartoon-Arcade Hazard Playground v0.1
 
-**Experiment branch:** experiment/cartoon-arcade-hazard-playground-v0.1  
-**Test scene:** scenes/tests/gameplay/hazard_test_room.tscn  
+**Experiment branch:** \`experiment/cartoon-arcade-hazard-playground-v0.1\`  
+**Test scene:** \`scenes/tests/gameplay/hazard_test_room.tscn\`  
 **Runtime validation:** pending owner-side Godot 4.7.2 playtest.
 
 ## Art direction
@@ -23,11 +23,17 @@ A platform-mounted arm swings through a predictable arc. Its hitbox rotates with
 ### 03 — Pulse Sentry
 A floating sentry periodically locks onto the ball's current position, shows a short directional warning, then fires one slow energy projectile. A hit redirects the ball rather than damaging or killing it.
 
-## Test setup
+## Corrected playtest environment and pacing
 
-The test room reuses the real ball, camera, platform scene, and respawn controller. A short fixed course places the three hazards in sequence, with ordinary recovery platforms between them.
+The test scene is now a copy of the production \`main.tscn\` presentation and gameplay setup: the same dark navy background layer, ambient mote particle layers, WorldEnvironment/glow, camera follow and responsive framing, landing feedback/score systems, HUD, and existing respawn flow.
 
-Controls are the existing left/right arrow keys, A/D, or touch on either side of the screen.
+Only the production PlatformSpawner and CoinSpawner are replaced by a deterministic hazard course. The production main scene itself is not changed.
+
+The course has 29 ordinary platforms spanning more than 5,300 world pixels (over four 720x1280 portrait view-heights), with 190px vertical gaps. The three hazards are separated by seven or eight platform transitions, giving the player meaningful approach, avoidance, recovery and observation time rather than a brief 2-second slice.
+
+The course uses the accepted production platform scene. The player ball renders above the hazards so its motion and collisions remain visible.
+
+## Player interaction
 
 All prototype collisions use Area2D detection against the player's existing collision layer. Hazards call the ball's single apply_hazard_impulse() entry point. The ball remains responsible for movement, speed clamping, and its short hit cooldown.
 
@@ -38,7 +44,7 @@ All prototype collisions use Area2D detection against the player's existing coll
 - No generalized hazard manager or runtime hazard spawner.
 - No new imported art assets; visuals are drawn in the scripts.
 - The sentry telegraphs its locked firing direction before each shot.
-- The pulse vent's initial phase is aligned to the first expected approach in the test course; later cycles continue normally.
+- The pulse vent begins with a slightly offset cycle for a visible warning/active phase during early playtesting; it continues cycling normally.
 
 ## Playtest questions
 
