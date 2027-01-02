@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/hazards/hazard_base.gd"
 ## A mobile plasma wisp that predicts the player's movement, telegraphs a
 ## short intercept lane, then fires a fast and avoidable energy shot.
 
