@@ -86,8 +86,8 @@ func _place_hazards() -> void:
 		)
 		_hazard_director.call("spawn_hazard", interceptor_wisp_scene, wisp_position, HazardBaseScript.Scope.AIRBORNE)
 
-	# 03 — Global-scope event is also owned by the director. Its local marker/
-	# impact behaviour will be redesigned separately into the full viewport event.
+	# 03 — Camera-aware global event. It waits for the player to reach this
+	# course region, then selects and warns on a visible platform ahead.
 	if comet_fall_scene != null:
 		var comet_platform: Vector2 = _platform_positions[COMET_PLATFORM_INDEX]
 		_hazard_director.call(
