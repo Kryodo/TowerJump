@@ -4,7 +4,7 @@ extends CanvasLayer
 
 @onready var _score_label: Label = $ScoreLabel
 @onready var _coin_label: Label = $CoinLabel
-@onready var _platform_spawner: Node = get_node("../PlatformSpawner")
+@onready var _platform_spawner: Node = get_node_or_null("../PlatformSpawner")
 
 var _debug_displayed_section: PlatformGeneratorBrain.BiomeSection = \
 	PlatformGeneratorBrain.BiomeSection.EARLY
@@ -34,6 +34,14 @@ func _process(_delta: float) -> void:
 
 ## Shows the current biome section with a temporary fade-in transition.
 func update_debug_section_label() -> void:
+	# The hazard playground intentionally replaces the runtime spawner with a
+	# fixed course. In that scene, omit only the biome-section debug label.
+	if _platform_spawner == null:
+		var optional_label: Label = get_node_or_null("DebugSectionLabel") as Label
+		if optional_label != null:
+			optional_label.hide()
+		return
+
 	var section: PlatformGeneratorBrain.BiomeSection = \
 		_platform_spawner.get_current_section()
 
