@@ -8,6 +8,8 @@ radius = 39.0
 [node name="SnapBloom" type="Node2D"]
 z_index = 1
 script = ExtResource("1_script")
+hazard_id = &"snap_bloom"
+hazard_scope = 0
 
 [node name="DangerArea" type="Area2D" parent="."]
 position = Vector2(0, -2)
