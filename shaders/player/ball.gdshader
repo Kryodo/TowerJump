@@ -58,7 +58,6 @@ void fragment() {
 	vec3 normal = normalize(vec3(p, sphere_depth));
 	vec3 light_direction = normalize(vec3(-0.40, -0.46, 0.79));
 	float signed_diffuse = dot(normal, light_direction);
-	float diffuse = max(signed_diffuse, 0.0);
 
 	float landing_charge = clamp(landing_anticipation, 0.0, 1.0);
 	float landing_flash = clamp(landing_confirmation, 0.0, 1.0);
