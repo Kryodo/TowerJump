@@ -67,6 +67,11 @@ func _process(delta: float) -> void:
 		return
 
 	_update_pursuit(delta)
+	if _state == AttackState.TELEGRAPH:
+		# Keep the visual lane aimed at the locked world point while the Wisp drifts.
+		var adjusted_aim: Vector2 = _locked_target - global_position
+		if adjusted_aim.length_squared() > 0.01:
+			_locked_direction = adjusted_aim.normalized()
 	match _state:
 		AttackState.STALK:
 			_cooldown -= delta
@@ -198,7 +203,11 @@ func _draw() -> void:
 	draw_polyline(wake, Color(0.30, 0.18, 0.72, 0.24), 22.0, true)
 	draw_polyline(wake, Color(0.30, 0.88, 1.0, 0.32), 5.0, true)
 
-	draw_set_transform(Vector2(0.0, bob), tilt, shell_scale)
+	draw_set_transform(
+		Vector2(0.0, bob),
+		tilt,
+		Vector2(shell_scale.x * _facing_sign, shell_scale.y)
+	)
 
 	# Rear fins are layered like soft, curved membranes rather than flat spikes.
 	_draw_membrane(
