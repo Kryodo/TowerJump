@@ -24,6 +24,12 @@ func _ready() -> void:
 	queue_redraw()
 
 
+func _on_hazard_activated() -> void:
+	# Resume the phase machine from a non-active state after platform reactivation.
+	_active = false
+	_danger_area.monitoring = false
+
+
 func _process(delta: float) -> void:
 	_clock += delta
 	var cycle: float = maxf(cycle_duration, 0.1)
