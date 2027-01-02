@@ -202,9 +202,9 @@ void fragment() {
 
 	// Bright inner nucleus and all existing landing/COMBO/streak responses.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.75);
-	float core_radius = mix(0.145, 0.168, core_pulse)
-		* (1.0 + combo_blend * 0.05 + landing_charge * 0.08
-		+ combo_hit * 0.07 + streak_hit * 0.04);
+	float core_radius = mix(0.190, 0.220, core_pulse)
+		* (1.0 + combo_blend * 0.06 + landing_charge * 0.10
+		+ combo_hit * 0.08 + streak_hit * 0.05);
 	float core_glow = exp(-pow(d / (core_radius * 2.05), 2.0));
 	float core_fill = exp(-pow(d / (core_radius * 1.12), 2.0));
 	float core_hot = exp(-pow(d / (core_radius * 0.50), 2.0));
@@ -220,9 +220,9 @@ void fragment() {
 	vec3 live_core_color = mix(core_color, quality_color, combo_blend);
 	live_core_color = mix(live_core_color, vec3(5.0, 4.7, 6.2), landing_flash * 0.58);
 	live_core_color = mix(live_core_color, vec3(5.0, 2.25, 0.28), streak_hit * 0.68);
-	color += outer_core_color * core_glow * (0.055 + landing_charge * 0.055 + combo_hit * 0.12);
-	color = mix(color, live_core_color, core_fill * 0.60);
-	color += live_core_color * core_hot * 0.10;
+	color += outer_core_color * core_glow * (0.075 + landing_charge * 0.065 + combo_hit * 0.14);
+	color = mix(color, live_core_color, core_fill * 0.74);
+	color += live_core_color * core_hot * 0.14;
 
 	// Rear emission remains directional and tied to the existing trail system.
 	vec2 emission_direction = normalize(trail_direction);

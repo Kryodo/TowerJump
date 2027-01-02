@@ -227,7 +227,7 @@ full_release_every_landings = 10
 [node name="TrailAura" type="Line2D" parent="TrailVisual" unique_id=333510001]
 z_index = -2
 material = SubResource("ShaderMaterial_unified_comet")
-width = 52.0
+width = 76.0
 width_curve = SubResource("Curve_iijjg")
 gradient = SubResource("Gradient_f7kxq")
 texture_mode = 2
