@@ -85,11 +85,8 @@ func _process(delta: float) -> void:
 		return
 	# The event is anchored to its course/world spawn region. It does not fire
 	# at the start of the test; it activates only as the player reaches this zone.
-	if global_position.distance_to(player.global_position) > activation_distance:
-		if _state != EventState.WAITING:
-			_cancel_event()
-		else:
-			_cooldown = initial_delay
+	if _state == EventState.WAITING and global_position.distance_to(player.global_position) > activation_distance:
+		_cooldown = initial_delay
 		queue_redraw()
 		return
 
