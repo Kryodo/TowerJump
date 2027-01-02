@@ -81,7 +81,12 @@ func _on_body_entered(body: Node2D) -> void:
 
 
 func _draw() -> void:
-	var pulse: float = 0.5 + 0.5 * sin(_clock * 17.0 if _warning else _clock * 5.0)
+	var pulse_frequency: float = 5.0
+	if _warning:
+		pulse_frequency = 17.0
+	if _falling:
+		pulse_frequency = 22.0
+	var pulse: float = 0.5 + 0.5 * sin(_clock * pulse_frequency)
 	var marker_color: Color = Color("#FF987A") if _warning or _falling else Color(0.54, 0.32, 0.58, 0.45)
 	var marker_alpha: float = 0.24 + pulse * 0.2 if _warning else 0.10
 
