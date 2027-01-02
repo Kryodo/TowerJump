@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/hazards/hazard_base.gd"
 ## A living-looking energy bloom rooted into the platform deck.
 ## Its petals flare open briefly, turning part of the landing surface into a
 ## fast, readable danger zone.
@@ -59,10 +59,7 @@ func _on_body_entered(body: Node2D) -> void:
 	var side: float = signf(body.global_position.x - global_position.x)
 	if absf(side) < 0.1:
 		side = 1.0
-	body.call(
-		"apply_hazard_impulse",
-		Vector2(side * horizontal_impulse, downward_impulse)
-	)
+	apply_impulse(body, Vector2(side * horizontal_impulse, downward_impulse))
 
 
 func _draw() -> void:
