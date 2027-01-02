@@ -107,42 +107,40 @@ void fragment() {
 		ink_color = vec3(0.003, 0.018, 0.066);
 	}
 
-	// Broad asymmetric enamel sweeps replace the radial candy spiral.
-	// The colour masses travel diagonally across the shell; they do not orbit
-	// the nucleus or converge on its centre.
-	float sweep_axis = p.x * 0.88 + p.y * 0.48;
-	float sweep_cross = p.y * 0.88 - p.x * 0.48;
-	float slow_flow = time * 0.10;
-	float warp_a = 0.13 * sin(sweep_axis * 2.0 + slow_flow)
-		+ 0.045 * sin(sweep_axis * 4.1 - slow_flow * 0.7);
-	float warp_b = 0.11 * sin(sweep_axis * 1.7 - slow_flow * 0.8 + 1.3)
-		+ 0.035 * sin(sweep_axis * 3.6 + slow_flow * 0.5);
-	float pink_field = sweep_cross + warp_a + 0.10;
-	float cyan_field = sweep_cross + warp_b - 0.54;
-	float interior = 1.0 - smoothstep(0.72, 0.99, d);
-	float current_a = (1.0 - smoothstep(0.18, 0.54, abs(pink_field))) * interior;
-	float current_b = (1.0 - smoothstep(0.16, 0.46, abs(cyan_field))) * interior;
+	// Preserve the established moving swirl: two broad, organic currents with
+	// gentle distortion. Their pigment is composited BEFORE the lighting pass.
+	float cloud_a = fbm2(p * 3.0 + vec2(time * 0.10, -time * 0.08));
+	float cloud_b = fbm2(p * 5.0 + vec2(-time * 0.08, time * 0.11));
+	float warp = (cloud_a - 0.48) * 0.72 + (cloud_b - 0.5) * 0.34;
+	float angle = atan(p.y, p.x);
+	float spiral_phase = angle * 2.0 - d * 7.6 + time * 0.62 + warp;
+	float spiral_a = 0.5 + 0.5 * sin(spiral_phase);
+	float spiral_b = 0.5 + 0.5 * sin(spiral_phase - 2.35 + cloud_b * 0.48);
+	float current_a = 1.0 - smoothstep(0.16, 0.35, abs(spiral_a - 0.76));
+	float current_b = 1.0 - smoothstep(0.20, 0.39, abs(spiral_b - 0.72));
+	float interior = 1.0 - smoothstep(0.56, 0.96, d);
+	current_a *= interior;
+	current_b *= interior;
 
 	vec3 current_color_a = mix(
 		current_pink,
 		current_lavender,
-		0.42 + 0.16 * sin(slow_flow * 2.0 + sweep_axis * 0.48)
+		0.48 + 0.18 * sin(time * 0.7 + d * 4.0)
 	);
 	vec3 current_color_b = mix(
 		current_cyan,
 		current_lavender,
-		0.30 + 0.16 * sin(slow_flow * 1.7 - sweep_axis * 0.42)
+		0.30 + 0.20 * sin(time * 0.8 - d * 3.0)
 	);
 
-	// The base shell is painted in broad offset colour planes, with soft
-	// transitions rather than concentric rings or fine traced filaments.
-	float body_plane = smoothstep(
-		-0.82, 0.80,
-		p.x * 0.50 - p.y * 0.24 + 0.08 * sin(p.y * 2.0 + slow_flow)
-	);
-	vec3 pigment = mix(shell_base, shell_mid, 0.20 + body_plane * 0.34);
-	pigment = mix(pigment, current_color_a, current_a * 0.66);
-	pigment = mix(pigment, current_color_b, current_b * 0.58);
+	// Build one continuous pigment field from broad violet enamel and the
+	// existing pink/cyan/lavender currents. The currents now inherit the sphere's
+	// highlights, shadow and contour instead of sitting on top like flat ribbons.
+	float body_variation = 0.5 + 0.5 * sin(angle * 1.35 - d * 2.6 + time * 0.16);
+	vec3 pigment = mix(shell_base, shell_mid, 0.24 + body_variation * 0.22);
+	pigment = mix(pigment, current_color_a, current_a * 0.70);
+	pigment = mix(pigment, current_color_b, current_b * 0.66);
+
 	// Broad light-to-shadow transition with a soft illustrated middle plane.
 	// Keep the shadow chromatic: deep plum/violet rather than neutral black.
 	float shadow_transition = smoothstep(0.035, 0.50, diffuse);
