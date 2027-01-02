@@ -118,6 +118,7 @@ var _impact_response_tween: Tween = null
 @onready var _top_deck: Polygon2D = $VisualMotion/TopDeck
 @onready var _energy_well: Polygon2D = $VisualMotion/EnergyWell
 @onready var _neon_edge: Polygon2D = $VisualMotion/NeonEdge
+@onready var _hazard_mount: Node2D = $VisualMotion/HazardMount
 
 func _ready() -> void:
 	add_to_group("platforms")
@@ -331,6 +332,9 @@ func _apply_geometry() -> void:
 			width * width_scale,
 			height
 		)
+
+	if _hazard_mount != null and is_instance_valid(_hazard_mount):
+		_hazard_mount.call("configure_platform", self, width * width_scale, height)
 
 
 func _set_chamfered_pad_geometry(
@@ -590,11 +594,27 @@ func _physics_process(delta: float) -> void:
 func half_width() -> float:
 	return width * width_scale * 0.5
 
+func mount_hazard(
+	scene: PackedScene,
+	anchor: int = 0,
+	local_offset: Vector2 = Vector2.ZERO
+) -> Node2D:
+	if _hazard_mount == null or not is_instance_valid(_hazard_mount):
+		return null
+	return _hazard_mount.call("mount_hazard", scene, anchor, local_offset) as Node2D
+
+
+func clear_mounted_hazards() -> void:
+	if _hazard_mount != null and is_instance_valid(_hazard_mount):
+		_hazard_mount.call("clear_mounted_hazards")
+
+
 func spawn_as(
 	type: PlatformType,
 	new_position: Vector2,
 	new_width_scale: float = 1.0
 ) -> void:
+	clear_mounted_hazards()
 	spawn_generation += 1
 	platform_type = type
 	width_scale = new_width_scale
@@ -884,6 +904,8 @@ func _start_breaking() -> void:
 		return
 
 	_is_breaking = true
+	if _hazard_mount != null and is_instance_valid(_hazard_mount):
+		_hazard_mount.call("set_mounted_hazards_active", false)
 
 	var tween := create_tween()
 
