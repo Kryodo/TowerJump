@@ -12,7 +12,7 @@ enum EventState {
 	RECOVERY,
 }
 
-@export_range(700.0, 1900.0, 50.0) var activation_distance: float = 1280.0
+@export_range(500.0, 1500.0, 50.0) var activation_distance: float = 850.0
 @export_range(1.0, 5.0, 0.1) var initial_delay: float = 1.8
 @export_range(3.0, 10.0, 0.25) var repeat_interval: float = 5.8
 @export_range(0.65, 1.5, 0.05) var warning_duration: float = 1.05
