@@ -45,6 +45,25 @@ float fbm2(vec2 p) {
 	return value;
 }
 
+float star4(vec2 p, vec2 center, float size, float rotation) {
+	vec2 q = p - center;
+	float c = cos(rotation);
+	float s = sin(rotation);
+	q = vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+	float horizontal = (
+		1.0 - smoothstep(size * 0.54, size, abs(q.x))
+	) * (
+		1.0 - smoothstep(size * 0.075, size * 0.22, abs(q.y))
+	);
+	float vertical = (
+		1.0 - smoothstep(size * 0.54, size, abs(q.y))
+	) * (
+		1.0 - smoothstep(size * 0.075, size * 0.22, abs(q.x))
+	);
+	float center_glint = 1.0 - smoothstep(size * 0.12, size * 0.40, length(q));
+	return max(max(horizontal, vertical), center_glint);
+}
+
 void fragment() {
 	float time = TIME;
 	vec2 p = UV * 2.0 - 1.0;
@@ -107,39 +126,81 @@ void fragment() {
 		ink_color = vec3(0.003, 0.018, 0.066);
 	}
 
-	// Preserve the established moving swirl: two broad, organic currents with
-	// gentle distortion. Their pigment is composited BEFORE the lighting pass.
-	float cloud_a = fbm2(p * 3.0 + vec2(time * 0.10, -time * 0.08));
-	float cloud_b = fbm2(p * 5.0 + vec2(-time * 0.08, time * 0.11));
-	float warp = (cloud_a - 0.48) * 0.72 + (cloud_b - 0.5) * 0.34;
-	float angle = atan(p.y, p.x);
-	float spiral_phase = angle * 2.0 - d * 7.6 + time * 0.62 + warp;
-	float spiral_a = 0.5 + 0.5 * sin(spiral_phase);
-	float spiral_b = 0.5 + 0.5 * sin(spiral_phase - 2.35 + cloud_b * 0.48);
-	float current_a = 1.0 - smoothstep(0.11, 0.43, abs(spiral_a - 0.76));
-	float current_b = 1.0 - smoothstep(0.13, 0.47, abs(spiral_b - 0.72));
+	// Stylized nebula: broad, connected colour clouds drift through a deep
+	// violet shell. Warped low-frequency fields create large organic formations;
+	// the secondary noise only roughens their edges, never turns them into grain.
+	vec2 cosmic_uv = vec2(
+		p.x * 0.92 + p.y * 0.39,
+		-p.x * 0.39 + p.y * 0.92
+	);
+	float cosmic_drift = time * 0.045;
+	float nebula_warp_a = fbm2(
+		cosmic_uv * 2.35 + vec2(cosmic_drift, -cosmic_drift * 0.72)
+	);
+	float nebula_warp_b = fbm2(
+		cosmic_uv * 4.10 + vec2(-cosmic_drift * 0.84, cosmic_drift * 1.18)
+	);
+	float nebula_detail = fbm2(
+		cosmic_uv * 5.2 + vec2(time * 0.026, -time * 0.032)
+	);
+	vec2 nebula_uv = cosmic_uv
+		+ vec2(nebula_warp_a - 0.44, nebula_warp_b - 0.44) * 0.34;
+
+	// Three large cloud formations overlap and blend into one another:
+	// a rose cloud, a cyan cloud and a lavender cloud.
+	float cloud_roughness = (nebula_detail - 0.44) * 0.52
+		+ (nebula_warp_b - 0.44) * 0.16;
+	float pink_field = length(
+		(nebula_uv - vec2(-0.34, -0.13)) / vec2(0.78, 0.48)
+	) + cloud_roughness;
+	float cyan_field = length(
+		(nebula_uv - vec2(0.34, 0.20)) / vec2(0.74, 0.55)
+	) + cloud_roughness * 0.92;
+	float lavender_field = length(
+		(nebula_uv - vec2(-0.02, 0.49)) / vec2(0.88, 0.42)
+	) + cloud_roughness * 0.86;
+
 	float interior = 1.0 - smoothstep(0.54, 0.98, d);
-	current_a *= interior;
-	current_b *= interior;
+	float pink_cloud = (1.0 - smoothstep(0.68, 1.20, pink_field)) * interior;
+	float cyan_cloud = (1.0 - smoothstep(0.70, 1.23, cyan_field)) * interior;
+	float lavender_cloud = (1.0 - smoothstep(0.68, 1.20, lavender_field)) * interior;
 
-	vec3 current_color_a = mix(
+	// Cloud cores keep colour rich; their outer density falls into violet haze.
+	float pink_core = 1.0 - smoothstep(0.24, 0.92, pink_field);
+	float cyan_core = 1.0 - smoothstep(0.24, 0.92, cyan_field);
+	float lavender_core = 1.0 - smoothstep(0.22, 0.90, lavender_field);
+
+	vec3 pink_nebula = mix(
 		current_pink,
-		current_lavender,
-		0.36 + 0.16 * sin(time * 0.7 + d * 4.0)
+		vec3(1.12, 0.28, 0.82),
+		pink_core * 0.28
 	);
-	vec3 current_color_b = mix(
+	vec3 cyan_nebula = mix(
 		current_cyan,
+		vec3(0.20, 1.02, 1.42),
+		cyan_core * 0.22
+	);
+	vec3 lavender_nebula = mix(
 		current_lavender,
-		0.24 + 0.16 * sin(time * 0.8 - d * 3.0)
+		vec3(0.94, 0.72, 1.30),
+		lavender_core * 0.24
 	);
 
-	// Build one continuous pigment field from broad violet enamel and the
-	// existing pink/cyan/lavender currents. The currents now inherit the sphere's
-	// highlights, shadow and contour instead of sitting on top like flat ribbons.
-	float body_variation = 0.5 + 0.5 * sin(angle * 1.35 - d * 2.6 + time * 0.16);
-	vec3 pigment = mix(shell_base, shell_mid, 0.18 + body_variation * 0.30);
-	pigment = mix(pigment, current_color_a, current_a * 0.78);
-	pigment = mix(pigment, current_color_b, current_b * 0.74);
+	// A subdued indigo foundation leaves enough negative space for the clouds.
+	float cosmic_body = 0.5 + 0.5 * sin(
+		cosmic_uv.x * 1.55 - cosmic_uv.y * 1.2 + time * 0.08
+	);
+	vec3 pigment = mix(shell_base, shell_mid, 0.16 + cosmic_body * 0.24);
+	pigment = mix(pigment, pink_nebula, pink_cloud * 0.82);
+	pigment = mix(pigment, cyan_nebula, cyan_cloud * 0.84);
+	pigment = mix(pigment, lavender_nebula, lavender_cloud * 0.78);
+
+	// Soft cloud-edge bands provide illustrated volume after the sphere lighting.
+	float pink_edge = exp(-pow((pink_field - 0.82) / 0.16, 2.0)) * pink_cloud;
+	float cyan_edge = exp(-pow((cyan_field - 0.84) / 0.16, 2.0)) * cyan_cloud;
+	float lavender_edge = exp(-pow((lavender_field - 0.82) / 0.16, 2.0)) * lavender_cloud;
+	float nebula_highlight_edge = pink_edge + cyan_edge + lavender_edge;
+	float nebula_shadow_edge = max(pink_edge, max(cyan_edge, lavender_edge));
 
 	// Broad light-to-shadow transition with a soft illustrated middle plane.
 	// Keep the shadow chromatic: deep plum/violet rather than neutral black.
@@ -158,6 +219,20 @@ void fragment() {
 	);
 	float broad_toon_light = smoothstep(0.55, 0.85, diffuse);
 	color += shell_light * broad_toon_light * 0.090;
+
+	float nebula_light_response = smoothstep(0.12, 0.78, diffuse);
+	vec3 nebula_edge_color = (
+		pink_nebula * pink_edge
+		+ cyan_nebula * cyan_edge
+		+ lavender_nebula * lavender_edge
+	) / max(nebula_highlight_edge, 0.001);
+	color += nebula_edge_color * nebula_highlight_edge
+		* nebula_light_response * 0.105;
+	color = mix(
+		color,
+		color * vec3(0.62, 0.49, 0.88),
+		nebula_shadow_edge * (1.0 - nebula_light_response) * 0.11
+	);
 
 	// Subtle dark contour near the silhouette, followed by a restrained violet
 	// edge response. It frames the orb without turning it into a black outline.
@@ -194,6 +269,26 @@ void fragment() {
 	float crisp_reflection = pow(max(dot(reflected_light, view_direction), 0.0), 58.0);
 	color += shell_gloss * broad_reflection * 0.16;
 	color += vec3(1.45, 1.20, 1.65) * crisp_reflection * 0.10;
+
+	// Four small four-point stars are embedded in the cloud formations.
+	// Their glow is restrained so the orb stays toon-arcade, not photoreal space.
+	float star_a = star4(p, vec2(-0.55, -0.37), 0.070, 0.18);
+	float star_b = star4(p, vec2(0.55, -0.28), 0.055, -0.22);
+	float star_c = star4(p, vec2(0.30, 0.61), 0.064, 0.12);
+	float star_d = star4(p, vec2(-0.54, 0.49), 0.048, -0.30);
+	float star_points = max(max(star_a, star_b), max(star_c, star_d));
+	float star_twinkle = 0.82 + 0.18 * sin(time * 2.1 + 0.7);
+	float star_visibility = smoothstep(0.08, 0.42, diffuse);
+	float star_glow = exp(-pow(length(p - vec2(-0.55, -0.37)) / 0.15, 2.0)) * star_a
+		+ exp(-pow(length(p - vec2(0.55, -0.28)) / 0.13, 2.0)) * star_b
+		+ exp(-pow(length(p - vec2(0.30, 0.61)) / 0.14, 2.0)) * star_c
+		+ exp(-pow(length(p - vec2(-0.54, 0.49)) / 0.12, 2.0)) * star_d;
+	color += vec3(0.70, 0.86, 1.35) * star_glow * star_visibility * 0.16;
+	color = mix(
+		color,
+		vec3(1.35, 1.22, 1.60),
+		star_points * star_twinkle * star_visibility * 0.56
+	);
 
 	// Colour transitions remain broad and unoutlined, like layered enamel.
 
