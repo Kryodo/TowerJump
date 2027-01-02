@@ -26,7 +26,7 @@ An airborne plasma creature with a layered, dimensional shell, soft trailing mem
 
 The Wisp alternates between two readable attack patterns: a predictive single Needle shot and a wider three-projectile Fan. Both attacks lock the aim during a brief telegraph, then the Wisp changes its orbit during recovery. Projectiles are owned by HazardDirector. Their swept capsule physics query follows each dart's full frame-to-frame travel, so a fast shot cannot tunnel through the player's circular collision body; non-player platforms are ignored.
 
-### 03 — Comet Fall (global redesign pending)
+### 03 — Global Comet
 
 A camera-aware global event, anchored to a course activation region rather than a fixed on-platform meteor. When the player reaches that region, the event selects a valid platform ahead of the player inside the current camera view. A pulsing reticle, crosshair and dashed descent lane stay linked to that platform's local position, even while the platform moves.
 
@@ -84,7 +84,7 @@ Wisp shots use a swept capsule query along their full physics-frame travel and o
 - No full difficulty-based event scheduler yet. The Comet's local repeat timer and course activation zone are encounter behaviour, not a global pacing director.
 - No imported art assets; visuals are drawn in the scripts at gameplay scale.
 - The initial Pulse Vent, Sweeper Arm and Pulse Sentry scenes/scripts remain in the branch as archived first-pass experiments, but are no longer used by the active test course.
-- The Comet Fall indicator and target are part of the encounter; the falling hazard does not begin without its warning phase.
+- The Global Comet always completes its platform-linked warning before beginning its offscreen entry and impact pass.
 
 ## Playtest questions
 
