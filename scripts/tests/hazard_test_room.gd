@@ -8,7 +8,6 @@ const PlatformScript := preload("res://scripts/platform/platform.gd")
 
 @export var platform_scene: PackedScene
 @export var snap_bloom_scene: PackedScene
-@export var neon_lash_scene: PackedScene
 @export var interceptor_wisp_scene: PackedScene
 @export var comet_fall_scene: PackedScene
 
@@ -23,6 +22,9 @@ const COMET_PLATFORM_INDEX: int = 24
 
 var _platform_positions: Array[Vector2] = []
 var _platform_widths: Array[float] = []
+var _platform_nodes: Array[Node2D] = []
+
+@onready var _hazard_director: Node2D = get_node("../HazardDirector")
 
 
 func _ready() -> void:
@@ -51,75 +53,73 @@ func _build_long_course() -> void:
 			width_px = 270.0
 
 		var platform_position := Vector2(x_positions[i], y)
-		_spawn_platform(platform_position, width_px)
+		var platform_type: int = PlatformScript.PlatformType.NORMAL
+		if i == BLOOM_PLATFORM_INDEX:
+			# The mounted bloom follows real platform travel as well as VisualMotion.
+			platform_type = PlatformScript.PlatformType.MOVING
+		_spawn_platform(platform_position, width_px, platform_type)
 		_platform_positions.append(platform_position)
 		_platform_widths.append(width_px)
 
 
 func _place_hazards() -> void:
-	if _platform_positions.size() <= COMET_PLATFORM_INDEX + 1:
+	if _platform_nodes.size() <= COMET_PLATFORM_INDEX + 1:
 		push_warning("HazardTestCourse: course is too short for all hazard placements.")
 		return
 
-	# 01 — Snap Bloom is rooted into the top deck and denies a live landing zone.
+	# 01 — Mount Snap Bloom to a real moving platform. The mount follows both
+	# the platform root and its VisualMotion child while leaving collision fixed.
 	if snap_bloom_scene != null:
-		var bloom: Node2D = snap_bloom_scene.instantiate() as Node2D
-		add_child(bloom)
-		bloom.z_index = 1
-		var bloom_platform: Vector2 = _platform_positions[BLOOM_PLATFORM_INDEX]
-		bloom.global_position = Vector2(bloom_platform.x + 42.0, bloom_platform.y - 27.0)
+		var bloom_platform: Node2D = _platform_nodes[BLOOM_PLATFORM_INDEX]
+		bloom_platform.call(
+			"mount_hazard",
+			snap_bloom_scene,
+			0,
+			Vector2(42.0, -10.5)
+		)
 
-	# 02 — Neon Lash grows from the platform edge and cuts across the approach.
-	if neon_lash_scene != null:
-		var lash: Node2D = neon_lash_scene.instantiate() as Node2D
-		add_child(lash)
-		lash.z_index = 1
-		var lash_index: int = LASH_PLATFORM_INDEX
-		var lash_platform: Vector2 = _platform_positions[lash_index]
-		var anchor_x: float = lash_platform.x - _platform_widths[lash_index] * 0.43
-		lash.global_position = Vector2(anchor_x, lash_platform.y - 58.0)
-
-	# 03 — Interceptor Wisp occupies the flight lane between two landings.
+	# 02 — Airborne threat spawned and owned by the shared world HazardDirector.
 	if interceptor_wisp_scene != null:
-		var wisp: Node2D = interceptor_wisp_scene.instantiate() as Node2D
-		add_child(wisp)
-		wisp.z_index = 1
 		var lower: Vector2 = _platform_positions[WISP_PLATFORM_INDEX]
 		var upper: Vector2 = _platform_positions[WISP_PLATFORM_INDEX + 1]
-		wisp.global_position = Vector2(
+		var wisp_position := Vector2(
 			lerpf(lower.x, upper.x, 0.5),
 			lerpf(lower.y, upper.y, 0.5)
 		)
+		_hazard_director.call("spawn_hazard", interceptor_wisp_scene, wisp_position, 1)
 
-	# 04 — Comet Fall marks its impact point on the platform before the descent.
+	# 03 — Global-scope event is also owned by the director. Its local marker/
+	# impact behaviour will be redesigned separately into the full viewport event.
 	if comet_fall_scene != null:
-		var comet: Node2D = comet_fall_scene.instantiate() as Node2D
-		add_child(comet)
-		comet.z_index = 1
 		var comet_platform: Vector2 = _platform_positions[COMET_PLATFORM_INDEX]
-		comet.global_position = Vector2(comet_platform.x + 12.0, comet_platform.y - 24.0)
+		_hazard_director.call(
+			"spawn_hazard",
+			comet_fall_scene,
+			Vector2(comet_platform.x + 12.0, comet_platform.y - 24.0),
+			2
+		)
 
 	_add_section_label(
-		"SNAP BLOOM  /  CLEAR THE LANDING ZONE",
+		"SNAP BLOOM  /  MOVING-PLATFORM MOUNT",
 		Vector2(_platform_positions[BLOOM_PLATFORM_INDEX].x - 155.0, _platform_positions[BLOOM_PLATFORM_INDEX].y - 112.0)
 	)
 	_add_section_label(
-		"NEON LASH  /  READ THE CROSSING",
-		Vector2(_platform_positions[LASH_PLATFORM_INDEX].x - 145.0, _platform_positions[LASH_PLATFORM_INDEX].y - 132.0)
-	)
-	_add_section_label(
-		"INTERCEPTOR WISP  /  BREAK THE AIM",
+		"INTERCEPTOR WISP  /  WORLD HAZARD",
 		Vector2(_platform_positions[WISP_PLATFORM_INDEX].x - 155.0, _platform_positions[WISP_PLATFORM_INDEX].y - 118.0)
 	)
 	_add_section_label(
-		"COMET FALL  /  WATCH THE IMPACT MARKER",
+		"COMET FALL  /  GLOBAL EVENT LIFECYCLE",
 		Vector2(_platform_positions[COMET_PLATFORM_INDEX].x - 165.0, _platform_positions[COMET_PLATFORM_INDEX].y - 118.0)
 	)
 
 
-func _spawn_platform(world_position: Vector2, width_px: float) -> void:
+func _spawn_platform(
+	world_position: Vector2,
+	width_px: float,
+	platform_type: int = PlatformScript.PlatformType.NORMAL
+) -> Node2D:
 	if platform_scene == null:
-		return
+		return null
 
 	var platform: Node2D = platform_scene.instantiate() as Node2D
 	add_child(platform)
@@ -127,10 +127,12 @@ func _spawn_platform(world_position: Vector2, width_px: float) -> void:
 	platform.set("height", PLATFORM_HEIGHT)
 	platform.call(
 		"spawn_as",
-		PlatformScript.PlatformType.NORMAL,
+		platform_type,
 		world_position,
 		width_px / BASE_WIDTH
 	)
+	_platform_nodes.append(platform)
+	return platform
 
 
 func _add_section_label(label_text: String, world_position: Vector2) -> void:
