@@ -5,6 +5,7 @@
 [ext_resource type="Shader" uid="uid://ctef0ytfupc5w" path="res://shaders/platform/platform_edge_feedback.gdshader" id="4_edge"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_hover_shadow.gdshader" id="5_hover_shadow"]
 [ext_resource type="Shader" path="res://shaders/platform/platform_top_deck.gdshader" id="6_top_deck"]
+[ext_resource type="Script" path="res://scripts/hazards/hazard_mount.gd" id="7_hazard_mount"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_hover_glow"]
 shader = ExtResource("5_hover_shadow")
@@ -57,3 +58,7 @@ material = SubResource("ShaderMaterial_top_deck")
 
 [node name="NeonEdge" type="Polygon2D" parent="VisualMotion" unique_id=697089681]
 material = SubResource("ShaderMaterial_edge")
+
+[node name="HazardMount" type="Node2D" parent="VisualMotion"]
+z_index = 1
+script = ExtResource("7_hazard_mount")
