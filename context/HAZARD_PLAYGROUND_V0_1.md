@@ -29,7 +29,7 @@ The test scene is now a copy of the production \`main.tscn\` presentation and ga
 
 Only the production PlatformSpawner and CoinSpawner are replaced by a deterministic hazard course. The production main scene itself is not changed.
 
-The course has 29 ordinary platforms spanning more than 5,300 world pixels (over four 720x1280 portrait view-heights), with 190px vertical gaps. The three hazards are separated by seven or eight platform transitions, giving the player meaningful approach, avoidance, recovery and observation time rather than a brief 2-second slice.
+The course has 29 ordinary platforms spanning more than 7,840 world pixels (over six 720x1280 portrait view-heights), with 280px vertical gaps. The three hazards are separated by seven or eight platform transitions, giving the player meaningful approach, avoidance, recovery and observation time rather than a brief 2-second slice.
 
 The course uses the accepted production platform scene. The player ball renders above the hazards so its motion and collisions remain visible.
 

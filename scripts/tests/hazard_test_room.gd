@@ -14,7 +14,7 @@ const PlatformScript := preload("res://scripts/platform/platform.gd")
 const BASE_WIDTH: float = 220.0
 const PLATFORM_HEIGHT: float = 30.0
 const START_PLATFORM_Y: float = 760.0
-const VERTICAL_SPACING: float = 190.0
+const VERTICAL_SPACING: float = 280.0
 const VENT_PLATFORM_INDEX: int = 7
 const SWEEPER_PLATFORM_INDEX: int = 15
 const SENTRY_PLATFORM_INDEX: int = 22
@@ -29,7 +29,7 @@ func _ready() -> void:
 
 
 func _build_long_course() -> void:
-	# 29 reachable platforms span over 5,300 world pixels (more than four
+	# 29 reachable platforms span over 7,800 world pixels (more than four
 	# portrait view-heights). Each hazard is separated by seven or eight jumps.
 	var x_positions: Array[float] = [
 		360.0, 490.0, 300.0, 450.0, 260.0, 440.0, 300.0, 500.0,
