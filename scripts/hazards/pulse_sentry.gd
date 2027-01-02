@@ -22,6 +22,16 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_clock += delta
 
+	# Keep the sentry dormant until the player is within roughly one view-height.
+	# This prevents off-screen projectiles being spawned throughout the whole climb.
+	var player: Node2D = get_tree().get_first_node_in_group("player_ball") as Node2D
+	if player == null or global_position.distance_to(player.global_position) > 900.0:
+		_aiming = false
+		_aim_remaining = 0.0
+		_cooldown = initial_delay
+		queue_redraw()
+		return
+
 	if not _aiming:
 		_cooldown -= delta
 		if _cooldown <= 0.0:

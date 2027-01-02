@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://omudvbihhl7m"]
+[gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://ch7y0k0flout3" path="res://scenes/gameplay/ball.tscn" id="1_ball"]
 [ext_resource type="PackedScene" uid="uid://duphfmjjkd8ln" path="res://scenes/gameplay/platform.tscn" id="2_platform"]
