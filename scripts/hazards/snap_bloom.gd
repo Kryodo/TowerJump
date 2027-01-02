@@ -37,7 +37,12 @@ func _process(delta: float) -> void:
 		_active = next_active
 		_danger_area.monitoring = _active
 
-	_pulse = 0.5 + 0.5 * sin(_clock * (17.0 if _active else 10.0 if _warning else 2.8))
+	var pulse_speed: float = 2.8
+	if _warning:
+		pulse_speed = 10.0
+	if _active:
+		pulse_speed = 17.0
+	_pulse = 0.5 + 0.5 * sin(_clock * pulse_speed)
 	var target_openness: float = 0.30
 	if _warning:
 		target_openness = 0.72 + _pulse * 0.14
