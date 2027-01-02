@@ -8,6 +8,8 @@ size = Vector2(192, 38)
 [node name="NeonLash" type="Node2D"]
 z_index = 1
 script = ExtResource("1_script")
+hazard_id = &"neon_lash"
+hazard_scope = 0
 
 [node name="ArmPivot" type="Node2D" parent="."]
 
