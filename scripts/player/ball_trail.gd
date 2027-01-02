@@ -574,7 +574,11 @@ func _update_flame_geometry(path: Array[Vector2]) -> void:
 		var lobe_a: float = exp(-pow((progress - 0.22) / 0.095, 2.0))
 		var lobe_b: float = exp(-pow((progress - 0.48) / 0.115, 2.0))
 		var lobe_c: float = exp(-pow((progress - 0.73) / 0.075, 2.0))
-		var edge_wave: float = sin(progress * 13.0 - _trail_time * 1.35) 			* 1.8 * sin(PI * progress)
+		var edge_wave: float = (
+			sin(progress * 13.0 - _trail_time * 1.35)
+			* 1.8
+			* sin(PI * progress)
+		)
 		var right_half_width: float = base_half_width * (1.0 + 0.17 * lobe_a + 0.13 * lobe_c) + edge_wave
 		var left_half_width: float = base_half_width * (1.0 + 0.16 * lobe_b + 0.10 * lobe_c) - edge_wave
 
@@ -631,7 +635,7 @@ func _build_flame_tongue(
 		var along: float = float(sample_index) / float(FLAME_TONGUE_SAMPLES - 1)
 		var progress: float = lerpf(start_progress, end_progress, along)
 		var section := _sample_trail_cross_section(
-			progress * cumulative_distances[-1],
+			progress * cumulative_distances[cumulative_distances.size() - 1],
 			path, cumulative_distances, tangents, normals, half_widths
 		)
 		var wave: float = pow(maxf(sin(PI * along), 0.0), 0.88)
@@ -747,7 +751,7 @@ func _update_trail_geometry_data(delta: float = 0.0) -> void:
 		_clear_trail_geometry_data()
 		return
 
-	# TrailAura is the sole visible renderer. Retain the same cross-section
+	# The generated flame mesh is the visible silhouette. Retain shared path
 	# samples for landing fragments, pulses and energy filaments.
 	var source_path: Array[Vector2] = _get_smoothed_trail_points(false)
 	var path: Array[Vector2] = _get_ribbon_attachment_path(source_path)

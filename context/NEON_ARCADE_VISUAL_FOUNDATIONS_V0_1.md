@@ -93,3 +93,29 @@ Follow-up to the first gameplay integration:
 - Preserved the original charge shader, bilateral progression, cyan activated state, landing confirmation, resonance, platform variants and pooling behaviour.
 
 This is a visual refinement of the same production platform resource, not a new platform scene. Inspect in scenes/gameplay/main.tscn during ordinary jumps and landings. Source edits are committed, but Godot rendering and visual acceptance still require local verification.
+
+
+## Character identity pass — toon-arcade orb and flame trail
+
+This section supersedes the earlier "Player orb — preserve the signature swirl" and "Trail — one light purple ribbon" descriptions above.
+
+### Player orb — abstract enamel energy character
+
+- Preserve the enlarged 36-unit collision radius, spherical alpha mask, UV-driven shader and existing squash-and-stretch.
+- Replace the radial candy-like spiral with two broad, offset, curved colour currents in violet, pink, cyan and lavender. The colour masses remain readable and inherit the orb's spherical lighting.
+- Strengthen the chromatic plum shadow, central midtone and broad light-facing plane.
+- Add a compact, brighter inner nucleus and a narrow, bright coloured rim inside the silhouette; retain the separate restrained outer halo.
+- Keep the existing gameplay feedback uniforms, trail emission and landing/COMBO/streak behaviour.
+
+### Trail — generated flame extension
+
+- Use the existing sampled Catmull-Rom movement path and ball-surface attachment as the single source of truth.
+- Generate a 66-unit asymmetric flame body as a Polygon2D, with broad offset lobes rather than a uniform closed-ribbon silhouette.
+- Add two restrained, animated side tongues that grow from and return into the main body, making its outer silhouette feel more like a flowing energy flame.
+- Keep a narrower 26-unit TrailAura as the inner moving current; it no longer defines the external silhouette.
+- Feed combo, jump-boost and landing pulses to the flame body, both tongues and inner current.
+- Keep the existing path sampling, landing pulses, scoring integration, detached surface shedding, combo filaments and particle emitters. Do not change ball physics or collision.
+
+### Validation status
+
+These source changes are committed for direct review in the real gameplay scene. The assistant has not run Godot, compiled the updated shaders, or inspected rendered gameplay. Check scenes/gameplay/main.tscn in Godot 4.7.x, especially the ball-to-flame connection during turns and bounces, trail silhouette at normal gameplay scale, and whether the two side tongues remain integrated rather than reading as separate spikes.
