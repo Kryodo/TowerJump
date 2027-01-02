@@ -1,8 +1,8 @@
 extends Node2D
 ## Extended hazard playtest course using the production gameplay scene's
 ## existing background, camera, HUD, score/landing systems and respawn flow.
-## This script supplies a fixed, repeatable sequence of ordinary platforms and
-## four purpose-built hazards. No production generator or main scene is changed.
+## This script supplies a fixed, repeatable platform course for mounting, airborne
+## and global-scope hazard lifecycle checks. No production generator or main scene is changed.
 
 const PlatformScript := preload("res://scripts/platform/platform.gd")
 
@@ -16,12 +16,10 @@ const PLATFORM_HEIGHT: float = 30.0
 const START_PLATFORM_Y: float = 760.0
 const VERTICAL_SPACING: float = 280.0
 const BLOOM_PLATFORM_INDEX: int = 6
-const LASH_PLATFORM_INDEX: int = 12
 const WISP_PLATFORM_INDEX: int = 18
 const COMET_PLATFORM_INDEX: int = 24
 
 var _platform_positions: Array[Vector2] = []
-var _platform_widths: Array[float] = []
 var _platform_nodes: Array[Node2D] = []
 
 @onready var _hazard_director: Node2D = get_node("../HazardDirector")
@@ -45,7 +43,7 @@ func _build_long_course() -> void:
 	for i in range(x_positions.size()):
 		var y: float = START_PLATFORM_Y - float(i) * VERTICAL_SPACING
 		var width_px: float = 250.0 if i % 4 == 0 else 220.0
-		if i == BLOOM_PLATFORM_INDEX or i == LASH_PLATFORM_INDEX:
+		if i == BLOOM_PLATFORM_INDEX:
 			width_px = 270.0
 		if i == WISP_PLATFORM_INDEX or i == WISP_PLATFORM_INDEX + 1:
 			width_px = 250.0
@@ -59,7 +57,6 @@ func _build_long_course() -> void:
 			platform_type = PlatformScript.PlatformType.MOVING
 		_spawn_platform(platform_position, width_px, platform_type)
 		_platform_positions.append(platform_position)
-		_platform_widths.append(width_px)
 
 
 func _place_hazards() -> void:
