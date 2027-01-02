@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/hazards/comet_fall.gd" id="1_script"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_comet"]
-radius = 31.0
+radius = 94.0
 
 [node name="CometFall" type="Node2D"]
 z_index = 1
