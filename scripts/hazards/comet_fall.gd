@@ -26,6 +26,14 @@ func _ready() -> void:
 	queue_redraw()
 
 
+func _on_hazard_activated() -> void:
+	# Re-enter the fall phase cleanly after a director pause/resume.
+	_falling = false
+	_hit_this_fall = false
+	_last_cycle_index = -1
+	_impact_area.monitoring = false
+
+
 func _process(delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player_ball") as Node2D
 	if player == null or global_position.distance_to(player.global_position) > 1050.0:
