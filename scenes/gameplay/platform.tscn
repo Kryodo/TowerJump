@@ -60,5 +60,4 @@ material = SubResource("ShaderMaterial_top_deck")
 material = SubResource("ShaderMaterial_edge")
 
 [node name="HazardMount" type="Node2D" parent="VisualMotion"]
-z_index = 1
 script = ExtResource("7_hazard_mount")
