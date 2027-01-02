@@ -13,9 +13,6 @@ const PlatformScript := preload("res://scripts/platform/platform.gd")
 const BASE_WIDTH: float = 220.0
 const PLATFORM_HEIGHT: float = 30.0
 
-@onready var _ball: CharacterBody2D = get_node(ball_path)
-
-
 func _ready() -> void:
 	_build_course()
 

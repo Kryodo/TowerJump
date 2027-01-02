@@ -6,7 +6,7 @@ extends Area2D
 @export_range(1.5, 5.0, 0.1) var cycle_duration: float = 2.8
 @export_range(0.2, 1.2, 0.05) var warning_duration: float = 0.72
 @export_range(0.1, 0.8, 0.05) var active_duration: float = 0.38
-@export_range(0.0, 3.0, 0.05) var phase_offset: float = 0.25
+@export_range(0.0, 3.0, 0.05) var phase_offset: float = 0.98
 @export var push_direction: Vector2 = Vector2(0.75, -0.65)
 @export_range(100.0, 1000.0, 10.0) var push_strength: float = 540.0
 

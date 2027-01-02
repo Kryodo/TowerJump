@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/tests/hazard_test_room.gd" id="1_test_room"]
 [ext_resource type="PackedScene" path="res://scenes/gameplay/ball.tscn" id="2_ball"]
