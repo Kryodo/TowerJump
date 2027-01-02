@@ -57,7 +57,8 @@ void fragment() {
 	// broad light direction, so the swirl feels painted into a solid object.
 	vec3 normal = normalize(vec3(p, sphere_depth));
 	vec3 light_direction = normalize(vec3(-0.40, -0.46, 0.79));
-	float diffuse = max(dot(normal, light_direction), 0.0);
+	float signed_diffuse = dot(normal, light_direction);
+	float diffuse = max(signed_diffuse, 0.0);
 
 	float landing_charge = clamp(landing_anticipation, 0.0, 1.0);
 	float landing_flash = clamp(landing_confirmation, 0.0, 1.0);
@@ -141,23 +142,28 @@ void fragment() {
 	pigment = mix(pigment, current_color_a, current_a * 0.78);
 	pigment = mix(pigment, current_color_b, current_b * 0.74);
 
-	// Broad light-to-shadow transition with a soft illustrated middle plane.
-	// Keep the shadow chromatic: deep plum/violet rather than neutral black.
-	float shadow_transition = smoothstep(0.02, 0.40, diffuse);
-	float lit_transition = smoothstep(0.55, 0.88, diffuse);
+	// Three broad illustrated light planes replace the generic smooth gradient:
+	// a deep plum shadow side, a saturated middle plane, and a brighter upper
+	// surface. The transitions stay rounded so the orb remains a solid sphere.
+	float shadow_to_mid = smoothstep(-0.16, 0.10, signed_diffuse);
+	float mid_to_light = smoothstep(0.28, 0.58, signed_diffuse);
+
 	vec3 shadow_pigment = mix(
 		shell_shadow,
-		pigment * vec3(0.42, 0.30, 0.76),
-		0.68
+		pigment * vec3(0.38, 0.27, 0.74),
+		0.70
 	);
-	vec3 color = mix(shadow_pigment, pigment, shadow_transition);
-	color = mix(
-		color,
-		pigment * vec3(1.14, 1.08, 1.28),
-		lit_transition * 0.56
-	);
-	float broad_toon_light = smoothstep(0.55, 0.85, diffuse);
-	color += shell_light * broad_toon_light * 0.090;
+	vec3 middle_pigment = pigment * vec3(0.84, 0.73, 1.10);
+	vec3 light_pigment = pigment * vec3(1.13, 1.07, 1.27)
+		+ shell_light * 0.045;
+
+	vec3 color = mix(shadow_pigment, middle_pigment, shadow_to_mid);
+	color = mix(color, light_pigment, mid_to_light * 0.92);
+
+	// A narrow coloured transition gives the light plane a painted edge,
+	// instead of the airbrushed falloff of a conventional glossy material.
+	float plane_transition = exp(-pow((signed_diffuse - 0.12) / 0.085, 2.0));
+	color += mix(shell_mid, shell_light, 0.38) * plane_transition * 0.060;
 
 	// Subtle dark contour near the silhouette, followed by a restrained violet
 	// edge response. It frames the orb without turning it into a black outline.
@@ -179,21 +185,29 @@ void fragment() {
 	);
 	color = mix(color, rim_tint, rim_line * 0.76);
 
-	// A restrained, broad satin sheen keeps the sphere dimensional without
-	// the hard candy-like specular dash.
-	float gloss_patch_distance = length(
-		(p - vec2(-0.34, -0.41)) / vec2(0.68, 0.44)
+	// Painterly highlight plate: a broad, off-centre light shape that follows
+	// the upper-left volume, plus one compact reflection glint.
+	float highlight_plate_distance = length(
+		(p - vec2(-0.34, -0.41)) / vec2(0.66, 0.39)
 	);
-	float gloss_patch = 1.0 - smoothstep(0.34, 1.04, gloss_patch_distance);
-	gloss_patch *= smoothstep(0.12, 0.62, diffuse);
-	color = mix(color, shell_gloss, gloss_patch * 0.18);
+	float highlight_plate = 1.0 - smoothstep(0.32, 1.02, highlight_plate_distance);
+	highlight_plate *= smoothstep(0.12, 0.52, signed_diffuse);
+	color = mix(color, shell_gloss, highlight_plate * 0.25);
 
+	float reflection_glint_distance = length(
+		(p - vec2(-0.46, -0.55)) / vec2(0.15, 0.078)
+	);
+	float reflection_glint = 1.0 - smoothstep(0.38, 1.0, reflection_glint_distance);
+	reflection_glint *= smoothstep(0.34, 0.66, signed_diffuse);
+	color = mix(color, vec3(1.38, 1.22, 1.58), reflection_glint * 0.34);
+
+	// A small physical reflection remains tied to the same light direction.
 	vec3 view_direction = vec3(0.0, 0.0, 1.0);
 	vec3 reflected_light = reflect(-light_direction, normal);
 	float broad_reflection = pow(max(dot(reflected_light, view_direction), 0.0), 18.0);
 	float crisp_reflection = pow(max(dot(reflected_light, view_direction), 0.0), 58.0);
-	color += shell_gloss * broad_reflection * 0.16;
-	color += vec3(1.45, 1.20, 1.65) * crisp_reflection * 0.10;
+	color += shell_gloss * broad_reflection * 0.14;
+	color += vec3(1.45, 1.20, 1.65) * crisp_reflection * 0.11;
 
 	// Colour transitions remain broad and unoutlined, like layered enamel.
 
