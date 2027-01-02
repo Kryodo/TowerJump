@@ -36,21 +36,48 @@ The test scene reuses the production `main.tscn` presentation and gameplay setup
 
 Only the production PlatformSpawner and CoinSpawner are replaced by a deterministic hazard course. The production main scene itself is not changed.
 
-The course has 29 ordinary platforms spanning 7,840 world pixels, with 280px vertical gaps. The four encounters are distributed at platform indexes 6, 12, 18 and 24, with several ordinary platforms between each encounter.
+The course has 29 ordinary platforms spanning 7,840 world pixels, with 280px vertical gaps. The framework test mounts Snap Bloom to the moving platform at index 6, then uses world-level ownership for the Interceptor Wisp at index 18 and Comet Fall at index 24. Neon Lash remains available as an archived prototype but is no longer placed in the active course.
 
 The course uses the accepted production platform scene. The player ball renders above the hazards so its movement and collisions remain visible.
 
+## Shared hazard framework
+
+The experiment now has a reusable foundation for platform-mounted hazards and world-level threats.
+
+### Shared hazard contract
+
+`scripts/hazards/hazard_base.gd` is the common lifecycle and interaction base. Concrete hazards inherit it and share:
+- A stable hazard identifier and scope (platform, airborne or global).
+- Platform compatibility through optional `allowed_platform_types`.
+- Mount/unmount callbacks with the owning platform and its `spawn_generation`.
+- Activation/deactivation and recycle cleanup.
+- One shared `apply_impulse()` helper that reports successful hits through `hazard_triggered`.
+
+### Platform mounting
+
+Every production platform scene now has a `HazardMount` beneath `VisualMotion`. Available anchors are `DECK_CENTER`, `DECK_LEFT`, `DECK_RIGHT`, `FRONT_EDGE`, `UNDERSIDE`, `LEFT_SIDE` and `RIGHT_SIDE`.
+
+Use the platform API `mount_hazard(PackedScene, anchor, local_offset)`. The mount positions its sockets from the platform's current width and height, checks the hazard's compatibility, and attaches the instance beneath the visual transform. This makes it inherit normal idle drift, moving-platform travel and landing response without transforming the StaticBody2D or its CollisionShape2D.
+
+The platform clears mounted hazards in `spawn_as()` before a pooled instance is reused. Breakable platforms deactivate mounted hazard processing and Area2D monitoring when their break sequence begins. This prevents stale hazards or collision areas from surviving platform state changes.
+
+### World-level ownership
+
+`HazardDirector` owns airborne hazards and global events. It provides spawn, despawn, clear-all and active-list operations. World-level hazards use the same base contract but are not attached to an individual platform; their projectiles can be siblings under the director.
+
+The test course now mounts Snap Bloom to a moving platform to verify the attachment path, and spawns the Interceptor Wisp and Comet Fall through the director. Comet Fall is only classified as global-scope in this framework pass; its actual viewport-wide event behaviour and impact presentation remain a separate redesign.
+
 ## Player interaction
 
-All four hazards use Area2D detection against the player's existing collision layer. They call the ball's existing `apply_hazard_impulse()` entry point. The ball remains responsible for movement, speed clamping, and its short hit cooldown.
+Concrete hazards use the shared `apply_impulse()` helper on the hazard base, which forwards to the ball's existing `apply_hazard_impulse()` entry point and emits a hit signal only when the ball accepts the impulse. The ball remains responsible for movement, speed clamping, and its short hit cooldown.
 
-The Comet Fall uses the largest downward and horizontal impulse so a hit should materially change the player's trajectory, not merely add a small nudge. The other three hazards also use stronger impulses than the first prototypes.
+The Comet Fall keeps its stronger prototype impulse for now. Its full global impact event has not yet been redesigned.
 
 ## Deliberate scope limits
 
 - No life drain, health system, direct damage, or new fail state.
 - No changes to the production main scene, platform generator, platform type implementations, or accepted platform/orb/trail visuals.
-- No generalized hazard manager or runtime hazard spawner.
+- No automated hazard scheduling, difficulty director or global-event timing system yet; HazardDirector currently provides ownership and lifecycle only.
 - No imported art assets; visuals are drawn in the scripts at gameplay scale.
 - The initial Pulse Vent, Sweeper Arm and Pulse Sentry scenes/scripts remain in the branch as archived first-pass experiments, but are no longer used by the active test course.
 - The Comet Fall indicator and target are part of the encounter; the falling hazard does not begin without its warning phase.
