@@ -11,6 +11,16 @@ enum PlatformType {
 	SPRING,
 }
 
+enum HazardAnchor {
+	DECK_CENTER,
+	DECK_LEFT,
+	DECK_RIGHT,
+	FRONT_EDGE,
+	UNDERSIDE,
+	LEFT_SIDE,
+	RIGHT_SIDE,
+}
+
 @export var width: float = 220.0
 @export var height: float = 20.0
 
@@ -596,7 +606,7 @@ func half_width() -> float:
 
 func mount_hazard(
 	scene: PackedScene,
-	anchor: int = 0,
+	anchor: HazardAnchor = HazardAnchor.DECK_CENTER,
 	local_offset: Vector2 = Vector2.ZERO
 ) -> Node2D:
 	if _hazard_mount == null or not is_instance_valid(_hazard_mount):
