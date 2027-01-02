@@ -64,6 +64,7 @@ func set_hazard_active(active: bool) -> void:
 		visible = true
 		set_process(true)
 		set_physics_process(true)
+		_set_descendant_areas_monitoring(self, true)
 		_on_hazard_activated()
 	else:
 		_on_hazard_deactivated()
