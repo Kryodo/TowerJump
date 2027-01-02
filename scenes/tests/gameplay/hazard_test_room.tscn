@@ -209,7 +209,7 @@ offset_bottom = 140.0
 theme_override_colors/font_color = Color(0.65, 0.82, 0.98, 1)
 theme_override_colors/font_shadow_color = Color(0.015, 0.025, 0.06, 1)
 theme_override_font_sizes/font_size = 17
-text = "HAZARD FRAMEWORK  /  PLATFORM MOUNT  →  WISP  →  GLOBAL EVENT"
+text = "HAZARDS  /  MOVING MOUNT  →  INTERCEPTOR WISP  →  GLOBAL COMET"
 
 [node name="ScoreLabel" type="Label" parent="HUD" unique_id=1191689477]
 offset_left = 20.0
