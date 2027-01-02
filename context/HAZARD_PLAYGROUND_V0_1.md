@@ -1,7 +1,7 @@
 # Cartoon-Arcade Hazard Playground v0.1
 
-**Experiment branch:** \`experiment/cartoon-arcade-hazard-playground-v0.1\`  
-**Test scene:** \`scenes/tests/gameplay/hazard_test_room.tscn\`  
+**Experiment branch:** `experiment/cartoon-arcade-hazard-playground-v0.1`  
+**Test scene:** `scenes/tests/gameplay/hazard_test_room.tscn`  
 **Runtime validation:** pending owner-side Godot 4.7.2 playtest.
 
 ## Design direction established by the first experiment
@@ -32,7 +32,7 @@ A successful hit applies the strongest impulse in the set: a large horizontal de
 
 ## Corrected playtest environment and pacing
 
-The test scene reuses the production \`main.tscn\` presentation and gameplay setup: the same dark navy background layer, ambient mote particle layers, WorldEnvironment/glow, camera follow and responsive framing, landing feedback/score systems, HUD, and existing respawn flow.
+The test scene reuses the production `main.tscn` presentation and gameplay setup: the same dark navy background layer, ambient mote particle layers, WorldEnvironment/glow, camera follow and responsive framing, landing feedback/score systems, HUD, and existing respawn flow.
 
 Only the production PlatformSpawner and CoinSpawner are replaced by a deterministic hazard course. The production main scene itself is not changed.
 
@@ -42,7 +42,7 @@ The course uses the accepted production platform scene. The player ball renders 
 
 ## Player interaction
 
-All four hazards use Area2D detection against the player's existing collision layer. They call the ball's existing \`apply_hazard_impulse()\` entry point. The ball remains responsible for movement, speed clamping, and its short hit cooldown.
+All four hazards use Area2D detection against the player's existing collision layer. They call the ball's existing `apply_hazard_impulse()` entry point. The ball remains responsible for movement, speed clamping, and its short hit cooldown.
 
 The Comet Fall uses the largest downward and horizontal impulse so a hit should materially change the player's trajectory, not merely add a small nudge. The other three hazards also use stronger impulses than the first prototypes.
 
