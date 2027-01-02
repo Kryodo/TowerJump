@@ -106,7 +106,7 @@ func _place_hazards() -> void:
 		Vector2(_platform_positions[WISP_PLATFORM_INDEX].x - 155.0, _platform_positions[WISP_PLATFORM_INDEX].y - 118.0)
 	)
 	_add_section_label(
-		"COMET FALL  /  GLOBAL EVENT LIFECYCLE",
+		"GLOBAL COMET  /  OFFSCREEN ENTRY + PLATFORM WARNING",
 		Vector2(_platform_positions[COMET_PLATFORM_INDEX].x - 165.0, _platform_positions[COMET_PLATFORM_INDEX].y - 118.0)
 	)
 
