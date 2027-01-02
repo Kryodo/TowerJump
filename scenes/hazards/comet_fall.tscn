@@ -8,6 +8,8 @@ radius = 31.0
 [node name="CometFall" type="Node2D"]
 z_index = 1
 script = ExtResource("1_script")
+hazard_id = &"comet_fall"
+hazard_scope = 2
 
 [node name="ImpactArea" type="Area2D" parent="."]
 collision_layer = 0
