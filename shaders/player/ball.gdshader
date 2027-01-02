@@ -1,8 +1,7 @@
 shader_type canvas_item;
 
-// Toon-arcade energy orb: rich inlaid colour, broad spherical lighting,
-// a deliberate enamel highlight, and a shaded silhouette. The sphere mask,
-// swirl motion, and gameplay feedback uniforms remain compatible with ball.tscn.
+// Toon-arcade energy orb: opaque, dimensional enamel with an abstract flowing
+// pigment pattern, compact inner nucleus and a crisp coloured silhouette rim.
 
 uniform int palette_mode = 1;
 uniform float rim_breath = 1.0;
@@ -53,8 +52,6 @@ void fragment() {
 	float mask = texture(TEXTURE, sample_uv).a;
 	float sphere_depth = sqrt(max(1.0 - d * d, 0.0));
 
-	// A rounded-sphere normal lets all of the colour regions share the same
-	// broad light direction, so the swirl feels painted into a solid object.
 	vec3 normal = normalize(vec3(p, sphere_depth));
 	vec3 light_direction = normalize(vec3(-0.40, -0.46, 0.79));
 	float diffuse = max(dot(normal, light_direction), 0.0);
@@ -79,19 +76,18 @@ void fragment() {
 	vec3 ink_color;
 
 	if (palette_mode == 1) {
-		// Violet is the primary shell; cyan and pink remain distinct inlaid currents.
-		shell_shadow = vec3(0.018, 0.004, 0.060);
-		shell_base = vec3(0.145, 0.024, 0.335);
-		shell_mid = vec3(0.390, 0.090, 0.690);
-		shell_light = vec3(0.670, 0.285, 0.930);
-		shell_gloss = vec3(1.00, 0.86, 1.16);
-		current_cyan = vec3(0.075, 0.66, 0.94);
-		current_pink = vec3(0.92, 0.16, 0.61);
-		current_lavender = vec3(0.61, 0.40, 0.96);
-		core_color = vec3(0.79, 0.58, 1.04);
-		outer_core_color = vec3(0.20, 0.055, 0.43);
-		rim_color = vec3(0.46, 0.18, 0.82);
-		ink_color = vec3(0.012, 0.002, 0.040);
+		shell_shadow = vec3(0.016, 0.003, 0.054);
+		shell_base = vec3(0.145, 0.022, 0.335);
+		shell_mid = vec3(0.405, 0.082, 0.710);
+		shell_light = vec3(0.705, 0.315, 0.970);
+		shell_gloss = vec3(1.05, 0.91, 1.18);
+		current_cyan = vec3(0.075, 0.70, 0.98);
+		current_pink = vec3(0.98, 0.15, 0.63);
+		current_lavender = vec3(0.65, 0.43, 1.02);
+		core_color = vec3(0.86, 0.73, 1.18);
+		outer_core_color = vec3(0.17, 0.045, 0.40);
+		rim_color = vec3(0.72, 0.48, 1.08);
+		ink_color = vec3(0.010, 0.001, 0.032);
 	} else {
 		shell_shadow = vec3(0.006, 0.025, 0.095);
 		shell_base = vec3(0.018, 0.13, 0.35);
@@ -107,97 +103,91 @@ void fragment() {
 		ink_color = vec3(0.003, 0.018, 0.066);
 	}
 
-	// Preserve the established moving swirl: two broad, organic currents with
-	// gentle distortion. Their pigment is composited BEFORE the lighting pass.
-	float cloud_a = fbm2(p * 3.0 + vec2(time * 0.10, -time * 0.08));
-	float cloud_b = fbm2(p * 5.0 + vec2(-time * 0.08, time * 0.11));
-	float warp = (cloud_a - 0.48) * 0.72 + (cloud_b - 0.5) * 0.34;
-	float angle = atan(p.y, p.x);
-	float spiral_phase = angle * 2.0 - d * 7.6 + time * 0.62 + warp;
-	float spiral_a = 0.5 + 0.5 * sin(spiral_phase);
-	float spiral_b = 0.5 + 0.5 * sin(spiral_phase - 2.35 + cloud_b * 0.48);
-	float current_a = 1.0 - smoothstep(0.16, 0.35, abs(spiral_a - 0.76));
-	float current_b = 1.0 - smoothstep(0.20, 0.39, abs(spiral_b - 0.72));
-	float interior = 1.0 - smoothstep(0.56, 0.96, d);
-	current_a *= interior;
-	current_b *= interior;
+	// Broad, offset colour currents travel across the sphere like painted energy.
+	// Their curved paths deliberately avoid a radial lollipop/candy spiral.
+	float cloud_warp = (fbm2(p * 2.25 + vec2(time * 0.045, -time * 0.035)) - 0.24) * 0.55;
+	float flow_a = p.y - (
+		0.25 * sin(p.x * 2.25 + time * 0.16)
+		- 0.20 * p.x - 0.20 + cloud_warp * 0.18
+	);
+	float flow_b = p.x - (
+		0.24 * sin(p.y * 2.55 - time * 0.13)
+		+ 0.17 * p.y + 0.34 - cloud_warp * 0.14
+	);
+	float current_a = 1.0 - smoothstep(0.13, 0.36, abs(flow_a));
+	float current_b = 1.0 - smoothstep(0.11, 0.32, abs(flow_b));
+	current_a *= 1.0 - smoothstep(0.57, 0.96, d);
+	current_b *= 1.0 - smoothstep(0.38, 0.88, d);
 
+	float body_noise = fbm2(p * 2.05 + vec2(time * 0.035, time * 0.022));
+	vec3 pigment = mix(shell_base, shell_mid, 0.28 + body_noise * 0.25);
 	vec3 current_color_a = mix(
 		current_pink,
 		current_lavender,
-		0.48 + 0.18 * sin(time * 0.7 + d * 4.0)
+		0.36 + 0.22 * sin(time * 0.36 + p.x * 2.0)
 	);
 	vec3 current_color_b = mix(
 		current_cyan,
 		current_lavender,
-		0.30 + 0.20 * sin(time * 0.8 - d * 3.0)
+		0.25 + 0.20 * sin(time * 0.42 - p.y * 2.0)
 	);
+	pigment = mix(pigment, current_color_a, current_a * 0.78);
+	pigment = mix(pigment, current_color_b, current_b * 0.74);
 
-	// Build one continuous pigment field from broad violet enamel and the
-	// existing pink/cyan/lavender currents. The currents now inherit the sphere's
-	// highlights, shadow and contour instead of sitting on top like flat ribbons.
-	float body_variation = 0.5 + 0.5 * sin(angle * 1.35 - d * 2.6 + time * 0.16);
-	vec3 pigment = mix(shell_base, shell_mid, 0.24 + body_variation * 0.22);
-	pigment = mix(pigment, current_color_a, current_a * 0.70);
-	pigment = mix(pigment, current_color_b, current_b * 0.66);
-
-	// Broad light-to-shadow transition with a soft illustrated middle plane.
-	// Keep the shadow chromatic: deep plum/violet rather than neutral black.
-	float shadow_transition = smoothstep(0.035, 0.50, diffuse);
-	float lit_transition = smoothstep(0.43, 0.88, diffuse);
+	// Spherical enamel lighting: chromatic plum shadow, full central midtone,
+	// and a broad lit plane that wraps naturally across every pigment region.
+	float shadow_transition = smoothstep(0.025, 0.54, diffuse);
+	float light_transition = smoothstep(0.42, 0.88, diffuse);
 	vec3 shadow_pigment = mix(
 		shell_shadow,
 		pigment * vec3(0.58, 0.46, 0.82),
-		0.72
+		0.74
 	);
 	vec3 color = mix(shadow_pigment, pigment, shadow_transition);
-	color = mix(
-		color,
-		pigment * vec3(1.10, 1.06, 1.18),
-		lit_transition * 0.58
+	color = mix(color, pigment * vec3(1.12, 1.08, 1.20), light_transition * 0.60);
+	float broad_toon_light = smoothstep(0.57, 0.88, diffuse);
+	color += shell_light * broad_toon_light * 0.035;
+
+	// Dark contour and a bright, narrow coloured rim define the actual ball shape.
+	float edge_contour = smoothstep(0.74, 0.985, d);
+	color = mix(color, ink_color, edge_contour * 0.17);
+	float fresnel = pow(1.0 - clamp(normal.z, 0.0, 1.0), 2.15);
+	color = mix(color, ink_color, fresnel * 0.075);
+
+	float rim_line = exp(-pow((d - 0.925) / 0.032, 2.0));
+	float rim_soft = exp(-pow((d - 0.885) / 0.075, 2.0));
+	float rim_arc = 0.5 + 0.5 * sin(atan(p.y, p.x) * 2.0 + 0.45);
+	vec3 rim_tint = mix(
+		shell_gloss,
+		mix(rim_color, current_cyan, 0.30 + rim_arc * 0.28),
+		0.34
 	);
-	float broad_toon_light = smoothstep(0.58, 0.88, diffuse);
-	color += shell_light * broad_toon_light * 0.045;
+	color = mix(color, rim_tint, clamp(rim_line * 0.76 + rim_soft * 0.11, 0.0, 0.82));
+	color += rim_color * rim_soft * (0.022 + rim_breath * 0.012);
 
-	// Subtle dark contour near the silhouette, followed by a restrained violet
-	// edge response. It frames the orb without turning it into a black outline.
-	float edge_contour = smoothstep(0.73, 0.985, d);
-	float fresnel = pow(1.0 - clamp(normal.z, 0.0, 1.0), 2.25);
-	color = mix(color, ink_color, edge_contour * 0.19);
-	color = mix(color, ink_color, fresnel * 0.11);
-	float rim_band = exp(-pow((d - 0.885) / 0.072, 2.0));
-	color += rim_color * rim_band * (0.050 + rim_breath * 0.014);
-	color += rim_color * fresnel * 0.075;
-
-	// One broad curved enamel highlight and a smaller crisp glint.
-	// Both sit on the light-facing surface rather than reading as extra glow.
+	// A broad enamel highlight and a small crisp glint add a tactile toy-like finish.
 	float gloss_patch_distance = length(
-		(p - vec2(-0.34, -0.41)) / vec2(0.62, 0.38)
+		(p - vec2(-0.35, -0.40)) / vec2(0.60, 0.38)
 	);
-	float gloss_patch = 1.0 - smoothstep(0.42, 1.06, gloss_patch_distance);
-	gloss_patch *= smoothstep(0.12, 0.62, diffuse);
-	color = mix(color, shell_gloss, gloss_patch * 0.19);
+	float gloss_patch = 1.0 - smoothstep(0.43, 1.06, gloss_patch_distance);
+	gloss_patch *= smoothstep(0.10, 0.62, diffuse);
+	color = mix(color, shell_gloss, gloss_patch * 0.20);
 
 	float gloss_dash = exp(-pow((p.y + 0.66 + p.x * 0.12) / 0.064, 2.0))
 		* smoothstep(-0.82, -0.54, p.x)
 		* (1.0 - smoothstep(-0.12, 0.18, p.x));
-	color += shell_gloss * gloss_dash * 0.085;
+	color += shell_gloss * gloss_dash * 0.075;
 
-	// Keep current borders broad and quiet: they separate the pigment masses
-	// without bringing back the former fine, noisy tracing.
-	float current_edge_a = exp(-pow((abs(spiral_a - 0.76) - 0.18) / 0.052, 2.0)) * interior;
-	float current_edge_b = exp(-pow((abs(spiral_b - 0.72) - 0.20) / 0.056, 2.0)) * interior;
-	color += shell_gloss * current_edge_a * 0.008;
-	color += shell_gloss * current_edge_b * 0.008;
-
-	// Bright inner nucleus and all existing landing/COMBO/streak responses.
+	// A compact nucleus restores the character's inner energy without dominating
+	// the surface or creating a large candy-like central disc.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.75);
-	float core_radius = mix(0.215, 0.245, core_pulse)
-		* (1.0 + combo_blend * 0.08 + landing_charge * 0.14
-		+ combo_hit * 0.10 + streak_hit * 0.06);
-	float core_glow = exp(-pow(d / (core_radius * 1.95), 2.0));
-	float core_fill = exp(-pow(d / (core_radius * 1.18), 2.0));
-	float core_hot = exp(-pow(d / (core_radius * 0.55), 2.0));
+	float core_radius = mix(0.145, 0.168, core_pulse)
+		* (1.0 + combo_blend * 0.05 + landing_charge * 0.08
+		+ combo_hit * 0.07 + streak_hit * 0.04);
+	float core_glow = exp(-pow(d / (core_radius * 2.05), 2.0));
+	float core_fill = exp(-pow(d / (core_radius * 1.12), 2.0));
+	float core_hot = exp(-pow(d / (core_radius * 0.50), 2.0));
+	float core_ridge = exp(-pow((d - core_radius * 1.34) / (core_radius * 0.20), 2.0));
 
 	vec3 quality_color;
 	if (combo_core_quality == 2) {
@@ -210,11 +200,12 @@ void fragment() {
 	vec3 live_core_color = mix(core_color, quality_color, combo_blend);
 	live_core_color = mix(live_core_color, vec3(5.0, 4.7, 6.2), landing_flash * 0.58);
 	live_core_color = mix(live_core_color, vec3(5.0, 2.25, 0.28), streak_hit * 0.68);
-	color += outer_core_color * core_glow * (0.040 + landing_charge * 0.065 + combo_hit * 0.15);
-	color = mix(color, live_core_color, core_fill * 0.38);
-	color += live_core_color * core_hot * 0.045;
+	color += outer_core_color * core_glow * (0.055 + landing_charge * 0.055 + combo_hit * 0.12);
+	color = mix(color, live_core_color, core_fill * 0.60);
+	color += live_core_color * core_hot * 0.10;
+	color += current_cyan * core_ridge * 0.055;
 
-	// Rear emission remains directional and tied to the existing trail system.
+	// Directional rear emission remains connected to the shared trail system.
 	vec2 emission_direction = normalize(trail_direction);
 	vec2 radial_direction = p / max(d, 0.001);
 	float emission_alignment = dot(radial_direction, emission_direction);
@@ -231,8 +222,8 @@ void fragment() {
 	color += trail_emission_color * emission_stream * emission_strength * 0.045;
 	color += trail_emission_color * emission_hotspot * emission_strength * 0.14;
 
-	// Existing combo, landing and streak feedback stays layered over the orb.
-	color += combo_tint * rim_band * combo_energy * 0.03;
+	// Combo, landing and streak feedback remain layered over the orb.
+	color += combo_tint * rim_line * combo_energy * 0.03;
 	color += vec3(5.0, 2.25, 0.28) * core_glow * streak_hit * 0.08;
 	color += vec3(1.5, 1.7, 2.0) * core_glow * combo_hit * 0.08;
 
