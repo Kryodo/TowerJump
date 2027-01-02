@@ -1,4 +1,4 @@
-extends Node2D
+extends "res://scripts/hazards/hazard_base.gd"
 ## A flexible energy tendril rooted into the platform edge.
 ## It lashes rapidly across the approach space instead of slowly sweeping.
 
@@ -50,7 +50,7 @@ func _on_body_entered(body: Node2D) -> void:
 	var impulse := tangent * tangent_impulse
 	impulse.x += side * 390.0
 	impulse.y = maxf(impulse.y + downward_impulse, downward_impulse * 0.78)
-	body.call("apply_hazard_impulse", impulse)
+	apply_impulse(body, impulse)
 
 
 func _draw() -> void:
