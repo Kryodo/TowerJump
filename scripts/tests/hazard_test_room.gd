@@ -71,7 +71,7 @@ func _place_hazards() -> void:
 		bloom_platform.call(
 			"mount_hazard",
 			snap_bloom_scene,
-			0,
+			PlatformScript.HazardAnchor.DECK_CENTER,
 			Vector2(42.0, -10.5)
 		)
 
