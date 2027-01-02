@@ -15,9 +15,9 @@ platform_scene = ExtResource("3_platform")
 pulse_vent_scene = ExtResource("5_vent")
 sweeper_arm_scene = ExtResource("6_sweeper")
 pulse_sentry_scene = ExtResource("7_sentry")
-ball_path = NodePath("Ball")
 
 [node name="Ball" parent="." instance=ExtResource("2_ball")]
+z_index = 2
 position = Vector2(360, 600)
 
 [node name="GameCamera" type="Camera2D" parent="."]

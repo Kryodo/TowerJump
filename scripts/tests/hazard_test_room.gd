@@ -8,7 +8,6 @@ const PlatformScript := preload("res://scripts/platform/platform.gd")
 @export var pulse_vent_scene: PackedScene
 @export var sweeper_arm_scene: PackedScene
 @export var pulse_sentry_scene: PackedScene
-@export var ball_path: NodePath
 
 const BASE_WIDTH: float = 220.0
 const PLATFORM_HEIGHT: float = 30.0
@@ -29,18 +28,21 @@ func _build_course() -> void:
 	if pulse_vent_scene != null:
 		var vent: Node2D = pulse_vent_scene.instantiate() as Node2D
 		add_child(vent)
+		vent.z_index = 1
 		vent.global_position = Vector2(500.0, 529.0)
 
 	# 02: the sweeper is anchored at the left edge and reaches over the deck.
 	if sweeper_arm_scene != null:
 		var sweeper: Node2D = sweeper_arm_scene.instantiate() as Node2D
 		add_child(sweeper)
+		sweeper.z_index = 1
 		sweeper.global_position = Vector2(112.0, 315.0)
 
 	# 03: airborne sentry occupies the flight corridor between two landings.
 	if pulse_sentry_scene != null:
 		var sentry: Node2D = pulse_sentry_scene.instantiate() as Node2D
 		add_child(sentry)
+		sentry.z_index = 1
 		sentry.global_position = Vector2(360.0, 235.0)
 
 	_add_section_label("01  /  PULSE VENT   -   TIME THE LANDING", Vector2(356.0, 455.0))

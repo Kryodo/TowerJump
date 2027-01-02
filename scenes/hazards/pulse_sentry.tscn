@@ -4,5 +4,6 @@
 [ext_resource type="PackedScene" path="res://scenes/hazards/hazard_projectile.tscn" id="2_projectile"]
 
 [node name="PulseSentry" type="Node2D"]
+z_index = 1
 script = ExtResource("1_script")
 projectile_scene = ExtResource("2_projectile")
