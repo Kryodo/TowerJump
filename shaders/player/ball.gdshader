@@ -88,8 +88,8 @@ void fragment() {
 		current_cyan = vec3(0.075, 0.66, 0.94);
 		current_pink = vec3(0.92, 0.16, 0.61);
 		current_lavender = vec3(0.61, 0.40, 0.96);
-		core_color = vec3(0.79, 0.58, 1.04);
-		outer_core_color = vec3(0.20, 0.055, 0.43);
+		core_color = vec3(1.35, 1.12, 1.85);
+		outer_core_color = vec3(0.38, 0.10, 0.88);
 		rim_color = vec3(0.46, 0.18, 0.82);
 		ink_color = vec3(0.012, 0.002, 0.040);
 	} else {
@@ -202,12 +202,12 @@ void fragment() {
 
 	// Bright inner nucleus and all existing landing/COMBO/streak responses.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.75);
-	float core_radius = mix(0.190, 0.220, core_pulse)
+	float core_radius = mix(0.220, 0.250, core_pulse)
 		* (1.0 + combo_blend * 0.06 + landing_charge * 0.10
 		+ combo_hit * 0.08 + streak_hit * 0.05);
 	float core_glow = exp(-pow(d / (core_radius * 2.05), 2.0));
-	float core_fill = exp(-pow(d / (core_radius * 1.12), 2.0));
-	float core_hot = exp(-pow(d / (core_radius * 0.50), 2.0));
+	float core_fill = exp(-pow(d / (core_radius * 1.08), 2.0));
+	float core_hot = exp(-pow(d / (core_radius * 0.48), 2.0));
 
 	vec3 quality_color;
 	if (combo_core_quality == 2) {
@@ -220,9 +220,10 @@ void fragment() {
 	vec3 live_core_color = mix(core_color, quality_color, combo_blend);
 	live_core_color = mix(live_core_color, vec3(5.0, 4.7, 6.2), landing_flash * 0.58);
 	live_core_color = mix(live_core_color, vec3(5.0, 2.25, 0.28), streak_hit * 0.68);
-	color += outer_core_color * core_glow * (0.075 + landing_charge * 0.065 + combo_hit * 0.14);
-	color = mix(color, live_core_color, core_fill * 0.74);
-	color += live_core_color * core_hot * 0.14;
+	color += outer_core_color * core_glow * (0.18 + landing_charge * 0.08 + combo_hit * 0.16);
+	color = mix(color, live_core_color, core_fill * 0.94);
+	color = mix(color, vec3(1.75, 1.55, 2.25), core_hot * 0.42);
+	color += live_core_color * core_hot * 0.24;
 
 	// Rear emission remains directional and tied to the existing trail system.
 	vec2 emission_direction = normalize(trail_direction);

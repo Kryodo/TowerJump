@@ -7,7 +7,7 @@ extends Node2D
 ## This script only controls visuals; ball movement and collision remain in ball.gd.
 
 @export_category("Trail History")
-@export var max_points: int = 27
+@export var max_points: int = 30
 @export var min_distance: float = 2.0
 @export var max_segment_distance: float = 120.0
 @export_range(0.0, 48.0, 1.0) var trail_head_offset: float = 34.0
