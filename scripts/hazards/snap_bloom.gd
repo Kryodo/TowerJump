@@ -67,8 +67,8 @@ func _on_body_entered(body: Node2D) -> void:
 
 func _draw() -> void:
 	# The lower crown is deliberately buried into the platform's top edge.
-	draw_ellipse(Vector2(0.0, 21.0), Vector2(34.0, 12.0), Color(0.19, 0.08, 0.36, 0.95))
-	draw_ellipse(Vector2(0.0, 15.0), Vector2(27.0, 9.0), Color("#5A3D91"))
+	_draw_ellipse(Vector2(0.0, 21.0), Vector2(34.0, 12.0), Color(0.19, 0.08, 0.36, 0.95))
+	_draw_ellipse(Vector2(0.0, 15.0), Vector2(27.0, 9.0), Color("#5A3D91"))
 	draw_line(Vector2(-28.0, 13.0), Vector2(28.0, 13.0), Color("#9C7BE1"), 4.0, true)
 
 	var halo_alpha: float = 0.10
@@ -136,7 +136,7 @@ func _draw_petal(angle: float, reach: float) -> void:
 	draw_circle(tip, 8.0, Color("#F18CA8") if _active else Color("#7A68C5"))
 
 
-func draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+func _draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
 	var points := PackedVector2Array()
 	for i in range(25):
 		var angle: float = TAU * float(i) / 24.0
