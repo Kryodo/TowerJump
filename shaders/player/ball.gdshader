@@ -122,6 +122,12 @@ void fragment() {
 	current_a *= interior;
 	current_b *= interior;
 
+	// Soft bevels make the broad colour currents feel sculpted into the enamel.
+	// Their highlight and shadow sides follow the same sphere lighting.
+	float current_edge_a = exp(-pow((abs(spiral_a - 0.76) - 0.29) / 0.078, 2.0)) * interior;
+	float current_edge_b = exp(-pow((abs(spiral_b - 0.72) - 0.30) / 0.082, 2.0)) * interior;
+	float current_bevel = max(current_edge_a, current_edge_b);
+
 	vec3 current_color_a = mix(
 		current_pink,
 		current_lavender,
@@ -137,9 +143,9 @@ void fragment() {
 	// existing pink/cyan/lavender currents. The currents now inherit the sphere's
 	// highlights, shadow and contour instead of sitting on top like flat ribbons.
 	float body_variation = 0.5 + 0.5 * sin(angle * 1.35 - d * 2.6 + time * 0.16);
-	vec3 pigment = mix(shell_base, shell_mid, 0.18 + body_variation * 0.30);
-	pigment = mix(pigment, current_color_a, current_a * 0.78);
-	pigment = mix(pigment, current_color_b, current_b * 0.74);
+	vec3 pigment = mix(shell_base, shell_mid, 0.16 + body_variation * 0.32);
+	pigment = mix(pigment, current_color_a, current_a * 0.80);
+	pigment = mix(pigment, current_color_b, current_b * 0.76);
 
 	// Broad light-to-shadow transition with a soft illustrated middle plane.
 	// Keep the shadow chromatic: deep plum/violet rather than neutral black.
@@ -158,6 +164,15 @@ void fragment() {
 	);
 	float broad_toon_light = smoothstep(0.55, 0.85, diffuse);
 	color += shell_light * broad_toon_light * 0.090;
+
+	float current_bevel_highlight = current_bevel * smoothstep(0.20, 0.70, diffuse);
+	float current_bevel_shadow = current_bevel * (1.0 - smoothstep(0.16, 0.48, diffuse));
+	color = mix(
+		color,
+		color * vec3(0.70, 0.58, 0.88),
+		current_bevel_shadow * 0.16
+	);
+	color += shell_gloss * current_bevel_highlight * 0.060;
 
 	// Subtle dark contour near the silhouette, followed by a restrained violet
 	// edge response. It frames the orb without turning it into a black outline.
@@ -201,10 +216,10 @@ void fragment() {
 	// Bright inner nucleus and all existing landing/COMBO/streak responses.
 	float core_pulse = 0.5 + 0.5 * sin(time * 1.75);
 	float core_radius = mix(0.220, 0.250, core_pulse)
-		* (1.0 + combo_blend * 0.06 + landing_charge * 0.10
-		+ combo_hit * 0.08 + streak_hit * 0.05);
-	float core_glow = exp(-pow(d / (core_radius * 2.05), 2.0));
-	float core_fill = exp(-pow(d / (core_radius * 1.08), 2.0));
+		* (1.0 + combo_blend * 0.06 + combo_energy * 0.035
+		+ landing_charge * 0.10 + combo_hit * 0.08 + streak_hit * 0.05);
+	float core_glow = exp(-pow(d / (core_radius * (2.05 + combo_energy * 0.30)), 2.0));
+	float core_fill = exp(-pow(d / (core_radius * (1.08 + combo_energy * 0.025)), 2.0));
 	float core_hot = exp(-pow(d / (core_radius * 0.48), 2.0));
 
 	vec3 quality_color;
@@ -216,9 +231,15 @@ void fragment() {
 		quality_color = vec3(0.12, 1.55, 2.95);
 	}
 	vec3 live_core_color = mix(core_color, quality_color, combo_blend);
+	// Good / Epic / Perfect tint gently colours the circular nucleus while
+	// the quality ring remains the primary combo progression indicator.
+	live_core_color = mix(live_core_color, combo_tint * 1.08, combo_energy * 0.16);
 	live_core_color = mix(live_core_color, vec3(5.0, 4.7, 6.2), landing_flash * 0.58);
 	live_core_color = mix(live_core_color, vec3(5.0, 2.25, 0.28), streak_hit * 0.68);
-	color += outer_core_color * core_glow * (0.18 + landing_charge * 0.08 + combo_hit * 0.16);
+	vec3 live_outer_core = mix(outer_core_color, combo_tint, combo_energy * 0.24);
+	color += live_outer_core * core_glow * (
+		0.18 + landing_charge * 0.08 + combo_hit * 0.16 + combo_energy * 0.075
+	);
 	color = mix(color, live_core_color, core_fill * 0.94);
 	color = mix(color, vec3(1.75, 1.55, 2.25), core_hot * 0.42);
 	color += live_core_color * core_hot * 0.24;
@@ -240,8 +261,10 @@ void fragment() {
 	color += trail_emission_color * emission_stream * emission_strength * 0.045;
 	color += trail_emission_color * emission_hotspot * emission_strength * 0.14;
 
-	// Existing combo, landing and streak feedback stays layered over the orb.
-	color += combo_tint * rim_band * combo_energy * 0.03;
+	// Combo quality adds a quiet colour accent to the existing swirl bevels
+	// and outer contour; the separate three-segment quality ring stays primary.
+	color += combo_tint * current_bevel * combo_energy * 0.035;
+	color += mix(rim_color, combo_tint, 0.42) * rim_band * combo_energy * 0.052;
 	color += vec3(5.0, 2.25, 0.28) * core_glow * streak_hit * 0.08;
 	color += vec3(1.5, 1.7, 2.0) * core_glow * combo_hit * 0.08;
 
