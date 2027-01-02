@@ -14,9 +14,9 @@
 [ext_resource type="Script" uid="uid://bfdgili2q8728" path="res://scripts/landing/landing_haptic_feedback.gd" id="15_landing_haptics"]
 [ext_resource type="Script" path="res://scripts/tests/hazard_test_room.gd" id="16_hazard_course"]
 [ext_resource type="PackedScene" path="res://scenes/hazards/snap_bloom.tscn" id="17_snap_bloom"]
-[ext_resource type="PackedScene" path="res://scenes/hazards/neon_lash.tscn" id="18_neon_lash"]
 [ext_resource type="PackedScene" path="res://scenes/hazards/interceptor_wisp.tscn" id="19_interceptor_wisp"]
 [ext_resource type="PackedScene" path="res://scenes/hazards/comet_fall.tscn" id="20_comet_fall"]
+[ext_resource type="Script" path="res://scripts/hazards/hazard_director.gd" id="21_hazard_director"]
 
 [sub_resource type="Gradient" id="Gradient_ambient_mote_palette"]
 offsets = PackedFloat32Array(0, 0.5, 1)
@@ -164,9 +164,11 @@ process_material = SubResource("ParticleProcessMaterial_ambient_mote_highlights"
 script = ExtResource("16_hazard_course")
 platform_scene = ExtResource("2_platform")
 snap_bloom_scene = ExtResource("17_snap_bloom")
-neon_lash_scene = ExtResource("18_neon_lash")
 interceptor_wisp_scene = ExtResource("19_interceptor_wisp")
 comet_fall_scene = ExtResource("20_comet_fall")
+
+[node name="HazardDirector" type="Node2D" parent="."]
+script = ExtResource("21_hazard_director")
 
 [node name="LandingFeedbackController" type="Node" parent="." unique_id=1209415316]
 script = ExtResource("10_landing_feedback")
@@ -207,7 +209,7 @@ offset_bottom = 140.0
 theme_override_colors/font_color = Color(0.65, 0.82, 0.98, 1)
 theme_override_colors/font_shadow_color = Color(0.015, 0.025, 0.06, 1)
 theme_override_font_sizes/font_size = 17
-text = "HAZARD PLAYTEST  /  BLOOM  →  LASH  →  WISP  →  COMET FALL"
+text = "HAZARD FRAMEWORK  /  PLATFORM MOUNT  →  WISP  →  GLOBAL EVENT"
 
 [node name="ScoreLabel" type="Label" parent="HUD" unique_id=1191689477]
 offset_left = 20.0
