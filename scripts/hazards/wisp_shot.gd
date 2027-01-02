@@ -35,13 +35,17 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if body.has_method("apply_hazard_impulse"):
-		var horizontal: float = _direction.x * knockback_strength
-		var vertical: float = maxf(
-			_direction.y * knockback_strength + downward_bonus,
-			downward_bonus * 0.8
-		)
-		body.call("apply_hazard_impulse", Vector2(horizontal, vertical))
+	# Platforms and other world bodies are transparent to this projectile.
+	# Only the player receives the hit and consumes the shot.
+	if not body.has_method("apply_hazard_impulse"):
+		return
+
+	var horizontal: float = _direction.x * knockback_strength
+	var vertical: float = maxf(
+		_direction.y * knockback_strength + downward_bonus,
+		downward_bonus * 0.8
+	)
+	body.call("apply_hazard_impulse", Vector2(horizontal, vertical))
 	queue_free()
 
 
