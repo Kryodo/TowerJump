@@ -1,8 +1,8 @@
 extends Node2D
 
 ## Visual energy trail for the player ball.
-## The sampled movement path drives a broad, asymmetric flame body, attached
-## side tongues, an inner current, landing pulses, shedding and combo feedback.
+## TrailAura is the single visible, translucent energy membrane. Its sampled
+## path also drives internal currents, linked orb emission, pulses and fragments.
 ## The hidden EnergyLine remains only as a compatibility guide for shared events.
 ## This script only controls visuals; ball movement and collision remain in ball.gd.
 
@@ -15,8 +15,6 @@ extends Node2D
 const TRAIL_CURVE_SUBDIVISIONS: int = 3
 const ATTACHMENT_WIDTH_CURVE_RESAMPLES: int = 48
 const ORB_RIM_CENTER_RADIUS_RATIO: float = 0.93
-const FLAME_BODY_WIDTH: float = 66.0
-const FLAME_TONGUE_SAMPLES: int = 9
 const SURFACE_BURST_PIECE_COUNT: int = 4
 const SURFACE_BURST_SPACING: float = 0.055
 
@@ -32,9 +30,6 @@ const SURFACE_BURST_SPACING: float = 0.055
 
 @onready var _energy_line: Line2D = $EnergyLine
 @onready var _trail_aura: Line2D = $TrailAura
-@onready var _flame_body: Polygon2D = $FlameBody
-@onready var _flame_tongue_a: Polygon2D = $FlameTongueA
-@onready var _flame_tongue_b: Polygon2D = $FlameTongueB
 @onready var _ball_visual: Sprite2D = get_parent().get_node("Visual") as Sprite2D
 @onready var _rim_aura: Sprite2D = get_parent().get_node_or_null("RimAura") as Sprite2D
 
@@ -352,9 +347,6 @@ func _update_combo_energy(delta: float) -> void:
 
 	_apply_combo_state_to_material(_energy_line)
 	_apply_combo_state_to_material(_trail_aura)
-	_apply_combo_state_to_material(_flame_body)
-	_apply_combo_state_to_material(_flame_tongue_a)
-	_apply_combo_state_to_material(_flame_tongue_b)
 	_apply_combo_state_to_material(_rim_aura)
 	_apply_combo_state_to_material(_ball_visual)
 
@@ -367,15 +359,6 @@ func _apply_combo_state_to_material(item: CanvasItem) -> void:
 		return
 	shader_material.set_shader_parameter("combo_energy", _combo_energy_current)
 	shader_material.set_shader_parameter("combo_tint", _combo_tint)
-
-
-func _set_flame_shader_parameter(parameter_name: String, value: Variant) -> void:
-	for flame_node in [_flame_body, _flame_tongue_a, _flame_tongue_b]:
-		if flame_node == null or not is_instance_valid(flame_node):
-			continue
-		var shader_material := flame_node.material as ShaderMaterial
-		if shader_material != null:
-			shader_material.set_shader_parameter(parameter_name, value)
 
 
 func _on_combo_state_changed(state: Dictionary) -> void:
@@ -491,7 +474,6 @@ func _update_trail_lines(delta: float = 0.0) -> void:
 		_latest_trail_total_distance = 0.0
 		_energy_line.clear_points()
 		_trail_aura.clear_points()
-		_clear_flame_visuals()
 		return
 
 	_rebuild_trail_lines()
@@ -512,7 +494,6 @@ func _rebuild_trail_lines() -> void:
 	var attachment_start_progress: float = _get_ribbon_attachment_start_progress(source_aura_points)
 	var aura_points: Array[Vector2] = _get_ribbon_attachment_path(source_aura_points)
 	_update_attachment_width_curve(attachment_start_progress)
-	_update_flame_geometry(aura_points)
 	for point in energy_points:
 		_energy_line.add_point(_energy_line.to_local(point))
 	for point in aura_points:
@@ -522,177 +503,6 @@ func _rebuild_trail_lines() -> void:
 	if energy_material != null:
 		energy_material.set_shader_parameter("trail_progress_start", 0.0)
 		energy_material.set_shader_parameter("trail_progress_scale", 1.0)
-
-
-func _get_flame_width_factor(progress: float) -> float:
-	var neck_and_body: float = lerpf(
-		0.88,
-		1.10,
-		smoothstep(0.0, 0.12, progress)
-	)
-	var tail_taper: float = smoothstep(0.28, 1.0, progress)
-	return maxf(neck_and_body * (1.0 - tail_taper * 0.985), 0.018)
-
-
-func _update_flame_geometry(path: Array[Vector2]) -> void:
-	if path.size() < 2:
-		_clear_flame_visuals()
-		return
-
-	var cumulative_distances: Array[float] = [0.0]
-	var total_distance: float = 0.0
-	for index in range(1, path.size()):
-		total_distance += path[index - 1].distance_to(path[index])
-		cumulative_distances.append(total_distance)
-	if total_distance < 0.01:
-		_clear_flame_visuals()
-		return
-
-	var right_edge := PackedVector2Array()
-	var left_edge := PackedVector2Array()
-	var right_uvs := PackedVector2Array()
-	var left_uvs := PackedVector2Array()
-	var tangents: Array[Vector2] = []
-	var normals: Array[Vector2] = []
-	var half_widths: Array[float] = []
-
-	for index in range(path.size()):
-		var tangent: Vector2
-		if index == 0:
-			tangent = path[1] - path[0]
-		elif index == path.size() - 1:
-			tangent = path[index] - path[index - 1]
-		else:
-			tangent = path[index + 1] - path[index - 1]
-		tangent = tangent.normalized() if tangent.length_squared() > 0.001 else Vector2.DOWN
-		var normal := Vector2(-tangent.y, tangent.x)
-		var progress: float = cumulative_distances[index] / total_distance
-		var base_half_width: float = FLAME_BODY_WIDTH * _get_flame_width_factor(progress) * 0.5
-
-		# Three broad, offset lobes break the uniform ribbon silhouette without
-		# creating a row of sharp, decorative spikes.
-		var lobe_a: float = exp(-pow((progress - 0.22) / 0.095, 2.0))
-		var lobe_b: float = exp(-pow((progress - 0.48) / 0.115, 2.0))
-		var lobe_c: float = exp(-pow((progress - 0.73) / 0.075, 2.0))
-		var edge_wave: float = (
-			sin(progress * 13.0 - _trail_time * 1.35)
-			* 1.8
-			* sin(PI * progress)
-		)
-		var right_half_width: float = base_half_width * (1.0 + 0.17 * lobe_a + 0.13 * lobe_c) + edge_wave
-		var left_half_width: float = base_half_width * (1.0 + 0.16 * lobe_b + 0.10 * lobe_c) - edge_wave
-
-		right_edge.append(path[index] + normal * right_half_width)
-		left_edge.append(path[index] - normal * left_half_width)
-		right_uvs.append(Vector2(progress, 0.0))
-		left_uvs.append(Vector2(progress, 1.0))
-		tangents.append(tangent)
-		normals.append(normal)
-		half_widths.append((right_half_width + left_half_width) * 0.5)
-
-	var polygon := PackedVector2Array()
-	var polygon_uvs := PackedVector2Array()
-	for index in range(right_edge.size()):
-		polygon.append(_flame_body.to_local(right_edge[index]))
-		polygon_uvs.append(right_uvs[index])
-	for index in range(left_edge.size() - 1, -1, -1):
-		polygon.append(_flame_body.to_local(left_edge[index]))
-		polygon_uvs.append(left_uvs[index])
-	_flame_body.polygon = polygon
-	_flame_body.uv = polygon_uvs
-
-	_build_flame_tongue(
-		_flame_tongue_a, path, cumulative_distances, tangents, normals, half_widths,
-		0.13, 0.40, 1.0, 17.0, 6.8, 0.35
-	)
-	_build_flame_tongue(
-		_flame_tongue_b, path, cumulative_distances, tangents, normals, half_widths,
-		0.46, 0.76, -1.0, 14.5, 5.8, 2.1
-	)
-
-
-func _build_flame_tongue(
-	tongue: Polygon2D,
-	path: Array[Vector2],
-	cumulative_distances: Array[float],
-	tangents: Array[Vector2],
-	normals: Array[Vector2],
-	half_widths: Array[float],
-	start_progress: float,
-	end_progress: float,
-	side: float,
-	flare_distance: float,
-	thickness: float,
-	phase: float
-) -> void:
-	if path.size() < 4 or cumulative_distances.is_empty():
-		tongue.polygon = PackedVector2Array()
-		tongue.uv = PackedVector2Array()
-		return
-
-	var centers: Array[Vector2] = []
-	for sample_index in range(FLAME_TONGUE_SAMPLES):
-		var along: float = float(sample_index) / float(FLAME_TONGUE_SAMPLES - 1)
-		var progress: float = lerpf(start_progress, end_progress, along)
-		var section := _sample_trail_cross_section(
-			progress * cumulative_distances[cumulative_distances.size() - 1],
-			path, cumulative_distances, tangents, normals, half_widths
-		)
-		var wave: float = pow(maxf(sin(PI * along), 0.0), 0.88)
-		var animated_sway: float = sin(_trail_time * 1.25 + phase + along * PI) * 1.8 * wave
-		var center: Vector2 = (
-			section["position"]
-			+ section["normal"] * side * (
-				float(section["half_width"]) * 0.76
-				+ flare_distance * wave
-			)
-			+ section["tangent"] * (7.0 * wave + animated_sway)
-		)
-		centers.append(center)
-
-	var first_edge := PackedVector2Array()
-	var second_edge := PackedVector2Array()
-	var first_uvs := PackedVector2Array()
-	var second_uvs := PackedVector2Array()
-	for sample_index in range(centers.size()):
-		var tangent: Vector2
-		if sample_index == 0:
-			tangent = centers[1] - centers[0]
-		elif sample_index == centers.size() - 1:
-			tangent = centers[sample_index] - centers[sample_index - 1]
-		else:
-			tangent = centers[sample_index + 1] - centers[sample_index - 1]
-		tangent = tangent.normalized() if tangent.length_squared() > 0.001 else Vector2.DOWN
-		var normal := Vector2(-tangent.y, tangent.x)
-		var along: float = float(sample_index) / float(centers.size() - 1)
-		var width: float = thickness * pow(maxf(sin(PI * along), 0.0), 0.78) * 0.5
-		first_edge.append(centers[sample_index] + normal * width)
-		second_edge.append(centers[sample_index] - normal * width)
-		first_uvs.append(Vector2(along, 0.0))
-		second_uvs.append(Vector2(along, 1.0))
-
-	var polygon := PackedVector2Array()
-	var polygon_uvs := PackedVector2Array()
-	for sample_index in range(first_edge.size()):
-		polygon.append(tongue.to_local(first_edge[sample_index]))
-		polygon_uvs.append(first_uvs[sample_index])
-	for sample_index in range(second_edge.size() - 1, -1, -1):
-		polygon.append(tongue.to_local(second_edge[sample_index]))
-		polygon_uvs.append(second_uvs[sample_index])
-	tongue.polygon = polygon
-	tongue.uv = polygon_uvs
-
-
-func _clear_flame_visuals() -> void:
-	if _flame_body != null:
-		_flame_body.polygon = PackedVector2Array()
-		_flame_body.uv = PackedVector2Array()
-	if _flame_tongue_a != null:
-		_flame_tongue_a.polygon = PackedVector2Array()
-		_flame_tongue_a.uv = PackedVector2Array()
-	if _flame_tongue_b != null:
-		_flame_tongue_b.polygon = PackedVector2Array()
-		_flame_tongue_b.uv = PackedVector2Array()
 
 
 func _get_smoothed_trail_points(apply_head_offset: bool) -> Array[Vector2]:
@@ -751,7 +561,7 @@ func _update_trail_geometry_data(delta: float = 0.0) -> void:
 		_clear_trail_geometry_data()
 		return
 
-	# The generated flame mesh is the visible silhouette. Retain shared path
+	# TrailAura is the sole visible renderer. Retain the same cross-section
 	# samples for landing fragments, pulses and energy filaments.
 	var source_path: Array[Vector2] = _get_smoothed_trail_points(false)
 	var path: Array[Vector2] = _get_ribbon_attachment_path(source_path)
@@ -787,8 +597,12 @@ func _update_trail_geometry_data(delta: float = 0.0) -> void:
 		tangents.append(tangent)
 		normals.append(Vector2(-tangent.y, tangent.x))
 		var progress: float = cumulative_distances[i] / total_distance
-		var width_factor: float = _get_flame_width_factor(progress)
-		half_widths.append(FLAME_BODY_WIDTH * width_factor * 0.5)
+		var width_factor: float = 1.0
+		if _trail_aura_attachment_width_curve != null:
+			width_factor = _trail_aura_attachment_width_curve.sample_baked(progress)
+		elif _trail_aura.width_curve != null:
+			width_factor = _trail_aura.width_curve.sample_baked(progress)
+		half_widths.append(_trail_aura.width * width_factor * 0.5)
 
 	_latest_trail_path = path.duplicate()
 	_latest_trail_distances = cumulative_distances.duplicate()
@@ -800,7 +614,6 @@ func _update_trail_geometry_data(delta: float = 0.0) -> void:
 
 
 func _clear_trail_geometry_data() -> void:
-	_clear_flame_visuals()
 	_latest_trail_path.clear()
 	_latest_trail_distances.clear()
 	_latest_trail_tangents.clear()
@@ -969,8 +782,6 @@ func _update_landing_response(delta: float) -> void:
 	if trail_material != null:
 		trail_material.set_shader_parameter("landing_kick_strength", _landing_trail_kick_strength)
 		trail_material.set_shader_parameter("landing_kick_progress", _landing_trail_kick_progress)
-	_set_flame_shader_parameter("landing_kick_strength", _landing_trail_kick_strength)
-	_set_flame_shader_parameter("landing_kick_progress", _landing_trail_kick_progress)
 
 	var energy_material := _energy_line.material as ShaderMaterial
 	if energy_material != null:
@@ -1624,8 +1435,6 @@ func _update_activation_boost_pulse(delta: float) -> void:
 		if shader_material != null:
 			shader_material.set_shader_parameter("jump_boost_progress", progress_for_shader)
 			shader_material.set_shader_parameter("jump_boost_strength", strength_for_shader)
-	_set_flame_shader_parameter("jump_boost_progress", progress_for_shader)
-	_set_flame_shader_parameter("jump_boost_strength", strength_for_shader)
 
 
 func _update_energy_pulse(delta: float) -> void:
@@ -1668,8 +1477,6 @@ func _update_energy_pulse(delta: float) -> void:
 		if shader_material != null:
 			shader_material.set_shader_parameter("pulse_progress", progress_for_shader)
 			shader_material.set_shader_parameter("pulse_strength", strength_for_shader)
-	_set_flame_shader_parameter("pulse_progress", progress_for_shader)
-	_set_flame_shader_parameter("pulse_strength", strength_for_shader)
 
 
 func _start_energy_pulse() -> bool:
@@ -2114,16 +1921,6 @@ func _apply_visual_palette() -> void:
 		aura_material = aura_material.duplicate() as ShaderMaterial
 		aura_material.set_shader_parameter("palette_mode", visual_palette)
 		_trail_aura.material = aura_material
-
-	for flame_node in [_flame_body, _flame_tongue_a, _flame_tongue_b]:
-		var flame_material := flame_node.material as ShaderMaterial
-		if flame_material != null:
-			flame_material = flame_material.duplicate() as ShaderMaterial
-			flame_material.set_shader_parameter("palette_mode", visual_palette)
-			flame_node.material = flame_material
-
-	_flame_tongue_a.modulate = Color(0.96, 0.82, 1.0, 0.96)
-	_flame_tongue_b.modulate = Color(0.78, 0.91, 1.0, 0.94)
 
 	_set_line_gradient(_energy_line, energy_head, energy_tail)
 	_set_line_gradient(_trail_aura, aura_head, aura_tail)
