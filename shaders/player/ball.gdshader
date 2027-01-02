@@ -107,39 +107,111 @@ void fragment() {
 		ink_color = vec3(0.003, 0.018, 0.066);
 	}
 
-	// Preserve the established moving swirl: two broad, organic currents with
-	// gentle distortion. Their pigment is composited BEFORE the lighting pass.
-	float cloud_a = fbm2(p * 3.0 + vec2(time * 0.10, -time * 0.08));
-	float cloud_b = fbm2(p * 5.0 + vec2(-time * 0.08, time * 0.11));
-	float warp = (cloud_a - 0.48) * 0.72 + (cloud_b - 0.5) * 0.34;
-	float angle = atan(p.y, p.x);
-	float spiral_phase = angle * 2.0 - d * 7.6 + time * 0.62 + warp;
-	float spiral_a = 0.5 + 0.5 * sin(spiral_phase);
-	float spiral_b = 0.5 + 0.5 * sin(spiral_phase - 2.35 + cloud_b * 0.48);
-	float current_a = 1.0 - smoothstep(0.11, 0.43, abs(spiral_a - 0.76));
-	float current_b = 1.0 - smoothstep(0.13, 0.47, abs(spiral_b - 0.72));
-	float interior = 1.0 - smoothstep(0.54, 0.98, d);
-	current_a *= interior;
-	current_b *= interior;
+	// Three broad, overlapping enamel ribbons replace the continuous spiral.
+	// Each has its own flowing contour, colour mass and raised light/shadow lip.
+	// Their shared diagonal direction keeps the pattern cohesive without
+	// converging on the circular nucleus.
+	vec2 ribbon_axis = vec2(0.82, 0.57);
+	vec2 ribbon_cross_axis = vec2(-0.57, 0.82);
+	float flow_axis = dot(p, ribbon_axis);
+	float flow_cross = dot(p, ribbon_cross_axis);
+	float flow_time = time * 0.13;
 
-	vec3 current_color_a = mix(
-		current_pink,
-		current_lavender,
-		0.36 + 0.16 * sin(time * 0.7 + d * 4.0)
+	float shared_flow = (
+		0.115 * sin(flow_axis * 2.45 + flow_time)
+		+ 0.042 * sin(flow_axis * 5.0 - flow_time * 0.72)
 	);
-	vec3 current_color_b = mix(
+	float shared_flow_slope = (
+		0.115 * 2.45 * cos(flow_axis * 2.45 + flow_time)
+		+ 0.042 * 5.0 * cos(flow_axis * 5.0 - flow_time * 0.72)
+	);
+
+	float cyan_center = -0.405 + shared_flow
+		+ 0.058 * sin(flow_axis * 2.0 + 0.9 + flow_time * 0.45);
+	float pink_center = 0.005 + shared_flow * 0.84
+		+ 0.052 * sin(flow_axis * 2.35 - 0.8 - flow_time * 0.38);
+	float lavender_center = 0.410 + shared_flow * 0.72
+		+ 0.062 * sin(flow_axis * 1.85 + 2.0 + flow_time * 0.32);
+
+	float cyan_slope = shared_flow_slope
+		+ 0.058 * 2.0 * cos(flow_axis * 2.0 + 0.9 + flow_time * 0.45);
+	float pink_slope = shared_flow_slope * 0.84
+		+ 0.052 * 2.35 * cos(flow_axis * 2.35 - 0.8 - flow_time * 0.38);
+	float lavender_slope = shared_flow_slope * 0.72
+		+ 0.062 * 1.85 * cos(flow_axis * 1.85 + 2.0 + flow_time * 0.32);
+
+	float cyan_width = 0.250 + 0.018 * sin(flow_axis * 2.1 + flow_time);
+	float pink_width = 0.258 + 0.016 * sin(flow_axis * 1.8 - flow_time * 0.8 + 1.1);
+	float lavender_width = 0.246 + 0.020 * sin(flow_axis * 2.0 + flow_time * 0.65 + 2.0);
+
+	float cyan_field = flow_cross - cyan_center;
+	float pink_field = flow_cross - pink_center;
+	float lavender_field = flow_cross - lavender_center;
+	float interior = 1.0 - smoothstep(0.54, 0.98, d);
+
+	float cyan_ribbon = (
+		1.0 - smoothstep(cyan_width * 0.76, cyan_width + 0.060, abs(cyan_field))
+	) * interior;
+	float pink_ribbon = (
+		1.0 - smoothstep(pink_width * 0.76, pink_width + 0.060, abs(pink_field))
+	) * interior;
+	float lavender_ribbon = (
+		1.0 - smoothstep(lavender_width * 0.76, lavender_width + 0.060, abs(lavender_field))
+	) * interior;
+
+	vec3 cyan_enamel = mix(
 		current_cyan,
 		current_lavender,
-		0.24 + 0.16 * sin(time * 0.8 - d * 3.0)
+		0.18 + 0.08 * sin(flow_axis * 1.5 + time * 0.30)
+	);
+	vec3 pink_enamel = mix(
+		current_pink,
+		current_lavender,
+		0.20 + 0.08 * sin(flow_axis * 1.7 - time * 0.25 + 0.8)
+	);
+	vec3 lavender_enamel = mix(
+		current_lavender,
+		current_pink,
+		0.16 + 0.07 * sin(flow_axis * 1.4 + time * 0.22 + 1.6)
 	);
 
-	// Build one continuous pigment field from broad violet enamel and the
-	// existing pink/cyan/lavender currents. The currents now inherit the sphere's
-	// highlights, shadow and contour instead of sitting on top like flat ribbons.
-	float body_variation = 0.5 + 0.5 * sin(angle * 1.35 - d * 2.6 + time * 0.16);
-	vec3 pigment = mix(shell_base, shell_mid, 0.18 + body_variation * 0.30);
-	pigment = mix(pigment, current_color_a, current_a * 0.78);
-	pigment = mix(pigment, current_color_b, current_b * 0.74);
+	// Composite back-to-front so the overlapping bands read as separate layers.
+	float body_variation = 0.5 + 0.5 * sin(flow_axis * 1.35 - flow_cross * 1.1 + time * 0.12);
+	vec3 pigment = mix(shell_base, shell_mid, 0.18 + body_variation * 0.28);
+	pigment = mix(pigment, cyan_enamel, cyan_ribbon * 0.94);
+	pigment = mix(pigment, pink_enamel, pink_ribbon * 0.96);
+	pigment = mix(pigment, lavender_enamel, lavender_ribbon * 0.94);
+
+	// Each ribbon gets a raised lip on its light-facing side and a deeper
+	// bevel shadow on the opposite side. The edge direction follows the curve.
+	float light_along = dot(light_direction.xy, ribbon_axis);
+	float light_across = dot(light_direction.xy, ribbon_cross_axis);
+	float cyan_light_side = sign(light_across - cyan_slope * light_along);
+	float pink_light_side = sign(light_across - pink_slope * light_along);
+	float lavender_light_side = sign(light_across - lavender_slope * light_along);
+
+	float cyan_lit_edge = exp(-pow(
+		(cyan_field - cyan_light_side * cyan_width * 0.68) / 0.045, 2.0
+	)) * cyan_ribbon;
+	float pink_lit_edge = exp(-pow(
+		(pink_field - pink_light_side * pink_width * 0.68) / 0.045, 2.0
+	)) * pink_ribbon;
+	float lavender_lit_edge = exp(-pow(
+		(lavender_field - lavender_light_side * lavender_width * 0.68) / 0.045, 2.0
+	)) * lavender_ribbon;
+
+	float cyan_shadow_edge = exp(-pow(
+		(cyan_field + cyan_light_side * cyan_width * 0.68) / 0.060, 2.0
+	)) * cyan_ribbon;
+	float pink_shadow_edge = exp(-pow(
+		(pink_field + pink_light_side * pink_width * 0.68) / 0.060, 2.0
+	)) * pink_ribbon;
+	float lavender_shadow_edge = exp(-pow(
+		(lavender_field + lavender_light_side * lavender_width * 0.68) / 0.060, 2.0
+	)) * lavender_ribbon;
+
+	float ribbon_light_edges = cyan_lit_edge + pink_lit_edge + lavender_lit_edge;
+	float ribbon_shadow_edges = cyan_shadow_edge + pink_shadow_edge + lavender_shadow_edge;
 
 	// Broad light-to-shadow transition with a soft illustrated middle plane.
 	// Keep the shadow chromatic: deep plum/violet rather than neutral black.
@@ -158,6 +230,16 @@ void fragment() {
 	);
 	float broad_toon_light = smoothstep(0.55, 0.85, diffuse);
 	color += shell_light * broad_toon_light * 0.090;
+
+	// Separate bevel shading keeps each flowing enamel layer readable at scale.
+	color = mix(
+		color,
+		color * vec3(0.48, 0.36, 0.76),
+		clamp(ribbon_shadow_edges * 0.20, 0.0, 0.34)
+	);
+	color += mix(cyan_enamel, shell_gloss, 0.46) * cyan_lit_edge * 0.18;
+	color += mix(pink_enamel, shell_gloss, 0.46) * pink_lit_edge * 0.18;
+	color += mix(lavender_enamel, shell_gloss, 0.50) * lavender_lit_edge * 0.18;
 
 	// Subtle dark contour near the silhouette, followed by a restrained violet
 	// edge response. It frames the orb without turning it into a black outline.
@@ -216,6 +298,9 @@ void fragment() {
 		quality_color = vec3(0.12, 1.55, 2.95);
 	}
 	vec3 live_core_color = mix(core_color, quality_color, combo_blend);
+	// The quality-ring remains the primary progression signal; the existing
+	// Good / Epic / Perfect tint gently carries through the circular nucleus.
+	live_core_color = mix(live_core_color, combo_tint * 1.08, combo_energy * 0.13);
 	live_core_color = mix(live_core_color, vec3(5.0, 4.7, 6.2), landing_flash * 0.58);
 	live_core_color = mix(live_core_color, vec3(5.0, 2.25, 0.28), streak_hit * 0.68);
 	color += outer_core_color * core_glow * (0.18 + landing_charge * 0.08 + combo_hit * 0.16);
@@ -240,7 +325,9 @@ void fragment() {
 	color += trail_emission_color * emission_stream * emission_strength * 0.045;
 	color += trail_emission_color * emission_hotspot * emission_strength * 0.14;
 
-	// Existing combo, landing and streak feedback stays layered over the orb.
+	// A restrained quality tint catches the enamel ribbon lips during Combo.
+	// Progress itself remains communicated by the separate three-segment ring.
+	color += combo_tint * ribbon_light_edges * combo_energy * 0.025;
 	color += combo_tint * rim_band * combo_energy * 0.03;
 	color += vec3(5.0, 2.25, 0.28) * core_glow * streak_hit * 0.08;
 	color += vec3(1.5, 1.7, 2.0) * core_glow * combo_hit * 0.08;
