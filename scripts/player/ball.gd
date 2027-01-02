@@ -13,6 +13,10 @@ extends CharacterBody2D
 @export var horizontal_acceleration: float = 2200.0
 @export var horizontal_deceleration: float = 1700.0
 
+@export_category("Hazard Response")
+@export_range(0.0, 0.6, 0.01) var hazard_hit_cooldown_seconds: float = 0.18
+@export_range(1.0, 2.0, 0.05) var hazard_horizontal_speed_cap_multiplier: float = 1.65
+
 @export_category("State Activation Jump Boost")
 @export_range(1.0, 1.20, 0.01) var combo_activation_jump_multiplier: float = 1.04
 @export_range(1.0, 1.20, 0.01) var streak_activation_jump_multiplier: float = 1.06
@@ -36,6 +40,7 @@ var _pending_activation_jump_multiplier: float = 1.0
 var _pending_activation_boost_kind: int = 0
 var _combo_jump_boost_cooldown_remaining: float = 0.0
 var _respawn_in_progress: bool = false
+var _hazard_hit_cooldown_remaining: float = 0.0
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _ball_visual: Sprite2D = $Visual
@@ -127,6 +132,7 @@ func _consume_activation_jump_boost() -> float:
 ## Prototype entry point. Lives/checkpoints can later decide when this is called.
 func respawn_at(world_position: Vector2, launch_multiplier: float = 0.82) -> void:
 	_respawn_in_progress = true
+	_hazard_hit_cooldown_remaining = 0.0
 	_touch_sides.clear()
 	input_direction = 0.0
 	velocity = Vector2.ZERO
@@ -148,6 +154,25 @@ func respawn_at(world_position: Vector2, launch_multiplier: float = 0.82) -> voi
 	_play_bounce_squash()
 
 
+## Controlled entry point for non-lethal environmental hazards.
+## Hazards supply an impulse; the ball retains ownership of movement and clamping.
+func apply_hazard_impulse(impulse: Vector2) -> bool:
+	if _respawn_in_progress or _hazard_hit_cooldown_remaining > 0.0:
+		return false
+
+	_hazard_hit_cooldown_remaining = maxf(hazard_hit_cooldown_seconds, 0.0)
+	velocity += impulse
+
+	var horizontal_limit: float = maxf(
+		max_horizontal_speed * maxf(hazard_horizontal_speed_cap_multiplier, 1.0),
+		max_horizontal_speed
+	)
+	var vertical_limit: float = maxf(absf(jump_velocity) * 1.5, absf(impulse.y))
+	velocity.x = clampf(velocity.x, -horizontal_limit, horizontal_limit)
+	velocity.y = clampf(velocity.y, -vertical_limit, maxf(gravity, 1.0) * 1.25)
+	return true
+
+
 func _physics_process(delta: float) -> void:
 	if _respawn_in_progress:
 		velocity = Vector2.ZERO
@@ -155,6 +180,10 @@ func _physics_process(delta: float) -> void:
 
 	_combo_jump_boost_cooldown_remaining = maxf(
 		_combo_jump_boost_cooldown_remaining - delta,
+		0.0
+	)
+	_hazard_hit_cooldown_remaining = maxf(
+		_hazard_hit_cooldown_remaining - delta,
 		0.0
 	)
 	input_direction = _read_input_direction()

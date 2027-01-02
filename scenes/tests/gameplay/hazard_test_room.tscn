@@ -1,0 +1,54 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/tests/hazard_test_room.gd" id="1_test_room"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/ball.tscn" id="2_ball"]
+[ext_resource type="PackedScene" path="res://scenes/gameplay/platform.tscn" id="3_platform"]
+[ext_resource type="Script" path="res://scripts/camera/camera_follow.gd" id="4_camera"]
+[ext_resource type="PackedScene" path="res://scenes/hazards/pulse_vent.tscn" id="5_vent"]
+[ext_resource type="PackedScene" path="res://scenes/hazards/sweeper_arm.tscn" id="6_sweeper"]
+[ext_resource type="PackedScene" path="res://scenes/hazards/pulse_sentry.tscn" id="7_sentry"]
+[ext_resource type="Script" path="res://scripts/core/main.gd" id="8_main"]
+
+[node name="HazardTestRoom" type="Node2D"]
+script = ExtResource("1_test_room")
+platform_scene = ExtResource("3_platform")
+pulse_vent_scene = ExtResource("5_vent")
+sweeper_arm_scene = ExtResource("6_sweeper")
+pulse_sentry_scene = ExtResource("7_sentry")
+ball_path = NodePath("Ball")
+
+[node name="Ball" parent="." instance=ExtResource("2_ball")]
+position = Vector2(360, 600)
+
+[node name="GameCamera" type="Camera2D" parent="."]
+position = Vector2(360, 640)
+script = ExtResource("4_camera")
+target_path = NodePath("../Ball")
+landing_response_enabled = false
+
+[node name="RunController" type="Node2D" parent="."]
+script = ExtResource("8_main")
+ball_path = NodePath("../Ball")
+camera_path = NodePath("../GameCamera")
+
+[node name="TestHUD" type="CanvasLayer" parent="."]
+layer = 5
+
+[node name="Title" type="Label" parent="TestHUD"]
+offset_left = 22.0
+offset_top = 18.0
+offset_right = 690.0
+offset_bottom = 48.0
+theme_override_colors/font_color = Color(0.76, 0.88, 1.0, 1.0)
+theme_override_colors/font_shadow_color = Color(0.015, 0.025, 0.06, 1.0)
+theme_override_font_sizes/font_size = 20
+text = "HAZARD PLAYGROUND  /  V0.1"
+
+[node name="Controls" type="Label" parent="TestHUD"]
+offset_left = 22.0
+offset_top = 51.0
+offset_right = 690.0
+offset_bottom = 78.0
+theme_override_colors/font_color = Color(0.61, 0.78, 0.91, 1.0)
+theme_override_font_sizes/font_size = 15
+text = "ARROW KEYS / A-D OR TOUCH LEFT-RIGHT TO STEER"
