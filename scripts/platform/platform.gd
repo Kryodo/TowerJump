@@ -52,6 +52,16 @@ const NORMAL_DRIFT_RADIUS := 2.5
 const NORMAL_DRIFT_SPEED_MIN := 1.57
 const NORMAL_DRIFT_SPEED_MAX := 1.88
 
+# A small visual-only give on normal-platform contact. The StaticBody2D and
+# CollisionShape2D remain fixed; only the VisualMotion layer responds.
+const NORMAL_LANDING_IMPACT_OFFSET := 2.2
+const NORMAL_LANDING_IMPACT_SCALE := 0.975
+const NORMAL_LANDING_REBOUND_OFFSET := -0.3
+const NORMAL_LANDING_REBOUND_SCALE := 1.004
+const NORMAL_LANDING_IMPACT_DOWN_DURATION := 0.075
+const NORMAL_LANDING_IMPACT_RELEASE_DURATION := 0.15
+const NORMAL_LANDING_IMPACT_SETTLE_DURATION := 0.13
+
 const IDLE_SHEEN_CHANCE := 0.38
 const IDLE_SHEEN_MIN_SPAWN_GAP := 2
 const IDLE_SHEEN_MAX_SPAWN_GAP := 5
@@ -94,6 +104,8 @@ var _idle_sheen_tween: Tween = null
 var _drift_time: float = 0.0
 var _drift_phase: float = 0.0
 var _drift_speed: float = 1.7
+var _impact_offset_y: float = 0.0
+var _impact_response_tween: Tween = null
 
 @onready var _collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var _hover_glow: Polygon2D = $HoverGlow
@@ -118,6 +130,12 @@ func _ready() -> void:
 
 
 func _randomize_idle_drift_motion() -> void:
+	if _impact_response_tween != null and _impact_response_tween.is_valid():
+		_impact_response_tween.kill()
+	_impact_response_tween = null
+	_impact_offset_y = 0.0
+	_visual_motion.scale = Vector2.ONE
+
 	_drift_phase = randf_range(0.0, TAU)
 	_drift_speed = randf_range(
 		NORMAL_DRIFT_SPEED_MIN,
@@ -130,15 +148,15 @@ func _randomize_idle_drift_motion() -> void:
 
 func _update_idle_drift(delta: float) -> void:
 	if platform_type != PlatformType.NORMAL or _broken or _is_breaking:
-		_visual_motion.position = Vector2.ZERO
+		_visual_motion.position = Vector2(0.0, _impact_offset_y)
 		_visual_motion.rotation = 0.0
 		return
 
 	_drift_time += delta
 	var phase: float = _drift_time * _drift_speed + _drift_phase
-	_visual_motion.position = (
-		Vector2(cos(phase), sin(phase)) * NORMAL_DRIFT_RADIUS
-	)
+	var idle_drift := Vector2(cos(phase), sin(phase)) * NORMAL_DRIFT_RADIUS
+	# Keep the landing response additive so it never fights the existing drift.
+	_visual_motion.position = idle_drift + Vector2(0.0, _impact_offset_y)
 	_visual_motion.rotation = 0.0
 
 
@@ -621,9 +639,76 @@ func on_ball_landed(landing_world_x: float) -> float:
 
 	return 1.0
 
+func _set_impact_offset_y(value: float) -> void:
+	_impact_offset_y = value
+
+
+func _play_normal_landing_impact() -> void:
+	# Keep the first pass exclusive to the accepted normal-platform baseline.
+	if platform_type != PlatformType.NORMAL or _broken or _is_breaking:
+		return
+
+	if _impact_response_tween != null and _impact_response_tween.is_valid():
+		_impact_response_tween.kill()
+
+	_impact_response_tween = create_tween()
+	_impact_response_tween.set_parallel(true)
+
+	# Give downward, with a restrained vertical squash.
+	_impact_response_tween.tween_method(
+		Callable(self, "_set_impact_offset_y"),
+		_impact_offset_y,
+		NORMAL_LANDING_IMPACT_OFFSET,
+		NORMAL_LANDING_IMPACT_DOWN_DURATION
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_impact_response_tween.tween_property(
+		_visual_motion,
+		"scale",
+		Vector2(1.0, NORMAL_LANDING_IMPACT_SCALE),
+		NORMAL_LANDING_IMPACT_DOWN_DURATION
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	# Release through a very small upward overshoot, then settle to neutral.
+	_impact_response_tween.set_parallel(false)
+	_impact_response_tween.tween_method(
+		Callable(self, "_set_impact_offset_y"),
+		NORMAL_LANDING_IMPACT_OFFSET,
+		NORMAL_LANDING_REBOUND_OFFSET,
+		NORMAL_LANDING_IMPACT_RELEASE_DURATION
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_impact_response_tween.parallel().tween_property(
+		_visual_motion,
+		"scale",
+		Vector2(1.0, NORMAL_LANDING_REBOUND_SCALE),
+		NORMAL_LANDING_IMPACT_RELEASE_DURATION
+	).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+	_impact_response_tween.tween_method(
+		Callable(self, "_set_impact_offset_y"),
+		NORMAL_LANDING_REBOUND_OFFSET,
+		0.0,
+		NORMAL_LANDING_IMPACT_SETTLE_DURATION
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_impact_response_tween.parallel().tween_property(
+		_visual_motion,
+		"scale",
+		Vector2.ONE,
+		NORMAL_LANDING_IMPACT_SETTLE_DURATION
+	).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+	_impact_response_tween.tween_callback(
+		func() -> void:
+			_impact_offset_y = 0.0
+			_visual_motion.scale = Vector2.ONE
+			_impact_response_tween = null
+	)
+
+
 func play_landing_confirmation(strength: float = 1.0) -> void:
 	if _landing_confirmation_tween != null and _landing_confirmation_tween.is_valid():
 		_landing_confirmation_tween.kill()
+
+	_play_normal_landing_impact()
 
 	if _resonance_field != null and is_instance_valid(_resonance_field):
 		_resonance_field.call(
