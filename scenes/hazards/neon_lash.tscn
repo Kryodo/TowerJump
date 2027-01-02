@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/hazards/neon_lash.gd" id="1_script"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_lash"]
+size = Vector2(192, 38)
+
+[node name="NeonLash" type="Node2D"]
+z_index = 1
+script = ExtResource("1_script")
+
+[node name="ArmPivot" type="Node2D" parent="."]
+
+[node name="HitArea" type="Area2D" parent="ArmPivot"]
+collision_layer = 0
+collision_mask = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArmPivot/HitArea"]
+shape = SubResource("RectangleShape2D_lash")
