@@ -81,6 +81,8 @@ func _process(delta: float) -> void:
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				_fire_attack()
+				# Break the old orbit and reposition to the opposite flank during recovery.
+				_orbit_phase += PI * 0.82
 				_state = AttackState.RECOVER
 				_state_timer = recovery_duration
 		AttackState.RECOVER:
@@ -197,7 +199,7 @@ func _draw() -> void:
 	var wake := PackedVector2Array()
 	for i in range(10):
 		var t: float = float(i) / 9.0
-		var x: float = lerpf(-24.0, -104.0, t)
+		var x: float = lerpf(-24.0, -104.0, t) * _facing_sign
 		var wave: float = sin(_clock * 5.5 - t * 5.7) * (4.0 + t * 8.0)
 		wake.append(Vector2(x, bob + wave))
 	draw_polyline(wake, Color(0.30, 0.18, 0.72, 0.24), 22.0, true)
