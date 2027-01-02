@@ -36,7 +36,7 @@ The test scene reuses the production `main.tscn` presentation and gameplay setup
 
 Only the production PlatformSpawner and CoinSpawner are replaced by a deterministic hazard course. The production main scene itself is not changed.
 
-The course has 29 ordinary platforms spanning 7,840 world pixels, with 280px vertical gaps. The framework test mounts Snap Bloom to the moving platform at index 6, then uses world-level ownership for the Interceptor Wisp at index 18 and Comet Fall at index 24. Neon Lash remains available as an archived prototype but is no longer placed in the active course.
+The course has 29 platforms spanning 7,840 world pixels, with 280px vertical gaps. One platform is configured as MOVING to exercise root-motion attachment. The framework test mounts Snap Bloom to the moving platform at index 6, then uses world-level ownership for the Interceptor Wisp at index 18 and Comet Fall at index 24. Neon Lash remains available as an archived prototype but is no longer placed in the active course.
 
 The course uses the accepted production platform scene. The player ball renders above the hazards so its movement and collisions remain visible.
 
@@ -57,7 +57,7 @@ The experiment now has a reusable foundation for platform-mounted hazards and wo
 
 Every production platform scene now has a `HazardMount` beneath `VisualMotion`. Available anchors are `DECK_CENTER`, `DECK_LEFT`, `DECK_RIGHT`, `FRONT_EDGE`, `UNDERSIDE`, `LEFT_SIDE` and `RIGHT_SIDE`.
 
-Use the platform API `mount_hazard(PackedScene, anchor, local_offset)`. The mount positions its sockets from the platform's current width and height, checks the hazard's compatibility, and attaches the instance beneath the visual transform. This makes it inherit normal idle drift, moving-platform travel and landing response without transforming the StaticBody2D or its CollisionShape2D.
+Use the platform API `mount_hazard(PackedScene, anchor, local_offset)` with a named value such as `PlatformScript.HazardAnchor.DECK_LEFT`. The mount positions its sockets from the platform's current width and height, checks the hazard's compatibility, and attaches the instance beneath the visual transform. This makes it inherit normal idle drift, moving-platform travel and landing response without transforming the StaticBody2D or its CollisionShape2D.
 
 The platform clears mounted hazards in `spawn_as()` before a pooled instance is reused. Breakable platforms deactivate mounted hazard processing and Area2D monitoring when their break sequence begins. This prevents stale hazards or collision areas from surviving platform state changes.
 
