@@ -80,14 +80,14 @@ void fragment() {
 
 	if (palette_mode == 1) {
 		// Violet is the primary shell; cyan and pink remain distinct inlaid currents.
-		shell_shadow = vec3(0.018, 0.004, 0.060);
-		shell_base = vec3(0.145, 0.024, 0.335);
-		shell_mid = vec3(0.390, 0.090, 0.690);
-		shell_light = vec3(0.670, 0.285, 0.930);
-		shell_gloss = vec3(1.00, 0.86, 1.16);
-		current_cyan = vec3(0.075, 0.66, 0.94);
-		current_pink = vec3(0.92, 0.16, 0.61);
-		current_lavender = vec3(0.61, 0.40, 0.96);
+		shell_shadow = vec3(0.030, 0.006, 0.105);
+		shell_base = vec3(0.190, 0.020, 0.420);
+		shell_mid = vec3(0.480, 0.075, 0.780);
+		shell_light = vec3(0.780, 0.300, 1.120);
+		shell_gloss = vec3(1.12, 0.93, 1.30);
+		current_cyan = vec3(0.055, 0.78, 1.15);
+		current_pink = vec3(1.05, 0.105, 0.62);
+		current_lavender = vec3(0.70, 0.40, 1.04);
 		core_color = vec3(1.35, 1.12, 1.85);
 		outer_core_color = vec3(0.38, 0.10, 0.88);
 		rim_color = vec3(0.46, 0.18, 0.82);
@@ -116,48 +116,48 @@ void fragment() {
 	float spiral_phase = angle * 2.0 - d * 7.6 + time * 0.62 + warp;
 	float spiral_a = 0.5 + 0.5 * sin(spiral_phase);
 	float spiral_b = 0.5 + 0.5 * sin(spiral_phase - 2.35 + cloud_b * 0.48);
-	float current_a = 1.0 - smoothstep(0.16, 0.35, abs(spiral_a - 0.76));
-	float current_b = 1.0 - smoothstep(0.20, 0.39, abs(spiral_b - 0.72));
-	float interior = 1.0 - smoothstep(0.56, 0.96, d);
+	float current_a = 1.0 - smoothstep(0.11, 0.43, abs(spiral_a - 0.76));
+	float current_b = 1.0 - smoothstep(0.13, 0.47, abs(spiral_b - 0.72));
+	float interior = 1.0 - smoothstep(0.54, 0.98, d);
 	current_a *= interior;
 	current_b *= interior;
 
 	vec3 current_color_a = mix(
 		current_pink,
 		current_lavender,
-		0.48 + 0.18 * sin(time * 0.7 + d * 4.0)
+		0.36 + 0.16 * sin(time * 0.7 + d * 4.0)
 	);
 	vec3 current_color_b = mix(
 		current_cyan,
 		current_lavender,
-		0.30 + 0.20 * sin(time * 0.8 - d * 3.0)
+		0.24 + 0.16 * sin(time * 0.8 - d * 3.0)
 	);
 
 	// Build one continuous pigment field from broad violet enamel and the
 	// existing pink/cyan/lavender currents. The currents now inherit the sphere's
 	// highlights, shadow and contour instead of sitting on top like flat ribbons.
 	float body_variation = 0.5 + 0.5 * sin(angle * 1.35 - d * 2.6 + time * 0.16);
-	vec3 pigment = mix(shell_base, shell_mid, 0.24 + body_variation * 0.22);
-	pigment = mix(pigment, current_color_a, current_a * 0.70);
-	pigment = mix(pigment, current_color_b, current_b * 0.66);
+	vec3 pigment = mix(shell_base, shell_mid, 0.18 + body_variation * 0.30);
+	pigment = mix(pigment, current_color_a, current_a * 0.78);
+	pigment = mix(pigment, current_color_b, current_b * 0.74);
 
 	// Broad light-to-shadow transition with a soft illustrated middle plane.
 	// Keep the shadow chromatic: deep plum/violet rather than neutral black.
-	float shadow_transition = smoothstep(0.035, 0.50, diffuse);
-	float lit_transition = smoothstep(0.43, 0.88, diffuse);
+	float shadow_transition = smoothstep(0.02, 0.40, diffuse);
+	float lit_transition = smoothstep(0.55, 0.88, diffuse);
 	vec3 shadow_pigment = mix(
 		shell_shadow,
-		pigment * vec3(0.58, 0.46, 0.82),
-		0.72
+		pigment * vec3(0.42, 0.30, 0.76),
+		0.68
 	);
 	vec3 color = mix(shadow_pigment, pigment, shadow_transition);
 	color = mix(
 		color,
-		pigment * vec3(1.08, 1.04, 1.14),
-		lit_transition * 0.48
+		pigment * vec3(1.14, 1.08, 1.28),
+		lit_transition * 0.56
 	);
-	float broad_toon_light = smoothstep(0.54, 0.88, diffuse);
-	color += shell_light * broad_toon_light * 0.035;
+	float broad_toon_light = smoothstep(0.55, 0.85, diffuse);
+	color += shell_light * broad_toon_light * 0.090;
 
 	// Subtle dark contour near the silhouette, followed by a restrained violet
 	// edge response. It frames the orb without turning it into a black outline.
@@ -184,9 +184,16 @@ void fragment() {
 	float gloss_patch_distance = length(
 		(p - vec2(-0.34, -0.41)) / vec2(0.68, 0.44)
 	);
-	float gloss_patch = 1.0 - smoothstep(0.38, 1.12, gloss_patch_distance);
+	float gloss_patch = 1.0 - smoothstep(0.34, 1.04, gloss_patch_distance);
 	gloss_patch *= smoothstep(0.12, 0.62, diffuse);
-	color = mix(color, shell_gloss, gloss_patch * 0.11);
+	color = mix(color, shell_gloss, gloss_patch * 0.18);
+
+	vec3 view_direction = vec3(0.0, 0.0, 1.0);
+	vec3 reflected_light = reflect(-light_direction, normal);
+	float broad_reflection = pow(max(dot(reflected_light, view_direction), 0.0), 18.0);
+	float crisp_reflection = pow(max(dot(reflected_light, view_direction), 0.0), 58.0);
+	color += shell_gloss * broad_reflection * 0.16;
+	color += vec3(1.45, 1.20, 1.65) * crisp_reflection * 0.10;
 
 	// Colour transitions remain broad and unoutlined, like layered enamel.
 
