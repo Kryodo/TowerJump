@@ -88,7 +88,11 @@ func _draw() -> void:
 		pulse_frequency = 22.0
 	var pulse: float = 0.5 + 0.5 * sin(_clock * pulse_frequency)
 	var marker_color: Color = Color("#FF987A") if _warning or _falling else Color(0.54, 0.32, 0.58, 0.45)
-	var marker_alpha: float = 0.24 + pulse * 0.2 if _warning else 0.10
+	var marker_alpha: float = 0.10
+	if _warning:
+		marker_alpha = 0.34 + pulse * 0.24
+	elif _falling:
+		marker_alpha = 0.58 + pulse * 0.16
 
 	# The target marker is rooted to the platform surface, with a vertical
 	# dashed entry lane so its meaning is obvious before the comet appears.
